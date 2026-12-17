@@ -3,192 +3,681 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 25 章 · 影子银行: 银行不在银行里 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="把余额宝、银行理财、信托通道、P2P、回购市场串到一张图上:什么叫影子银行,错配怎么赚钱,挤兑怎么发生, 2008 年和硅谷银行怎么炸,以及监管为什么永远追着影子跑。" />
+    <title>第 25 章 · 实战二：市场中性模拟盘与对冲账本 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="从历史回测迈向零后视镜每日模拟盘：逐行精讲 examples/ex04_neutral.py 双轨对冲账本、手算 5 日股票现货+股指期货保证金联合总账、写出平滑接入真实 A 股数据的 UniverseSnapshot 适配器骨架，以及实现落差拆解与模拟盘毕业门槛矩阵。" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="25">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第四部分 · 宏观环境如何改变资产 · 第 25 章</p>
-        <h1>影子银行: 银行不在银行里</h1>
-        <p class="lead">你把钱从银行卡转进余额宝的那一刻,这笔钱去了哪里?它还受存款保险保护吗?如果所有人在同一天点下赎回,基金公司拿得出钱吗?这一章就回答这些问题。答案藏在一个庞大的体系里:它干的活和银行一模一样——收短钱、放长贷、赚利差,却不戴银行的紧箍咒,也没有央行的救命氧气。它叫影子银行。2008 年的金融危机, 2013 年的钱荒, 2022 年的理财破净, 2023 年硅谷银行 48 小时倒闭,炸的都是同一台发动机。</p>
+        <p class="chapter__eyebrow">第 25 章 · 第六部分 · 从零代码实战</p>
+        <h1>实战二：市场中性模拟盘与对冲账本</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线四</span>
-            <span>本部分第 6 / 6 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>增长、通胀、央行、美元和金融危机怎样穿过市场,改变资产的现金流与折现率?</p>
-          <p class="chapter-context__outcome">读完后,你能把宏观新闻放回传导链,而不是用一个大词解释所有涨跌。 </p>
-        </section>
+        <p class="lead">
+          在<a class="xref" href="chapter-24.html">第 24 章</a>写完指数增强回测引擎后，两道现实鸿沟立刻横在眼前：第一，满仓股票多头带着近 16% 的大盘波动，怎样把<a class="xref" href="chapter-21.html">第 21 章</a>的市场中性对冲落成一本经得起逐日盯市的双账户真账？第二，历史回测跑得再漂亮，也绝不能直接把真金白银推上战场——你必须先让策略在<strong>真实流动的时间</strong>里跑满 1 到 3 个月“零后视镜”的每日模拟盘，并用一套解耦的数据适配器把合成数据平滑换成真实 A 股行情。这一章从 <code>examples/ex04_neutral.py</code> 出发，带你把模拟盘对冲账本、数据接口改造与毕业验收门槛一次打通。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>影子银行就是干银行三件事(集短钱、放长贷、赚利差)、却不戴银行四重管束的信用中介;看结构,别看招牌。</li>
-            <li>期限错配是这台生意的发动机:借短贷长赚期限利差; 1997、2008、2023 三次大炸,爆的都是同一台。</li>
+            <li>为什么历史回测通过后必须先跑 <strong>1–3 个月零后视镜模拟盘</strong>，以及每日收盘冻结、生成挂单与次日开盘核账的标准节拍；</li>
+            <li>逐行读懂 <code>examples/ex04_neutral.py</code> 的纯多头 vs 对冲双轨账本，看清教学版与真实市场中性模拟盘之间的 <strong>4 处关键差距</strong>；</li>
+            <li>核平一张连续 5 个交易日的<strong>股票现货 + 股指期货保证金</strong>双账户联合总账，亲眼看懂“净值没亏钱、期货却逼近强平”的资金链危机；</li>
+            <li>用一套极薄的 <code>UniverseSnapshot</code> 数据适配器接口把真实 A 股日线、成分股、停牌/涨跌停、复权因子与 IC 主力合约接进系统，下游引擎一行不改；</li>
+            <li>拆解从理想回测到真实成交的<strong>实现落差（Implementation Shortfall）</strong>瀑布，并用量化毕业矩阵判断策略能否进入<a class="xref" href="chapter-26.html">第 26 章</a>的小实盘。</li>
           </ul>
         </section>
 
+        <h2>1. 从回测走到模拟盘：把策略放进“真实流动的时间”</h2>
+        <p>
+          很多量化新手做完回测，看着漂亮的夏普比率和单元测试全绿，恨不得明天早上就充值开干。这是量化实盘里代价最高的一脚踩空。历史回测再严谨，本质上也是<strong>把整卷电影胶片一次性摊在内存里重放</strong>：哪怕你极其小心，某些隐蔽暗雷——例如数据商悄悄回填了昨天的除权因子、财报公告时间比实际晚了半天、某只小票开盘集合竞价根本买不到、或者本地脚本在真实晚间行情延迟到达时直接崩溃——在静态历史文件里都可能纹丝不显。
+        </p>
+        <p>
+          <span class="term">模拟盘（Paper Trading）</span>的唯一不可替代之处，在于<strong>明天的行情此刻在物理世界上还不存在</strong>。没有人能偷看还没发生的开盘价，任何隐蔽的未来函数都会在真实流动的时间面前原形毕露。一套合格的零后视镜每日模拟盘，必须连续运行 <strong>1–3 个月（20–60 个交易日）</strong>，至少完整经历 1–3 轮股票调仓与 1–2 次股指期货主力换月（<a class="xref" href="chapter-07.html">第 7 章</a>），并像打卡机一样严守四步日历节拍：
+        </p>
+        <ol>
+          <li><strong>T 日 15:30–17:00 · 冻结当日快照</strong>：拉取当日落盘的股票不复权行情、后复权因子、最新指数成分、停牌/涨跌停状态、盘后财报公告与股指期货结算价，写入带日期与校验哈希的只读文件，事后严禁修改；</li>
+          <li><strong>T 日 17:00–18:00 · 产出目标委托单</strong>：只读截至 <code>T</code> 日的快照运行因子打分与滚动 60 日组合 Beta 估计，生成次日股票目标篮子与期货空头调整手数，落地为带不可篡改时间戳的 <code>orders_YYYYMMDD.json</code>；</li>
+          <li><strong>T+1 日 09:25–09:30 · 对照真实盘口撮合记账</strong>：以当日真实集合竞价开盘价和期货开盘盘口逐笔核对委托单——遇一字涨停、一字跌停或停牌坚决记拒单，股票按 100 股、期货按整数手落地，扣减真实佣金、印花税与保守滑点；</li>
+          <li><strong>T+1 日 15:15–16:00 · 双账本盯市与偏差归因</strong>：按股票收盘价与期货当日结算价完成双账户估值、保证金水位巡检与净敞口核查，同时拿同一份策略跑一遍同期理想回测，把每一分钱的跟踪偏离都写进巡检日志。</li>
+        </ol>
 
-        <h2 class="case-heading reveal"><span class="case-study__label">金融现场</span> 1. 全球最大 IPO 在敲钟前三天被叫停</h2>
-<p><span class="num">2020 年</span> <span class="num">10 月</span>末的上海外滩,马云在论坛上公开炮轰监管<span class="hl">“今天中国的金融体系还是当铺思想”</span><span class="hl">“巴塞尔协议像一个老年人俱乐部”</span>——他讲话时,蚂蚁集团上市已经是箭在弦上:A 股加 H 股两地同发,预计募资超过 <span class="num">340 亿美元</span>,估值冲破 <span class="num">3100 亿美元</span>,机构认购早已超额。三天后,事情急转直下。<span class="num">11 月</span> <span class="num">2 日</span>晚间,央行、银保监会、证监会、外汇局四部门联合约谈蚂蚁管理层;<span class="num">11 月</span> <span class="num">3 日</span>晚,上交所公告暂缓蚂蚁科创板上市,港交所同步公告 H 股暂缓。全球最大 <span class="term">IPO</span>,在敲钟前三天被叫停。</p><p>这不是一场因为<span class="hl">“说了不该说的话”</span>而起的单点事故,真正的导火索是一个被长期放大的制度套利:花呗、借呗的钱,绝大部分不是蚂蚁自己出的,而是银行出的——蚂蚁出数据、出场景、出风控模型,出 <span class="num">1%</span> 的本金开始,把贷款资产打包成 ABS 卖出去、回笼现金再来一轮,400 多亿本金滚出 <span class="num">2.15 万亿</span>的联合贷款规模。这个结构的本质是,蚂蚁在做银行业务,却不背银行的<a class="term term-link" href="glossary.html#g-资本" title="查看术语：资本">资本</a>约束:没有 <span class="num">8%</span> 的<a class="term term-link" href="glossary.html#g-资本充足率" title="查看术语：资本充足率">资本充足率</a>要求,没有拨备覆盖要求,没有<a class="term term-link" href="glossary.html#g-流动性" title="查看术语：流动性">流动性</a>监管指标。跟着银行收利息,凭着科技公司拿估值——边际不管借钱能不能还,只管资产能卖多快。<span class="num">2020 年</span> <span class="num">11 月</span>,银保监会、央行联合发布《网络小额贷款业务管理暂行办法(征求意见稿)》,直接把联合贷款出资比例不低于 <span class="num">30%</span>、网络小贷不得跨省经营这两道闸拍上桌面——蚂蚁模式的核心引擎,按新规立刻违规。监管不是在回应一场演讲,是在回应一个一直悬着的监管套利窗口。</p><p>事后的处置路径,完整演示了监管如何把一只飞在围栏外的<span class="hl">“影子”</span>拖回地面:<span class="num">2021 年</span>约谈整改,要求整体申设金融控股公司、纳入监管;花呗借呗并入新设的持牌消费金融公司,按银行口径缴资本、接拨备;第三方支付被切回本源,不许再<span class="hl">“套贷”</span>。<span class="num">2023 年</span> <span class="num">7 月</span>,金融管理部门对蚂蚁集团处以 <span class="num">71.23 亿元</span>罚款,公告里说“平台企业金融业务存在的突出问题基本完成整改”——从叫停 <span class="term">IPO</span> 到<span class="hl">“处罚即和解”</span>,这个事讲了三年。它没有蚂蚁消失,也没有蚂蚁被赶走,它只是必须长得像一家金融机构。</p><p>对做量化和做研究的人,这个故事是一把很实用的尺子。任何商业模式一旦撞上监管边界,回归路径不再由市场供需决定,而由规则制定者决定——这类风险无法在历史<a class="term term-link" href="glossary.html#g-波动率" title="查看术语：波动率">波动率</a>里看到,必须从制度结构上识别。判断一家依赖算法或牌照优势的金融科技公司,关键指标不是 GMV 或用户增速,而是“它赚的每一分利息背后,有没有承担银行级的资本和监管成本”。凡是没有的,收益越高,政策风险越大;凡是被监管追上却不认账的,等效于把自己的终局押在<span class="hl">“监管不会改规则”</span>上,历史上这几乎是稳输的赌注。</p>
-
-        <h2>2. 干了银行的活, 没进银行的伞</h2>
-<p>你手机里的余额宝,你妈在银行 App 里买的 R2 理财,地产商从信托公司借的开发贷,美国机构手里永远报 1 美元净值的货币基金——看起来八竿子打不着的几样东西,在金融解剖刀下是同一类生物:都在替人收短钱,替人放长钱,从中间赚利差。这类生意有个统一的名字,叫影子银行。名字里带<span class="hl">“影子”</span>,不是因为它偷偷摸摸,而是因为它总在正主的光环外面活动。</p><p>判断标准只有一条:起了银行的作用,却不按银行被监管。正规银行吸收随时能取的存款、放出几年才到期的贷款,为此要接受四重管束——自有资本金要达标,存款要按比例缴准备金,存款要交<a class="term term-link" href="glossary.html#g-存款保险" title="查看术语：存款保险">存款保险</a>,出事时有央行这个<a class="term term-link" href="glossary.html#g-最后贷款人" title="查看术语：最后贷款人">最后贷款人</a>兜底。这四样的作用只有一个:让银行扛得住债主同时来取钱。影子银行的共性,就是绕开这四样,照做银行那三样——省掉的恰恰是这份<span class="hl">“扛得住”</span>。</p><p>回到小岛看一眼。岛上账房先生跟全村人说:你们的闲鱼存我这儿,随存随取;转头他把成堆的鱼借给船队修新船,三年后连本带利归还。只要大家不同时来提鱼,这门生意稳赚不赔。可他没留准备金,没有同业互保,出了事也没有谁来救——这间小屋没挂银行的招牌,干的却是银行的活。影子银行,就是现实世界里千千万万间这样的账房。</p><p>边界要划清:影子银行大多合法,甚至持牌——信托公司、基金公司、券商资管都是正经机构。问题不在牌照,在监管口径:它们挤进了<a class="term term-link" href="glossary.html#g-信用" title="查看术语：信用">信用</a>中介这个行当,管束却没跟上。中国的影子家族大致有七大门派:银行理财领头,信托、券商资管、基金子公司做通道, P2P、小贷、消费金融走互联网线,再往下还有担保、典当、民间过桥这些灰色地带。</p><p>离你最远的名字,反而最好懂。企业一笔 <span class="num">1000 万</span>的银行贷款 <span class="num">4 月</span> <span class="num">30 日</span>到期,新贷款 <span class="num">5 月</span> <span class="num">20 日</span>才批下来,中间 <span class="num">20 天</span>空窗找民间资金过桥,日息千分之一,利息 <span class="num">20 万</span>,折合年化 <span class="num">36.5%</span>。定价敢这么贵,是因为银行一旦拒贷,过桥方损失的是全部本金——高收益里藏着的是<span class="hl">“或有归零”</span>。2011 到 <span class="num">2012 年</span>的温州民间借贷风波,就是这类担保圈、互保链成片断裂的现场。</p><p>它为什么会存在?因为有真实需求在顶着。正规银行处处是红线:曾经有一条 <span class="num">75%</span> 的存贷比上限(<span class="num">2015 年</span>才取消),有信贷额度管控,有对地产和过剩产能行业的限投令。钱想贷给贷不到的人,储户想要比存款更高的收益,两边一握手,影子就长出来了。影子银行不是谁设计出来的怪物,是监管和需求长期挤压出来的形状。所以监管每多画一条红线,市场上常常就多出一类影子产品——这不是巧合,是因果。</p><div class="callout callout--note reveal"><span class="callout__title">一句话记住</span><p>干银行三件事——集短钱、放长贷、赚利差,却没有银行的四重管束,这就是影子银行。它不在什么阴暗角落,它就躺在你的理财持仓里。下次看到<span class="hl">“灵活申赎、收益稳健”</span>的宣传语,先问一句:这份稳健归谁管?</p></div>
-
-        <h2>3. 用 90 天的钱养 3 年的资产</h2>
-<p>如果有人向你介绍一门生意:拿别人 <span class="num">90 天</span>后就要来取的钱,买 <span class="num">3 年</span>后才能变现的资产,中间差价全归你——你的第一反应大概是,这钱也太好赚了。影子银行的全部故事,都从这口锅开始。锅的名字叫期限错配。</p><p>常态下<a class="term term-link" href="glossary.html#g-收益率曲线" title="查看术语：收益率曲线">收益率曲线</a>向上倾斜:期限越长,<a class="term term-link" href="glossary.html#g-利率" title="查看术语：利率">利率</a>越高。发 <span class="num">90 天</span>理财的付息成本是 <span class="num">3.2%</span>,买 <span class="num">3 年</span>期资产的收益是 <span class="num">5%</span>,中间 <span class="num">1.8 个百分点</span>就是错配的价差。假设池子募了 <span class="num">90 天</span>产品 <span class="num">10 亿</span>,投进一笔 <span class="num">3 年</span>期市政债权——只要 <span class="num">3 年</span>内能滚动发行 12 期 <span class="num">90 天</span>产品接上,利差就稳稳到手。</p><p>错配要玩得转,靠另外两件套掩护。一是资金池:多笔资金混进一个池子,多笔资产混进另一个池子,不逐笔对应,灵活是灵活,亏了却不知道该算在谁头上。二是刚性兑付:产品亏了,管理人悄悄垫上,投资者以为自己买的就是高息存款。资金池负责藏亏损,刚兑负责藏风险,两个一联手,市场定价机制当场失灵。用程序员的比方记这三件套:期限错配是拿活钱补长账的定时任务,资金池是没有隔离的共享缓存,刚兑是吞掉所有异常的 try-except——系统平时跑着极顺,出事全是雪崩。</p><p>拿这笔账算到底:某银行理财资金池 <span class="num">100 亿</span>,负债端成本 <span class="num">3.5%</span>,资产端平均 <span class="num">4.3%</span>,利差 <span class="num">0.8%</span>,一年净赚 <span class="num">8000 万</span>。某笔 <span class="num">10 亿</span>非标违约,只收回六成,亏 <span class="num">4 亿</span>——池子当年直接倒亏 <span class="num">3.2 亿</span>。按合同,这笔亏损本该投资者自己承担;按行规,银行得补齐。所谓刚性兑付,就是这么一本广告里不出现、年年都要付的隐形负债。</p><p>错配的脆弱藏在一个会计细节里。池子有 <span class="num">50 亿</span>资产、综合<a class="term term-link" href="glossary.html#g-久期" title="查看术语：久期">久期</a> <span class="num">2 年</span>,若某季利率上行 <span class="num">1 个百分点</span>,按市值算要浮亏约 <span class="num">2%</span>,也就是 <span class="num">1 亿</span>。可只要没人赎回、<a class="term term-link" href="glossary.html#g-债券" title="查看术语：债券">债券</a>持有到期,这笔浮亏可以永远不体现在报表上。所以这门生意的真相是:不挤兑就没事,一挤兑就全是事——账面平静和瞬间爆炸之间,只差一个赎回按钮。</p><p>回头看三次大炸雷,炸的都是同一台发动机。<span class="num">1997 年</span>亚洲金融危机,一些经济体拿随时会撤的短期外资养长期的本地项目,外资一退潮,汇率和银行一起出事。<span class="num">2008 年</span>,美国影子银行拿隔夜<a class="term term-link" href="glossary.html#g-回购" title="查看术语：回购">回购</a>养房贷证券,机构一夜之间抽走资金。<span class="num">2023 年</span>,硅谷银行拿活期存款养十年期美债,储户 <span class="num">48 小时</span>把它提空。中国自己也预演过一次: <span class="num">2013 年</span> <span class="num">6 月</span><span class="hl">“钱荒”</span>,银行间隔夜 Shibor 定盘一度冲到约 <span class="num">13.4%</span>,靠同业融资滚动续命的理财和货基险些断链。三十年跨度,半个地球,死法一模一样:借的短,贷的长,债主先跑为敬。</p><div class="callout callout--note reveal"><span class="callout__title">这台发动机的说明书</span><p>负债端期限短、成本低;资产端期限长、收益高;中间的差价就是利润。它运转的每一天都看起来无比正确,直到某一天,债主们同时敲门。它的利润是真的,它的“稳”是假的——哪天要验货,只挑挤兑那天。</p></div>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 515" role="img" aria-label="期限错配示意:上方负债端四个 90 天滚动块,下方资产端一条 3 年长方块,中间是 1.8% 的利差,底部红色区域标记滚动断裂点">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">期限错配:用 90 天的钱养 3 年的资产</text>
-            <!-- 负债端:90 天滚动四段 -->
-            <text x="70" y="84" fill="#a8c6ff" font-size="14" font-weight="800">负债端:投资者的钱,90 天一轮回</text>
-            <rect x="70" y="96" width="172" height="46" rx="8" fill="rgba(122,167,240,0.30)" stroke="#7aa7f0"/><text x="156" y="124" text-anchor="middle" fill="#a8c6ff" font-size="12">第 1 轮 90 天</text>
-            <rect x="250" y="96" width="172" height="46" rx="8" fill="rgba(122,167,240,0.30)" stroke="#7aa7f0"/><text x="336" y="124" text-anchor="middle" fill="#a8c6ff" font-size="12">第 2 轮 90 天</text>
-            <rect x="430" y="96" width="172" height="46" rx="8" fill="rgba(122,167,240,0.30)" stroke="#7aa7f0"/><text x="516" y="124" text-anchor="middle" fill="#a8c6ff" font-size="12">第 3 轮 90 天</text>
-            <rect x="610" y="96" width="172" height="46" rx="8" fill="rgba(122,167,240,0.30)" stroke="#7aa7f0"/><text x="696" y="124" text-anchor="middle" fill="#a8c6ff" font-size="12">第 4 轮 90 天…</text>
-            <!-- 资产端:一条 3 年 -->
-            <text x="70" y="190" fill="#f0c96a" font-size="14" font-weight="800">资产端:借给地产商的贷款,3 年才到期,收益 5%</text>
-            <rect x="70" y="202" width="712" height="46" rx="8" fill="rgba(240,201,106,0.18)" stroke="#f0c96a"/>
-            <text x="426" y="230" text-anchor="middle" fill="#ffe6a8" font-size="12">3 年 × 5% ——第 1095 天晚上 12 点之前,一分钱拿不回来</text>
-            <!-- 利差赚取区 -->
-            <text x="70" y="282" fill="#8fb37a" font-size="13" font-weight="800">平时赚什么:借 3.2%、贷 5%,一年躺赚 1.8% 价差</text>
-            <!-- 断裂点 -->
-            <line x1="426" y1="300" x2="426" y2="380" stroke="#e87878" stroke-width="2" stroke-dasharray="6 6"/>
-            <path d="M 412 380 L 426 396 L 440 380 Z" fill="#e87878"/>
-            <rect x="200" y="400" width="452" height="64" rx="10" fill="rgba(232,120,120,0.16)" stroke="#e87878"/>
-            <text x="216" y="426" fill="#ffb4b4" font-size="13" font-weight="800">某一天,第 N 轮 90 天到期的钱不肯续了</text>
-            <text x="216" y="448" fill="#bcc9dd" font-size="12">资产还剩 2 年才到期——要么折价卖、要么求应急资金。1997 / 2008 / 2023 都是如此。</text>
-            <text x="450" y="490" text-anchor="middle" fill="#8499bd" font-size="12.5">左侧滚动的每一格都不是新钱,是旧钱的"再借一次"。滚动断掉的那天,账面上的盈利模型只剩一句话:谁能借我钱?</text>
-          </svg>
-          <p class="figure__cap">影子银行与正规银行共用同一台发动机:滚动短钱,放长期资产,吃利差。1997 年是央行储备续不上,2008 年是回购市场续不上,2023 年硅谷银行是储户续不上——点火处不同,断的是同一根轴。</p>
+        <div class="callout callout--note reveal">
+          <span class="callout__title">模拟盘抓的不是“赚不赚钱”，而是工程暗雷</span>
+          <p>
+            一两个月的股市本来就充满随机噪声，靠 40 个交易日的收益涨跌根本证明不了因子失效还是封神。模拟盘真正的使命，是把数据源晚到、接口断连、期货移仓跳价、保证金预警和涨停拒单这些<strong>回测永远演不出来的故障</strong>，在零真钱损失的沙箱里全部炸干净。
+          </p>
         </div>
-        <h2>4. 开在批发市场里的银行</h2>
-<p>美国的影子银行不在街边,在华尔街的报表角落里。它服务的不是邻居大妈,而是机构:大企业财务官、<a class="term term-link" href="glossary.html#g-对冲" title="查看术语：对冲">对冲</a>基金、投行交易台。整条链从一句简单的话开始——银行不想再把贷款自己捂到期了。</p><p>源头是证券化。银行把成千上万笔房贷打包、切块、评级,卖给市场,资金很快回笼,再放下一笔。链条是<span class="hl">“贷款→证券化→层层分销”</span>,风险像接力棒一样一棒一棒传下去。在 <span class="num">2008 年</span>之前,这套动作有个更好听的名字,叫风险分散。贷款从资产变成了商品,银行从持有人变成了批发商——这个转变本身没错,错在链条上后来没人再觉得自己该管风险。</p><div class="callout callout--note reveal"><span class="callout__title">关键</span><p>链条上有几块关键拼图。第一块是货币市场基金(MMF):它向机构和普通人募现金,声称净值永远 1 美元、随存随取,再拿去买商业票据和短债。说白了,就是一个批发版活钱池,大公司的现金管理部把它当活期账户用,基金经理把它当弹药库用。</p></div><p>第二块是回购市场(repo):机构把证券“卖”给对手方,签好一两天后加价买回来——本质是抵押借钱,就是书里讲债券时说的回购。美国的投行和基金天天靠它滚动隔夜资金,它是整个体系里最粗的一根输血管,粗到没人敢想它会停。</p><p>第三块最隐蔽:银行在表外开管道公司(conduit)和结构性投资载体(SIV)。它们发短期资产支持商票(ABCP)融资,转身买银行转出来的长期房贷证券——这是银行在监管围墙外开的分身:资本金留在表内,错配搬到表外,真出了事,母体银行又躲不掉。投行也开同款表外管道。影子银行的<span class="hl">“影子”</span>两个字,精准得可怕。</p><p>整条链连起来看:银行放贷,投行打包成证券,货币基金和管道公司买走,回购市场再给它们加<span class="term">杠杆</span>——放贷、持有、融资三件事被拆给三类机构轮着做。注意一个要命的事实:这条链上没有一个环节叫<span class="hl">“银行”</span>,所以也没有一个环节能敲开央行的救援窗口。它复制了银行的全部功能,唯独复制不了银行的保险丝。</p>
 
-        <h2>5. 挤兑的队伍排在回购市场上</h2>
-<p>教科书里银行挤兑的画面,是储户在银行门口排长队、举着存折砸门。<span class="num">2008 年</span> <span class="num">9 月</span>那场挤兑,画面完全不同:队伍排在你看不见的地方——货币基金市场和回购市场里,敲的是键盘,不是玻璃门。</p><p><span class="num">2008 年</span> <span class="num">9 月</span>雷曼倒闭,一只名叫 Reserve Primary Fund 的老牌货币基金,手里拿着 <span class="num">7.85 亿美元</span>雷曼票据,净值从 1 美元跌到 0.97 美元,行话叫<span class="hl">“跌破面值”</span>。货币基金的全部卖点就是<span class="hl">“永远 1 美元”</span>,这句口号当场翻车,信任瞬间清零。这只基金本身不算庞然大物,但它当着全世界的面证明了一件事:货币市场基金真的会亏。</p><p>接下来一周,约 <span class="num">3000 亿美元</span>从优先型货基里夺路而逃。货基被迫抛售商业票据,票据市场跟着冻结,靠它周转的企业融资断粮。最后是美国财政部掏出临时担保,给全部货币基金兜底——本来号称影子存款的东西,关键时刻还是纳税人垫的背。注意,这里面没有一分钱存款被保险覆盖——货基份额在法律上从来不是存款,只是在每个买家心里,它早就被当成存款用了。</p><p>管道公司那边更惨。ABCP 市场一冻结,它们手里几个月就到期的商票根本续发不出去,只能回头求母体银行把资产搬回表内——表外分身一夜之间回表,银行当年报表上的窟窿就是这么来的。证券化当初把风险切得多碎,挤兑时它就把风险运回得多快。</p><p>同一场恐慌也打在回购市场:交易商提高抵押品折扣、缩短期限,等于机构之间集体抽贷。抵押品昨天能借的钱今天借不到,缺口只能甩卖资产去补;资产越抛越贱,折扣越提越高,这是机构版的砸门取号。经济学家 Gorton 后来给这场危机下了个注脚:恐慌发生在表外。</p><p>为什么存款保险拦不住?因为存款保险只保银行表内的存款,不保货基份额,更不保回购融资——影子银行外观再像银行,出事时没有那层保障。这个剧本 <span class="num">2020 年</span> <span class="num">3 月</span>又演了一遍:疫情美元荒,机构抢赎优先货基,两周流出千亿级美元,美联储紧急设了 MMLF 工具,直接放钱给银行去接货基变现的资产。同一台发动机,十二年后再度爆缸。两次救的都是影子、不是表内——货基的<span class="hl">“影子存款”</span>地位,靠这两张急救单被官方盖了章。</p><div class="callout callout--note reveal"><span class="callout__title">零售挤兑 vs 批发挤兑</span><p>储户挤兑要数人头排队,一天取走几千万;机构挤兑敲几下键盘,一天抽走几千亿。<span class="num">2008 年</span>的教训是:批发挤兑更快、更狠、更难救。所以影子市场的风控设计,第一条防的不是亏,是<span class="hl">“一起跑”</span>。</p></div>
+        <h2>2. 逐行精讲 <code>examples/ex04_neutral.py</code>：对冲账本的最小闭环</h2>
+        <p>
+          动手搭复杂的双账户模拟盘之前，我们先逐行吃透仓库里零依赖的市场中性最小闭环——<code>examples/ex04_neutral.py</code>。它只有 70 行代码，用同一个 <code>load_universe()</code> 股票池同时跑出“纯多头”与“Beta 对冲后中性”两条净值曲线，直击对冲的本质。
+        </p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 480" role="img" aria-label="回购市场挤兑的五步咬尾循环:MBS 跌、折扣率从 2% 涨到 40%、借款能力缩水、被迫抛售、价格再跌,中央标注融资流动性螺旋">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">回购市场怎么挤兑:折扣率和价格互相咬尾</text>
-            <!-- 螺旋五步循环 -->
-            <ellipse cx="450" cy="250" rx="300" ry="150" fill="none" stroke="#41506b" stroke-width="2" stroke-dasharray="6 5"/>
-            <rect x="330" y="70" width="240" height="52" rx="8" fill="rgba(18,29,49,0.85)" stroke="#e87878"/>
-            <text x="450" y="102" text-anchor="middle" fill="#ffb4b4" font-size="13" font-weight="800">① 风声:MBS 开始跌</text>
-            <rect x="580" y="180" width="250" height="52" rx="8" fill="rgba(18,29,49,0.85)" stroke="#e87878"/>
-            <text x="705" y="212" text-anchor="middle" fill="#ffb4b4" font-size="13" font-weight="800">② 折扣率 2% → 40%</text>
-            <rect x="580" y="300" width="250" height="52" rx="8" fill="rgba(18,29,49,0.85)" stroke="#e87878"/>
-            <text x="705" y="332" text-anchor="middle" fill="#ffb4b4" font-size="13" font-weight="800">③ 同样的抵押,借到的钱少了</text>
-            <rect x="70" y="300" width="250" height="52" rx="8" fill="rgba(18,29,49,0.85)" stroke="#e87878"/>
-            <text x="195" y="332" text-anchor="middle" fill="#ffb4b4" font-size="13" font-weight="800">④ 被迫抛售资产补保证金</text>
-            <rect x="70" y="180" width="250" height="52" rx="8" fill="rgba(18,29,49,0.85)" stroke="#e87878"/>
-            <text x="195" y="212" text-anchor="middle" fill="#ffb4b4" font-size="13" font-weight="800">⑤ 价格跌更狠 → 回到 ①</text>
-            <!-- 中央标注 -->
-            <text x="450" y="238" text-anchor="middle" fill="#eef4f8" font-size="14" font-weight="800">融资流动性螺旋</text>
-            <text x="450" y="262" text-anchor="middle" fill="#bcc9dd" font-size="12">Brunnermeier–Pedersen</text>
-            <text x="450" y="282" text-anchor="middle" fill="#bcc9dd" font-size="12">每一圈都要抵押品管加一遍</text>
-            <!-- 底部对照 -->
-            <text x="450" y="430" text-anchor="middle" fill="#8499bd" font-size="12.5">2008 年 9 月,这个螺旋用四天走完贝尔斯登三个月的路:没有门口排队,只有回购单上以小时计的折扣率上调。</text>
-            <text x="450" y="456" text-anchor="middle" fill="#eef4f8" font-size="13" font-weight="800">存款有存款保险,回购没有。</text>
-          </svg>
-          <p class="figure__cap">影子银行的挤兑不排队,在抵押品的折扣率上发生:昨天 98 元抵押能借 96,今天只能借 60,差额必须用卖资产补——卖出本身让价格再跌,拧紧下一圈。</p>
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex04_neutral.py · simulate_neutral() 纯多头与 Beta 对冲双轨模拟</figcaption>
+          <pre class="code-walk__code"><code>BETA = 1.0                 # 教学版固定用 1;真实项目要回归估计,见市场中性章节
+MARGIN_RATE = 0.12         # 期货保证金比例(书里 120 万名义×12% 那本账)
+HOLD_NUM = 20
+REBALANCE_EVERY = 20
+WARMUP = 70                                                                    <b class="cw-tag">1</b>
+
+
+def simulate_neutral(stocks, bench, beta=BETA):
+    """运行纯多头与 Beta 对冲后的市场中性对照模拟,返回 (long_nav, neutral_nav)。"""
+    n_days = len(bench) - 1
+    by_code = {s.code: s for s in stocks}
+    long_nav, neutral_nav = [1.0], [1.0]
+    holdings = {}
+
+    for t in range(1, n_days + 1):
+        bench_ret = bench[t] / bench[t - 1] - 1
+        long_ret = 0.0
+        if holdings:
+            for code, w in holdings.items():
+                s = by_code[code]
+                long_ret += w * (s.prices[t] / s.prices[t - 1] - 1)
+        long_nav.append(long_nav[-1] * (1 + long_ret))                         <b class="cw-tag">2</b>
+
+        # 空头指数在 Beta 口径下的盈亏 + 净暴露监控
+        hedge_pnl = -beta * bench_ret                                          <b class="cw-tag">3</b>
+        neutral_ret = (long_ret + hedge_pnl) / 2          # 一半仓位做多、一半名义做空的教学口径 <b class="cw-tag">4</b>
+        neutral_nav.append(neutral_nav[-1] * (1 + neutral_ret))
+
+        if t &gt; WARMUP and t % REBALANCE_EVERY == 0:
+            score = factors_at(stocks, t)
+            ranked = sorted(stocks, key=lambda s: score[s.code], reverse=True)
+            holdings = {s.code: 1.0 / HOLD_NUM for s in ranked[:HOLD_NUM]}     <b class="cw-tag">5</b>
+
+    return long_nav, neutral_nav
+
+# main() 末尾的核心断言
+assert annual_vol(neutral_nav) &lt; annual_vol(long_nav) * 0.6, "对冲必须显著降波动" <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>最小配置参数</strong>：选前 <code>HOLD_NUM = 20</code> 只等权做多，20 天月频调仓，本教学脚本示例沿用<a class="xref" href="chapter-07.html">第 7 章</a>的 <code>12%</code> 初始保证金（真实中性产品常预留 15% 及以上，见<a class="xref" href="chapter-21.html">第 21 章</a>账本），教学版默认 <code>BETA = 1.0</code>。</li>
+            <li><strong>纯多头轨</strong>：每天用上期已落定的权重 <code>holdings</code> 乘当日个股收盘涨跌幅，累加出纯多头日收益 <code>long_ret</code> 并连乘到 <code>long_nav</code>。</li>
+            <li><strong>空头对冲轨</strong>：<code>hedge_pnl = -beta * bench_ret</code>。大盘涨 1% 时空头指数亏 <code>beta%</code>，大盘跌 1% 时空头反赚 <code>beta%</code>，把大盘的共同起伏从多头收益里对消出去。</li>
+            <li><strong>为什么 <code>neutral_ret</code> 要除以 2</strong>：这是一个极容易被忽略的资金口径——教学版假设总资金一分为二（50% 现货做多、50% 资金作等额空头名义担保），资金利用率恰好 50%，因此多头超额 Alpha 与残余波动都减半。真实 A 股私募中性借助期货 12%–15% 保证金杠杆，通常把 <strong>75%–80%</strong> 资金买股票、<strong>20%–25%</strong> 留作期货保证金与安全垫，资金利用率比教学版高出约一半。</li>
+            <li><strong>月频选股更新</strong>：放在当日收益结算之后，保证当日信号不偷看当日涨跌。</li>
+            <li><strong>验收锚定降波动</strong>：末尾断言不检查收益高低，而是硬要求对冲后年化波动必须跌破纯多头的 60%——买对冲买的是低波动与稳路径，不是更高绝对回报。</li>
+          </ol>
+        </figure>
+
+        <p>
+          运行 <code>python3 examples/ex04_neutral.py</code>，终端打印出如下真实对比数字：
+        </p>
+
+        <div class="code-block reveal">
+          <pre><code>$ python3 examples/ex04_neutral.py
+同一个多头组合,对冲前后:
+
+纯多头            年化 +33.9%  波动 16.7%  最大回撤  -9.8%  夏普  1.85
+对冲后(中性)        年化  +7.3%  波动  4.8%  最大回撤  -2.3%  夏普  0.90
+基准指数           年化 +16.1%  波动 15.9%  最大回撤 -15.5%  夏普  0.82</code></pre>
         </div>
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 385" role="img" aria-label="挤兑三级速度图:零售几天几月、同业几小时、批发回购分钟级,雷曼 48 小时倒闭">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">挤兑的速度档位:批发清算比零售存款快上百倍</text>
-            <rect x="60" y="80" width="230" height="155" rx="10" fill="rgba(143,179,122,0.2)" stroke="#8fb37a"/>
-            <text x="175" y="108" text-anchor="middle" fill="#b5d3a0" font-size="14" font-weight="800">零售存款挤兑</text>
-            <text x="175" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">居民在营业点ATM排队</text>
-            <text x="175" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">存款保险让他们不必太快</text>
-            <text x="175" y="184" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">酝酿来要几天到几周</text>
-            <rect x="335" y="80" width="230" height="155" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="450" y="108" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">同业拆借挤兑</text>
-            <text x="450" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">机构之间“今天别再借给它了”</text>
-            <text x="450" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">瞬时的通知,没有门铃</text>
-            <text x="450" y="184" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">几小时就完成断流</text>
-            <rect x="610" y="80" width="230" height="155" rx="10" fill="rgba(238,136,119,0.2)" stroke="#ee8877"/>
-            <text x="725" y="108" text-anchor="middle" fill="#ffb4b4" font-size="14" font-weight="800">批发回购挤兑</text>
-            <text x="725" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">对方从“押品抽责”开始:</text>
-            <text x="725" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">原来的折扣率 2% → 45%</text>
-            <text x="725" y="178" text-anchor="middle" fill="#bcc9dd" font-size="12">等于抵押品瞬间被折价一半</text>
-            <text x="725" y="206" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">按小时-日日落实,分钟里有生死</text>
-            <rect x="60" y="260" width="780" height="100" rx="10" fill="rgba(18,29,49,0.7)" stroke="rgba(240,201,106,0.45)"/>
-            <text x="84" y="288" fill="#f0c96a" font-size="13" font-weight="800">这就是 2008 年雷曼的死法</text>
-            <text x="84" y="314" fill="#bcc9dd" font-size="12">雷曼的“明天开运”资金全靠回购——对手一旦提高折扣率或要求追加抵押,雷曼立刻付不出到期账单,48 小时内倒闭</text>
-            <text x="84" y="338" fill="#bcc9dd" font-size="12">存款保险是零售预防挤兑的疫苗;批发机构挤兑至今靠壮机构互相“不要廷同时逼债”这种非正式愿望,脆弱得多</text>
-          </svg>
-          <p class="figure__cap">同样是挤兑,批发机构之间的速度比居民排队快上三个数量级。2008 年雷曼之所以两天就死,根源正是它被回购市场瞬间断水。</p>
+
+        <p>
+          盯着这三行数字细品两件事。第一，对冲威力立竿见影：年化波动从 <strong>16.7% 暴降至 4.8%</strong>（压降高达 <strong>71.3%</strong>！），最大回撤从 <strong>−9.8% 压扁到 −2.3%</strong>（砍掉超四分之三），整条曲线从颠簸的股票过山车变成了近乎低波固收的稳健斜线；同时中性夏普（0.90）低于纯多头（1.85）并不奇怪——一来同期基准自己走了 +16.1% 的大牛市，二来 <code>/ 2</code> 的保守资金口径把超额收益拦腰折半。第二，细心读者一定会问：同样一份 <code>load_universe()</code>，为何 <code>ex04</code> 纯多头年化 +33.9%，而<a class="xref" href="chapter-24.html">第 24 章</a> <code>ex02</code> 指数增强是 +21.1%？原因正体现了“精简教学版”与“撮合账本版”的差异：<code>ex04</code> 持股更集中（20 只 vs 30 只）、<strong>零交易成本</strong>、且按收盘到收盘计算，没有叠加 <code>opens[t]</code> 的独立开盘噪声。
+        </p>
+
+        <h3>剖析教学版与真实市场中性模拟盘的 4 处关键差距</h3>
+        <p>
+          读懂 <code>ex04_neutral.py</code> 的优雅，更要清醒挑出它离真实模拟盘还差哪四步：
+        </p>
+        <ol>
+          <li><strong>固定 <code>BETA = 1.0</code> vs 动态滚动 Beta 漂移</strong>：实测 <code>ex04</code> 建仓后多头相对基准的实现 Beta 为 <code>0.981</code>；但在真实 A 股里，当选股因子偏向高弹性小盘股或防御性红利股时，多头组合对中证 500（IC）的滚动 60 日 Beta 极易飘到 <code>1.15–1.30</code> 或 <code>0.75–0.85</code>。死守 <code>BETA = 1.0</code> 会悄悄留下 15%–30% 的裸方向敞口；</li>
+          <li><strong>无基差理想对冲 vs 真实期货贴水与换月展期</strong>：<code>ex04</code> 默认空头收益精确等于 <code>-beta * bench_ret</code>，仿佛期货永远贴着现货走且免费换月。真实 IC / IM 股指期货长期存在年化 3%–10% 的负基差贴水与移仓滑点（<a class="xref" href="chapter-21.html">第 21 章</a>），这笔硬成本直接从选股 Alpha 里硬扣；</li>
+          <li><strong>缺少撮合摩擦、整数手数与“预热期裸空”暗坑</strong>：<code>ex04</code> 既未接入 <code>ex02</code> 的 <code>T+1</code> 开盘成交、双边万 13 费用和期货 1 手取整（IC 每点 200 元，5,000 点时 1 手名义就高达 <strong>100 万元</strong>！），还在第 1–80 天现货尚未建仓（<code>holdings = {}</code>、<code>long_ret = 0</code>）时就先执行了 <code>hedge_pnl = -beta * bench_ret</code>，相当于空仓期偷偷裸空了大盘！真实模拟盘必须铁律限定：<strong>空头名义严格绑定实际现货市值 <code>stock_mv × est_beta</code></strong>，现货空仓时目标期货手数必为 0；</li>
+          <li><strong>单轨净值 vs 双账户独立现金与保证金逐日盯市</strong>：把多头与空头简单相加除以 2，彻底抹掉了证券账户和期货账户<strong>资金隔离、盯市扣现、银期划转有时间差</strong>这一市场中性策略头号致命风控点。</li>
+        </ol>
+
+        <h2>3. 真实市场中性模拟盘的每日现金与保证金总账</h2>
+        <p>
+          要把上面第 4 点落到实处，必须抛弃单行收益公式，建立<strong>股票现货账户（证券端）+ 股指期货保证金账户（期货端）</strong>的双账户联合总账。先看两本账之间每天的估值同步与资金流向架构：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 410" role="img" aria-label="股票现货账户与股指期货保证金账户双账本资金划转及盯市同步架构图">
+              <defs>
+                <marker id="ch25-a-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#ffcf72" />
+                </marker>
+                <marker id="ch25-a-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch25-a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6ac3ff" />
+                </marker>
+              </defs>
+
+              <text x="380" y="28" text-anchor="middle" fill="#eef4ff" font-size="13.5" font-weight="700">市场中性双账户总账与每日盯市 / 资金划转同步架构（500 万元示例）</text>
+
+              <!-- 左侧：股票现货账户 -->
+              <rect x="20" y="46" width="256" height="248" rx="14" fill="rgba(18, 29, 49, 0.85)" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="148" y="72" text-anchor="middle" fill="#6ac3ff" font-size="13" font-weight="700">股票现货账户（证券端 · ~82%）</text>
+              <line x1="36" y1="84" x2="260" y2="84" stroke="#223454" stroke-width="1" />
+
+              <rect x="36" y="98" width="224" height="80" rx="10" fill="rgba(106, 195, 255, 0.10)" stroke="rgba(106, 195, 255, 0.4)" stroke-width="1.2" />
+              <text x="148" y="120" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">多头股票篮子（初始 380 万）</text>
+              <text x="148" y="140" text-anchor="middle" fill="#b6c5e1" font-size="10.8">每日 15:00 按收盘价 prices[t] 估值</text>
+              <text x="148" y="160" text-anchor="middle" fill="#8499bd" font-size="10.5">滚动 60 日动态 Beta ≈ 1.04 ~ 1.08</text>
+
+              <rect x="36" y="192" width="224" height="86" rx="10" fill="rgba(142, 240, 209, 0.08)" stroke="rgba(142, 240, 209, 0.4)" stroke-width="1.2" />
+              <text x="148" y="214" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">现货可用/可取现金（初始 30 万）</text>
+              <text x="148" y="234" text-anchor="middle" fill="#b6c5e1" font-size="10.8">调仓差额买卖、分红与佣金税费池</text>
+              <text x="148" y="254" text-anchor="middle" fill="#f0c96a" font-size="10.5">★ 预留可取现金作期货追保救急垫</text>
+
+              <!-- 右侧：期货保证金账户 -->
+              <rect x="484" y="46" width="256" height="248" rx="14" fill="rgba(18, 29, 49, 0.85)" stroke="#f0c96a" stroke-width="1.5" />
+              <text x="612" y="72" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">期货保证金账户（期货端 · ~18%）</text>
+              <line x1="500" y1="84" x2="724" y2="84" stroke="#223454" stroke-width="1" />
+
+              <!-- 水位槽容器 -->
+              <rect x="500" y="96" width="224" height="182" rx="10" fill="rgba(8, 17, 31, 0.82)" stroke="#2a3f66" stroke-width="1.2" />
+              <!-- 安全缓冲层 -->
+              <rect x="501" y="97" width="222" height="58" rx="9" fill="rgba(142, 240, 209, 0.14)" />
+              <text x="612" y="120" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">可用保证金缓冲（初始 42 万）</text>
+              <text x="612" y="139" text-anchor="middle" fill="#b6c5e1" font-size="10.2">绿灯安全区：缓冲 ≥ 占用保证金 50%</text>
+
+              <!-- 黄色预警线 -->
+              <line x1="500" y1="160" x2="724" y2="160" stroke="#ffcf72" stroke-width="1.6" stroke-dasharray="5 4" />
+              <rect x="501" y="161" width="222" height="36" fill="rgba(255, 207, 114, 0.12)" />
+              <text x="612" y="177" text-anchor="middle" fill="#ffcf72" font-size="10.5" font-weight="700">黄色预警线（缓冲 &lt; 30% 占用）</text>
+              <text x="612" y="192" text-anchor="middle" fill="#b6c5e1" font-size="10">立即安排跨账划款补保证金</text>
+
+              <!-- 红色强平线 -->
+              <line x1="500" y1="201" x2="724" y2="201" stroke="#ff8fa3" stroke-width="2" />
+              <text x="612" y="216" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">追保强平红线（可用资金 ≤ 0）</text>
+
+              <!-- 占用保证金底槽 -->
+              <rect x="501" y="224" width="222" height="53" rx="8" fill="rgba(240, 201, 106, 0.18)" />
+              <text x="612" y="246" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">占用保证金（初始 48 万）</text>
+              <text x="612" y="264" text-anchor="middle" fill="#b6c5e1" font-size="10.2">空头 4 手 IC 名义 × 12% · 15:15 盯市</text>
+
+              <!-- 中央银证/银期双向划转通道 -->
+              <text x="380" y="106" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">大盘急涨 → 空头浮亏</text>
+              <text x="380" y="122" text-anchor="middle" fill="#b6c5e1" font-size="10.3">银证转出 → 银期转入补保</text>
+              <line x1="282" y1="134" x2="474" y2="134" stroke="#ffcf72" stroke-width="2.2" marker-end="url(#ch25-a-warn)" />
+              <text x="380" y="152" text-anchor="middle" fill="#ff8fa3" font-size="10">卖股资金须 T+1 才可取！</text>
+
+              <text x="380" y="206" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">大盘大跌 → 空头盈利</text>
+              <text x="380" y="222" text-anchor="middle" fill="#b6c5e1" font-size="10.3">释放可用金 → 回补现货端</text>
+              <line x1="478" y1="234" x2="286" y2="234" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch25-a-mint)" />
+              <text x="380" y="252" text-anchor="middle" fill="#8499bd" font-size="10">盘中银期转出 → 银证转入</text>
+
+              <!-- 底部汇总箭头 -->
+              <line x1="148" y1="294" x2="148" y2="314" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#ch25-a-blue)" />
+              <line x1="612" y1="294" x2="612" y2="314" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#ch25-a-blue)" />
+
+              <!-- 底部统一总账栏 -->
+              <rect x="20" y="320" width="720" height="74" rx="14" fill="rgba(10, 20, 34, 0.92)" stroke="#2a3f66" stroke-width="1.4" />
+              <text x="380" y="343" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="700">每日 15:30 合并总账与风控快照</text>
+              <rect x="38" y="353" width="332" height="30" rx="8" fill="rgba(106, 195, 255, 0.10)" stroke="rgba(106, 195, 255, 0.3)" stroke-width="1" />
+              <text x="204" y="372" text-anchor="middle" fill="#eef4ff" font-size="11">合并总权益 = 股票市值 + 现货现金 + 期货总权益</text>
+              <rect x="388" y="353" width="334" height="30" rx="8" fill="rgba(240, 201, 106, 0.10)" stroke="rgba(240, 201, 106, 0.3)" stroke-width="1" />
+              <text x="555" y="372" text-anchor="middle" fill="#f0c96a" font-size="11">净敞口 =（股票市值 × 动态 Beta − 空头名义）÷ 总权益</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 25-1：市场中性双账户总账、期货保证金三色水位线与跨账资金划转架构。两本账物理独立，合并净值稳健并不自动代表期货端安全。</p>
         </div>
-        <h2>6. 久期炸弹的合规版本</h2>
-<p><span class="num">2023 年</span> <span class="num">3 月</span>,硅谷银行倒闭。这是一家监管齐全、审计在册、账面干净的正经银行,不是影子——可它死于影子银行同款心脏病,从风声传开到大势已去,只过了 <span class="num">48 小时</span>。这一节要讲的,就是它怎么把影子的病,犯在了伞下——也把<span class="hl">“影子的病只有影子会得”</span>这种错觉,一并击碎。</p><p>病名叫久期错配。硅谷银行拿科技企业存在自己这儿的活期存款——这些钱储户随时能转走——去买了大量十年期美债和长期房贷抵押证券。久期是债券价格对利率的敏感度,书前面给过直觉:久期 7 的债,利率涨 <span class="num">1 个百分点</span>,价格大约跌 <span class="num">7%</span>。十年期的东西,敏感度只会更高。</p><p>这里有个容易犯的糊涂:美债没有违约风险,但有利率风险。企业把钱存进来时以为万无一失,银行把存款买成美债时也以为万无一失——到期肯定还本付息嘛。错就错在<span class="hl">“到期”</span>两个字上:从存款变成十年期资产的那一刻起,银行和客户对<span class="hl">“今天就要拿走”</span>这道题的答案,完全对不上。</p><p><span class="num">2022 年</span>美联储激进加息,这些长期证券账面巨亏。同一个坑其实家家都在踩,但硅谷银行的储户高度集中在创投圈,风向在几个群里一转,提款指令就雪崩。挤兑从来不需要所有人到场,只需要跑得最快的那批人起跑——在余额秒到的时代,起跑只需要点开一个 App。当年去银行提款是排队的体力活,如今是一条网络请求,速度早就不是一个量级。</p><div class="callout callout--warn reveal"><span class="callout__title">注意</span><p>注意它和货币基金共享同一个会计秘密:债券按持有到期口径记账,浮亏不进报表;只要储户不挤兑,亏损就像不存在。这正是影子银行“不挤兑就没事,一挤兑就全是事”的那根刺,只不过长在了一家持牌银行体内。挤兑之后大量储户把钱从存款搬进收益更高的货币市场基金——笨想也知道,影子水池的水位又涨了一轮。</p></div><p>所以别把影子银行当成一道<span class="hl">“机构分类题”</span>。错配是一种结构,不是一块招牌:挂银行招牌的照样会犯,躲在表外的更爱犯。以后判断一家机构靠不靠谱,先别问它有没有牌照,先问三件事——钱来自谁,能多快要回去,资产要多久才能变现。</p>
 
-        <h2>7. 银行自己在围栏边上打洞</h2>
-<p>挪到中国,故事换了主角。美国的影子银行是资本市场分工长出来的,投行、基金、管道公司各司其职,是市场的产物;中国的影子银行是银行自己打的洞——钱从表内搬到表外,绕一圈,再贷给银行本来想贷的人。记住这个差别,后面一整节的怪象和监管困局才好解释。</p><p>中国影子的总闸门是银行理财。<span class="num">2004 年</span>,光大银行发出首只人民币理财产品,是理财元年;十几年后,理财成了全民认知里的<span class="hl">“高息存款”</span>。储户买理财,钱从银行表内挪到表外;理财再把钱交给信托、券商资管、基金子公司,一层一层转给地产商、城投平台、过剩产能企业。信托在其中有两副脸:单一资金信托是一对一的通道,集合资金信托则把多笔钱汇成池子放长贷;池子旧了,窟窿藏不住,<span class="num">2020 年</span>四川信托爆雷、<span class="num">2023 年</span>中融信托兑付危机,背后都是资金池加地产敞口。</p><p>银行为何要打这个洞?因为表内处处是红线: <span class="num">75%</span> 的存贷比上限,信贷额度管控,对地产和<span class="hl">“两高一剩”</span>行业的限投令,还有资本计提。绕出去,红线全没了。各种通道费、服务费,本质不是技术的报酬,是为<span class="hl">“绕开监管”</span>支付的租金。就算 <span class="num">2015 年</span>存贷比红线被取消了,银行打洞的动机也从没消失,只是换了花样。</p><p>拆一笔真实的账:某地产商融资总成本 <span class="num">12%</span>/年,分解开是投资者收益 <span class="num">9%</span>、信托报酬 <span class="num">0.5%</span>、通道银行中收 <span class="num">1.5%</span>、销售费 <span class="num">1%</span>。同一家公司若走银行开发贷,成本只要 <span class="num">6%</span>。多出来的 <span class="num">6 个百分点</span>,一半是收益的搬运费,一半是监管的过路费。难怪影子链条上每一环都舍不得放手。</p><p>通道环节自己几乎是零风险套利的味道。某券商按 <span class="num">0.03%</span>/年收通道费,帮银行把 <span class="num">100 亿</span>定向买成信托贷款,风控不管、底层不看,坐收 <span class="num">300 万</span>一年。更极端的是基金子公司:注册资本 <span class="num">5 亿</span>,通道规模峰值做到 <span class="num">3000 亿</span>,表观<span class="term">杠杆</span> <span class="num">600 倍</span>。同样规模的信贷若放在银行表内,要垫数百亿资本——没垫出来的那部分,正是监管套利的量化测度。</p><p>洞还不止一层。常见的嵌套结构是:理财买券商定向资管,定向资管买信托受益权,信托再贷给融资人——一笔钱走完三四道手,每层收一道费,每层都说不归我管。风险被层层转手,核查被层层遮挡;银行把理财资金委托券商主动管理的<span class="hl">“委外”</span>,更是把加<span class="term">杠杆</span>的动作也请进了表外。监管后来的回应很干脆:穿透核查,嵌套最多一层。</p><div class="callout callout--note reveal"><span class="callout__title">影子和它的主人</span><p>中国影子银行总挂着一张银行的脸:产品在表外,发行方却是银行;储户在银行 App 里买理财,出事先找银行。这种隐性刚兑的默契,到 <span class="num">2018 年</span>资管新规才被正式终结——这也解释了为什么中国的影子整治,戏眼全在<span class="hl">“打破刚兑”</span>四个字上。</p></div>
+        <p>
+          下面用一组完全勾稽打平的 <strong>5 个交易日真实量级账本</strong>来手算演练。初始总资金 <strong>500.00 万元</strong>（证券端持有 380.00 万股票 + 30.00 万可取现金，期货端存放 90.00 万保证金权益）；标的为中证 500 股指期货 IC（每点 200 元，T0 收盘 5,000.0 点即 1 手名义 100.00 万元，保证金比例按 12% 计算）。T0 滚动 60 日动态 Beta = 1.05，理论应空名义 <code>380 × 1.05 = 399.00 万</code>，取整卖空 <strong>4 手</strong>（空头名义 400.00 万元）。为聚焦资金链与盯市机制，本表暂省略微小手续费与基差变化：
+        </p>
 
-        <h2>8. 一元净值的信仰</h2>
-<p><span class="num">2013 年</span> <span class="num">6 月</span>余额宝上线,一把点燃全民互联网理财,顺手让货币基金从机构水池变成了几亿人的零钱罐。它就是一只货币基金,和美国的 MMF 是同一个物种,只是装进了你的手机,还多了一句随存随取的承诺。</p><p>货币基金敢报<span class="hl">“<span class="num">1 元</span>净值”</span>,靠的是摊余成本法:持仓债券不按当天市价记账,而按买入成本逐日摊销往上爬。监管同时要求用市价再算一遍,行话叫影子定价,两本账的差叫偏离度;在中国,偏离度绝对值到约 <span class="num">0.5%</span> 就要公告并采取纠正措施。</p><p>揪一个危险时刻看:某只货基的持仓按摊余成本记 <span class="num">99.5 元</span>,利率急升,当天影子价只值 <span class="num">99.0 元</span>,偏离约 <span class="num">-0.5%</span>,正好踩到公告线。先跑的人按 <span class="num">1 元</span>拿走现金,拿得比真实价值多;如果有 <span class="num">50%</span> 的份额按 <span class="num">1 元</span>赎回,剩下一半份额要吞掉全部真实亏损,亏损被放大近一倍。这就是挤兑激励的会计来源——<span class="num">1 元</span>的承诺越坚定,先跑的动机越足。顺带记住两个数据口径:万份收益是昨天 <span class="num">1 万</span>份实际到手的钱,七日年化是把最近 <span class="num">7 天</span>收益外推成年化;同一时点经常一个高一个低,做研究时混用这两个字段,等于自己造噪声。</p><p>这套机制在中国被真实检测过一次。<span class="num">2013 年</span> <span class="num">6 月</span>钱荒,银行间流动性突然抽干,部分货基遭大额赎回、负偏离扩大,个别基金触及公告线。这一吓成了后来一堆规则的前因:货基投资者结构不能太集中,流动性水位必须提前备足。你看,监管的每一条条款背后,几乎都站着一次真实的惊魂。</p><p>货基膨胀得太快,监管只能一路追着装闸门。中国线: <span class="num">2005 年</span>确立摊余成本加影子定价的框架, <span class="num">2015 年</span> <span class="num">12 月</span>《货币市场基金监督管理办法》系统成文, <span class="num">2017 年</span>把货基规模和基金公司风险准备金挂钩, <span class="num">2018 年</span> <span class="num">6 月</span>起 <span class="term">T+0</span> 快速赎回被限到单基金单日单渠道 <span class="num">1 万元</span>——快赎的闸门提前装好。别小看这 <span class="num">1 万元</span>:它把<span class="hl">“一键搬空”</span>的速度,人为降了下来。</p><p>美国线装得更重: <span class="num">2008 年</span>跌破面值之后, 2a-7 规则 <span class="num">2010 年</span>先大修流动性; <span class="num">2014 年</span>再改, <span class="num">2016 年</span>生效,机构类优先型货基改成浮动净值,周流动性资产跌破 <span class="num">30%</span> 时还可以收赎回费、甚至暂停赎回,这个装置就叫闸门(gates); <span class="num">2023 年</span>又修一轮,解开闸门和 <span class="num">30%</span> 水位的机械挂钩。两国的结论其实一样:许诺刚兑很容易,保住刚兑只能先装好<span class="hl">“不让大家一起跑”</span>的栏杆。</p><div class="callout callout--note reveal"><span class="callout__title">摊余成本不是保险</span><p>摊余成本法的生命线是持有到期;一旦挤兑逼它抛售,账面 <span class="num">1 元</span>的承诺就活不下去。它平的是波动,兜的不是底。手上拿着<span class="hl">“<span class="num">1 元</span>”</span>资产,先分清它是被保出来的,还是被记出来的。</p></div>
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>交易日与行情</th>
+                <th>IC 点位</th>
+                <th>股票市值</th>
+                <th>现货现金</th>
+                <th>期货空头名义</th>
+                <th>动态 Beta</th>
+                <th>期货当日盯市</th>
+                <th>期货总权益</th>
+                <th>占用保证金</th>
+                <th>可用缓冲（占比）</th>
+                <th>净敞口</th>
+                <th>合并权益（净值）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>T0 建仓基期</td>
+                <td>5000.0</td>
+                <td>380.00</td>
+                <td>30.00</td>
+                <td>400.00</td>
+                <td>1.05</td>
+                <td>0.00</td>
+                <td>90.00</td>
+                <td>48.00</td>
+                <td class="is-pos">42.00（88%）</td>
+                <td>−0.20%</td>
+                <td>500.00（1.0000）</td>
+              </tr>
+              <tr>
+                <td>T1 涨 +1.2%</td>
+                <td>5060.0</td>
+                <td>385.93</td>
+                <td>30.00</td>
+                <td>404.80</td>
+                <td>1.05</td>
+                <td class="is-neg">−4.80</td>
+                <td>85.20</td>
+                <td>48.58</td>
+                <td class="is-pos">36.62（75%）</td>
+                <td>+0.09%</td>
+                <td>501.13（1.0023）</td>
+              </tr>
+              <tr>
+                <td>T2 急拉 +3.5%</td>
+                <td>5237.1</td>
+                <td>400.88</td>
+                <td>30.00</td>
+                <td>418.97</td>
+                <td class="is-gold">1.08</td>
+                <td class="is-neg">−14.17</td>
+                <td>71.03</td>
+                <td>50.28</td>
+                <td class="is-gold">20.75（41%）</td>
+                <td class="is-gold">+2.79%</td>
+                <td>501.91（1.0038）</td>
+              </tr>
+              <tr>
+                <td class="is-neg">T3 冲高 +3.2%</td>
+                <td>5404.7</td>
+                <td>414.33</td>
+                <td>30.00</td>
+                <td>432.38</td>
+                <td class="is-gold">1.08</td>
+                <td class="is-neg">−13.41</td>
+                <td class="is-neg">57.62</td>
+                <td>51.89</td>
+                <td class="is-neg">5.73（11%！）</td>
+                <td class="is-gold">+3.01%</td>
+                <td>501.95（1.0039）</td>
+              </tr>
+              <tr>
+                <td>T4 补保+跌 −3.0%</td>
+                <td>5242.6</td>
+                <td>402.56</td>
+                <td class="is-gold">10.00</td>
+                <td>419.41</td>
+                <td>1.04</td>
+                <td class="is-pos">+12.97</td>
+                <td class="is-pos">90.59</td>
+                <td>50.33</td>
+                <td class="is-pos">40.26（80%）</td>
+                <td>−0.15%</td>
+                <td class="is-pos">503.15（1.0063）</td>
+              </tr>
+              <tr>
+                <td>T5 小涨 +0.6%</td>
+                <td>5274.1</td>
+                <td>405.88</td>
+                <td>10.00</td>
+                <td>421.93</td>
+                <td>1.04</td>
+                <td>−2.52</td>
+                <td>88.07</td>
+                <td>50.63</td>
+                <td class="is-pos">37.44（74%）</td>
+                <td>+0.04%</td>
+                <td class="is-pos">503.95（1.0079）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 25-1：500 万元市场中性模拟盘连续 5 个交易日双账户联合对账总账（金额单位：万元；T4 盘前从现货现金经银证/银期划转 20.00 万元补入期货账户，每行均满足 <code>股票市值 + 现货现金 + 期货总权益 = 合并权益</code> 与 <code>期货总权益 − 占用保证金 = 可用缓冲</code>）。</p>
+        </div>
 
-        <h2>9. 没牌照的“银行”七年兴亡</h2>
-<p>P2P 的本义很干净:个人借给个人,平台只做信息<a class="term term-link" href="glossary.html#g-撮合" title="查看术语：撮合">撮合</a>、收服务费,不碰钱。这个定位后来白纸黑字写进监管文件——可在中国的落地版本里,它被迅速做成一个没有牌照、没有资本金、没有存款保险的<span class="hl">“银行”</span>,还顺手叠了一层庞氏。这一切当年都包装在<span class="hl">“金融创新”</span>四个字里。</p><p>变形只要三步。第一步设资金池:真实借款人想借 <span class="num">24 个月</span>、年化 <span class="num">10%</span>,平台把债权拆成 <span class="num">1 个月</span>、预期 <span class="num">8%</span> 的理财产品零售给投资人,期限错配自动出现。第二步承诺保本,把信用中介做实。第三步假标自融,连借款人都省了,直接拿新钱还旧钱。</p><p>扒一家平台的流水看清水分:月成交额 <span class="num">10 亿</span>,其中真实借款需求只产生 <span class="num">3 亿</span>,其余 <span class="num">7 亿</span>是复投和借新还旧的自循环;平台按月收 <span class="num">1%</span> 服务费,名义月收 <span class="num">1000 万</span>,真实收入其实只有 <span class="num">300 万</span>。成交额数字越漂亮,泡沫越大——P2P 时代的行业排行榜,几乎都泡在这种水里。</p><p><span class="num">2015 年</span>底 e 租宝案发,把这个行业的底裤掀给全国看:虚构融资租赁项目、非法吸收约 <span class="num">500 亿</span>、波及约 <span class="num">90 万</span>人。<span class="num">2018 年</span>备案延期、流动性退潮, 6 到 <span class="num">7 月</span>单月数百家平台密集出问题,头部也扛不住。没有资本金、没有存款保险、没有最后贷款人——风一停,先飞的先摔死。这门生意从头到尾的逻辑,就是没有银行牌照,却干了银行加庞氏的活。</p><p>监管的绳子是逐段收紧的: <span class="num">2015 年</span>,十部委定调 P2P 只是信息中介; <span class="num">2016 年</span>专项整治启动,暂行办法立下 13 条禁令和借款限额,自然人在单个平台最多借 <span class="num">20 万</span>; <span class="num">2018 年</span>迎来爆雷潮; <span class="num">2019 年</span>初定调能退尽退、应关尽关;到 <span class="num">2020 年</span> <span class="num">11 月</span>,全国实际运营的 P2P 机构全部归零。从 <span class="num">2013 年</span>余额宝点燃互联网理财算起,这把火也只烧了七年。</p><p>P2P 死了,需求没死,遗产被收编进持牌体系。其实收编的动作更早就开始: <span class="num">2017 年</span> <span class="num">12 月</span>的 141 号文先整顿现金贷,综合资金成本必须折算成年化利率公示,禁止砍头息,叫停无场景的现金贷; <span class="num">2021 年</span>互联网贷款新规要求合作机构出资比例不低于 <span class="num">30%</span>、单户消费贷 <span class="num">20 万</span>封顶; <span class="num">2020 年</span>蚂蚁 <span class="term">IPO</span> 暂缓后,花呗借呗并入新设持牌消金公司。<span class="hl">“银行的影子的影子”</span>,最终还是被拖回了围栏里。</p><div class="callout callout--note reveal"><span class="callout__title">成交额的天真</span><p>复盘 P2P 数据,四个口径绝不能混:成交额、借贷余额、待收、风险敞口是四个数。自循环撑大的成交额,恰恰是平台最想让你看到的那张表。当年按排行榜选平台的人,就是先看漏了这一条。</p></div>
+        <p>
+          请重点盯住 <strong>T2 到 T4</strong> 这三天惊心动魄的资金变化：
+        </p>
+        <ul>
+          <li><strong>T3 合并净值创出新高（1.0039），期货端却站到了强平悬崖边</strong>！短短三天大盘累计大涨 8.1%，期货空头承受双重夹击——既被逐日盯市划走 <code>4.80 + 14.17 + 13.41 = 32.38 万</code>真金白银，又因点位上涨令占用保证金从 48.00 万涨到 51.89 万，可用保证金缓冲从 42.00 万暴跌到仅剩 <strong>5.73 万（仅为占用保证金的 11%）</strong>，只要次日大盘再涨 1.5% 就会触发强平！</li>
+          <li><strong>T4 盘前救急靠的是提前预留的 30 万可取现金</strong>：如果证券端当初 100% 满仓买成股票、兜里一分钱可取现金都没留，T3 下午临时卖股票回笼的钱要到 T4 才能从银证转出，一旦 T4 开盘继续高开就会在资金到账前被强平。正是因为提前备好可取现金，T4 盘前顺利划转 20.00 万补入期货端（现货现金 <code>30 → 10</code>，期货盘前权益 <code>57.62 → 77.62</code>），叠加当日大盘回调 −3.0% 期货反赚 +12.97 万，缓冲瞬间恢复至 40.26 万（80%）。</li>
+        </ul>
 
-        <h2>10. 一场追不上影子的猫鼠游戏</h2>
-<p>读到这里你八成要问:监管难道看不见吗?看得见,而且一直在堵。问题在于,影子银行的本质是套利——规则画在哪,影子就长在规则以外的第一道缝里。回看十几年的封堵史,你会看到一部猫鼠赛跑的记录片。</p><p>中国的封堵史可以背一串年份。<span class="num">2013 年</span> <span class="num">3 月</span>,监管给理财投非标画了双红线:余额不得超过理财产品余额的 <span class="num">35%</span>,且不得超过银行总资产的 <span class="num">4%</span>——影子银行的表外信贷属性第一次被官方点名。<span class="num">2016 年</span>底债灾暴露了委外加<span class="term">杠杆</span>的隐患, <span class="num">2017 年</span><span class="hl">“三三四十”</span>大检查后,影子银行规模进入压降通道。</p><p>最重的一刀在 <span class="num">2018 年</span> <span class="num">4 月</span> <span class="num">27 日</span>,资管新规发布,四刀齐下:资管产品必须净值化、打破刚兑;禁止资金池,要求期限匹配;穿透核查,嵌套最多一层;统一<span class="term">杠杆</span>和集中度约束。过渡期延到 <span class="num">2021 年</span>底,之后净值型产品占比超过 <span class="num">95%</span>。</p><p>规矩立完,市场立刻来了一场随堂考。<span class="num">2022 年</span> <span class="num">11 月</span>债市急跌,理财破净比例一度超过 <span class="num">10%</span>,数千只产品净值跌破 1,个人客户成批赎回,管理人被迫抛债,净值进一步下跌——教科书式的抛售螺旋。没有人排队砸门,一键赎回就完成了一次影子银行挤兑演习,全民第一次集体体验了<span class="hl">“理财真的会亏”</span>。同时也说明一件事:刚兑信仰拆掉之后,影子银行的挤兑不会消失,只会从排队砸门换成手机上的抛售键。</p><p>影子也没有死,只是迁了徙。封堵银信合作,通道换到券商资管;券商资管受限,换上基金子公司;给基金子公司套上净资本约束,业务又流向委外和互联网端。每一轮封堵都是真实的,每一次迁徙也是真实的——监管清单在加长,套利的菜单也在加长。</p><p>美国选了另一条路:承认影子银行的机构地位,用透明度、流动性门槛、浮动净值和闸门去驯化它。两条路线,结论相同——监管追求的是装刹车,不是拆发动机。猫鼠赛跑不会结束,这是结构,不是执法能力问题。对研究者来说,后半句更重要:别把任何一次封堵当成终点,它只是个逗号。</p>
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化中性最荒诞的死法：策略没亏钱，账户爆仓了</span>
+          <p>
+            2014 年底 A 股蓝筹暴涨、2024 年 9 月底指数连续暴拉时，不少中性产品合并净值并未大幅亏损，却因大盘急涨抽干了期货保证金、而现货端浮盈无法直接充抵期货现金，被迫在最高点砍仓期货或割肉卖股，把“中性”生生做成了“高点裸多”。双账本里，<strong>期货保证金缓冲永远比多赚 1% 仓位更重要</strong>。
+          </p>
+        </div>
 
-        <h2>11. 消灭不了的影子, 断不了的共生</h2>
-<p>讲了这么多事故,一个朴素的问题自然浮出来:影子银行既然这么危险,出过这么大的事,又耗了监管这么多年,为什么不干脆一纸禁令,全部禁掉,天下太平?这一节收个尾,答案是两个词:禁不掉,也不该禁。</p><p>禁不掉,是因为影子银行在填真实需求的坑。监管红线一刀切,必然有借款人被切在门外;储户永远想要比存款更高的收益,机构永远需要一个放活钱的地方,企业永远有常规信贷喂不饱的时刻。影子是套利的形状,更是需求的形状——需求不消失,影子只会换造型。强行全砍掉的代价,是融资更贵、门槛更高、更多人被踢出体系。</p><p>不该禁,是因为影子和正规银行是共生,不是寄生。中国的影子链条从头到尾围着银行转,银行出客户、出资金、出隐性信用;美国的回购和货基是整个金融体系的现金管理层,连美联储救火都得临时给货基设工具。真把影子一刀切掉,等于把它服务的那部分真实经济也一起切掉。</p><p>反过来,伞内也不是保险箱。<span class="num">2019 年</span>被接管的包商银行,成了第一家进入司法破产程序的银行,<span class="num">65 亿</span>二级资本债被全额减记,开了同类型减记的先河; <span class="num">2023 年</span>的硅谷银行拿着全套合规报表, <span class="num">48 小时</span>就没了; <span class="num">2022 年</span>河南、安徽那五家村镇银行更离谱,波及约 <span class="num">40 万</span>储户、约 <span class="num">400 亿</span>资金,其中一部分存款压根没进银行的账。全国村镇银行约 1651 家、占银行机构总数约 <span class="num">36%</span>,高风险机构里村镇银行占近三成。影子是风险,招牌也未必是安全。</p><p>落到你的研究上,影子银行最大的坑藏在数据口径里。资管新规前的理财规模,同一块钱可能在理财、信托、券商资管的统计里各算一遍;新规前后两段数据直接拼接,会画出假的崩溃曲线; P2P 的成交额全是复投水分。拿到任何一块影子银行的数据,先问它被数了几次、用什么口径,远比拿到多少行数据重要。</p><p>最后带走一个最简单的判断工具:任何向你承诺<span class="hl">“高收益、随时取、没风险”</span>的产品,先问一句——它拿什么兑现?如果答案是<span class="hl">“后面新进来的钱”</span>,那你面前正停着那台最古老的发动机。它能跑很多年,甚至跑得比谁都风光,但不会永远有下一个买家。影子银行不会因为难看而消失,只会因为被看懂而减速。</p>
+        <h2>4. 接口解耦：把合成数据平滑替换为真实 A 股数据源</h2>
+        <p>
+          跑通了教学版与双账本，下一步最常卡壳的工程问题是：<strong>怎么把本地真实 A 股数据接进来，同时不把前面写好的因子、撮合引擎和单元测试拆得面目全非？</strong>
+        </p>
+        <p>
+          铁律只有一条：<strong>下游引擎绝不直接依赖任何数据商（AkShare / Tushare / 券商柜台）的原始表名或字段名</strong>，而是在数据层和策略层之间竖起一道极薄的<strong>统一数据契约（<code>UniverseSnapshot</code>）</strong>。无论是 <code>common.load_universe()</code> 的合成行情，还是本地按日落盘的真实 A 股 CSV / Parquet，全部通过适配器翻译成同一套只读快照对象——下游选股与对冲账本从此一行不改！
+        </p>
 
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">src/data/adapter.py · 统一数据契约 UniverseSnapshot 与真实 A 股本地适配器骨架</figcaption>
+          <pre class="code-walk__code"><code>from __future__ import annotations
+from dataclasses import dataclass
+from pathlib import Path
+import csv
+
+
+@dataclass(frozen=True)
+class StockBar:
+    code: str
+    raw_open: float          # 当日不复权开盘价(算 100 股手数与真实成交额)
+    raw_close: float         # 当日不复权收盘价(算当日持仓市值)
+    adj_factor: float        # 后复权因子(raw_close * adj_factor 供量价因子用)
+    amount: float            # 当日成交额(元),用于参与率上限校验
+    is_suspended: bool       # 停牌不可交易标记
+    hit_limit_up: bool       # 开盘一字涨停拒买标记
+    hit_limit_down: bool     # 开盘一字跌停拒卖标记                              <b class="cw-tag">1</b>
+
+
+@dataclass(frozen=True)
+class FuturesBar:
+    contract: str            # 当日主力合约代码,如 "IC2606"
+    open_px: float           # 期货开盘价(模拟盘次日调仓成交)
+    settle_px: float         # 当日结算价(期货逐日盯市盈亏与保证金基准!)
+    multiplier: float        # 合约乘数(IC / IM 为 200.0, IF / IH 为 300.0)
+    is_roll_day: bool        # 是否为主力换月展期日                              <b class="cw-tag">2</b>
+
+
+@dataclass(frozen=True)
+class UniverseSnapshot:
+    trade_date: str                      # "YYYY-MM-DD"
+    constituents: tuple[str, ...]        # 当日真实历史指数成分股(防幸存者偏差!)
+    bars: dict[str, StockBar]            # 仅包含当日截面行情
+    futures: FuturesBar                  # 对应对冲基准的主力连续合约              <b class="cw-tag">3</b>
+
+
+class RealAShareAdapter:
+    """把本地按日分区的真实 CSV/Parquet 映射为统一快照,物理隔断未来数据。"""
+
+    def __init__(self, data_dir: Path, futures_csv: Path):
+        self.bars_dir = data_dir / "bars"            # 目录按 YYYY-MM-DD.csv 落盘
+        self.futures_map = self._load_futures(futures_csv)
+
+    def _load_futures(self, path: Path) -&gt; dict[str, FuturesBar]:
+        out = {}
+        with path.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                out[r["trade_date"]] = FuturesBar(
+                    contract=r["contract"],
+                    open_px=float(r["open"]),
+                    settle_px=float(r["settle"]),
+                    multiplier=float(r["multiplier"]),
+                    is_roll_day=(r["is_roll_day"] == "1"),
+                )
+        return out
+
+    def load_snapshot(self, trade_date: str) -&gt; UniverseSnapshot:
+        csv_path = self.bars_dir / f"{trade_date}.csv"                          <b class="cw-tag">4</b>
+        bars, constituents = {}, []
+        with csv_path.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                bar = StockBar(
+                    code=r["code"],
+                    raw_open=float(r["raw_open"]),
+                    raw_close=float(r["raw_close"]),
+                    adj_factor=float(r["adj_factor"]),
+                    amount=float(r["amount"]),
+                    is_suspended=(r["is_suspended"] == "1"),
+                    hit_limit_up=(r["hit_limit_up"] == "1"),
+                    hit_limit_down=(r["hit_limit_down"] == "1"),
+                )
+                bars[bar.code] = bar
+                if r["in_index"] == "1":
+                    constituents.append(bar.code)                               <b class="cw-tag">5</b>
+        return UniverseSnapshot(
+            trade_date=trade_date,
+            constituents=tuple(constituents),
+            bars=bars,
+            futures=self.futures_map[trade_date],
+        )
+
+    def iter_snapshots(self, dates: list[str], as_of: str):
+        for d in dates:
+            if d &gt; as_of:                                                       <b class="cw-tag">6</b>
+                break
+            yield self.load_snapshot(d)</code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>两套价格严守分工（<a class="xref" href="chapter-12.html">第 12 章</a>）</strong>：<code>StockBar</code> 同时保留不复权价（算 100 股手数、真实成交额与涨跌停）和后复权因子 <code>adj_factor</code>（供因子模块相乘算动量与波动），外加停牌、涨跌停与成交额四大真实约束标记。</li>
+            <li><strong>期货盯市必须用结算价</strong>：<code>FuturesBar</code> 专门拆分 <code>open_px</code>（模拟盘开盘调仓用）与 <code>settle_px</code>（每日盘后逐日盯市与保证金计算用——真实期货公司按结算价而非收盘价盯市！），并通过 <code>is_roll_day</code> 显式提醒引擎在换月日扣减展期滑点与移仓价差。</li>
+            <li><strong>把幸存者偏差关在门外</strong>：<code>constituents</code> 每日记录<strong>当日历史上真实在榜</strong>的中证 500 或中证 1000 成分股名单，选股器只允许在 <code>snapshot.constituents</code> 内打分，绝不用今天的成分股名单倒推五年前（<a class="xref" href="chapter-16.html">第 16 章</a>）。</li>
+            <li><strong>按日分区的不可变文件</strong>：<code>bars/YYYY-MM-DD.csv</code>（大规模研究可一键换成 Parquet）天然契合每日模拟盘的增量落盘，也方便按日期做校验和归档。</li>
+            <li><strong>数据商细节全收口在适配器里</strong>：不管上游 CSV 是 Tushare 的 <code>ts_code</code> 还是 AkShare 的中文列名，都只在 <code>load_snapshot()</code> 里映射一次；同样只需写 20 行 <code>SyntheticAdapter</code> 包装 <code>common.load_universe()</code>，就能产出完全同构的 <code>UniverseSnapshot</code>。</li>
+            <li><strong>接口层物理截断未来</strong>：<code>iter_snapshots(dates, as_of)</code> 强制按 <code>d &gt; as_of</code> 终止迭代，在数据供给源头就物理封死了下游代码偷看未来日期的可能。</li>
+          </ol>
+        </figure>
+
+        <h2>5. 模拟盘每日巡检、实现落差拆解与“毕业门槛”</h2>
+        <p>
+          模拟盘跑起来以后，几乎所有研究者都会经历一次清醒的冲击：同一个策略、同一段日期，模拟盘跑出来的年化净收益，往往比同期理想回测矮了一大截。这段缩水在机构交易里有一个专有名词——<span class="term">执行缺口（实现落差，Implementation Shortfall）</span>（与<a class="xref" href="chapter-19.html">第 19 章</a>及<a class="xref" href="glossary.html">术语表</a>呼应）。只有把每一块落差拆到小数点后一位，你才能分辨哪些是必须接受的物理摩擦，哪些是必须立刻修补的代码缺陷。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 390" role="img" aria-label="从理想回测到模拟盘与真实成交的实现落差瀑布衰减分解图">
+              <!-- 背景横网格线 -->
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="76" y1="60" x2="724" y2="60" />
+                <line x1="76" y1="120" x2="724" y2="120" />
+                <line x1="76" y1="180" x2="724" y2="180" />
+                <line x1="76" y1="240" x2="724" y2="240" />
+              </g>
+              <!-- 坐标轴 -->
+              <line x1="76" y1="300" x2="728" y2="300" stroke="#46587a" stroke-width="1.6" />
+              <line x1="76" y1="48" x2="76" y2="300" stroke="#46587a" stroke-width="1.6" />
+
+              <!-- Y 轴刻度 -->
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="66" y="64">16%</text>
+                <text x="66" y="124">12%</text>
+                <text x="66" y="184">8%</text>
+                <text x="66" y="244">4%</text>
+                <text x="66" y="304">0%</text>
+              </g>
+              <text x="32" y="42" fill="#8499bd" font-size="11.5">年化超额 ↑</text>
+
+              <!-- 1. 纸面理想回测 Alpha: +14.0% (y=90, h=210) -->
+              <rect x="96" y="90" width="76" height="210" rx="6" fill="rgba(106, 195, 255, 0.78)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="134" y="80" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">+14.0%</text>
+
+              <!-- 连接线 1->2 -->
+              <line x1="172" y1="90" x2="202" y2="90" stroke="#46587a" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <!-- 2. 延迟与开盘滑点: -1.8% (y=90..117, h=27) -->
+              <rect x="202" y="90" width="76" height="27" rx="4" fill="rgba(255, 143, 163, 0.78)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="240" y="80" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">−1.8%</text>
+
+              <!-- 连接线 2->3 -->
+              <line x1="278" y1="117" x2="308" y2="117" stroke="#46587a" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <!-- 3. 拒单与取整偏离: -1.1% (y=117..133.5, h=16.5) -->
+              <rect x="308" y="117" width="76" height="16.5" rx="4" fill="rgba(255, 143, 163, 0.72)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="346" y="107" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">−1.1%</text>
+
+              <!-- 连接线 3->4 -->
+              <line x1="384" y1="133.5" x2="414" y2="133.5" stroke="#46587a" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <!-- 4. 基差贴水与换月: -4.2% (y=133.5..196.5, h=63) -->
+              <rect x="414" y="133.5" width="76" height="63" rx="5" fill="rgba(255, 207, 114, 0.80)" stroke="#f0c96a" stroke-width="1.5" />
+              <text x="452" y="123" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">−4.2%</text>
+              <text x="452" y="170" text-anchor="middle" fill="#08111f" font-size="10.5" font-weight="700">最大损耗</text>
+
+              <!-- 连接线 4->5 -->
+              <line x1="490" y1="196.5" x2="520" y2="196.5" stroke="#46587a" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <!-- 5. 双边佣金税费: -1.5% (y=196.5..219, h=22.5) -->
+              <rect x="520" y="196.5" width="76" height="22.5" rx="4" fill="rgba(255, 143, 163, 0.78)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="558" y="186" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">−1.5%</text>
+
+              <!-- 连接线 5->6 -->
+              <line x1="596" y1="219" x2="626" y2="219" stroke="#46587a" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <!-- 6. 到手净 Alpha: +5.4% (y=219..300, h=81) -->
+              <rect x="626" y="219" width="76" height="81" rx="6" fill="rgba(142, 240, 209, 0.80)" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="664" y="209" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">+5.4%</text>
+
+              <!-- 右上角空白区摘要框 -->
+              <rect x="492" y="54" width="218" height="62" rx="10" fill="rgba(18, 29, 49, 0.90)" stroke="#2a3f66" stroke-width="1.2" />
+              <text x="601" y="76" text-anchor="middle" fill="#eef4ff" font-size="11.8" font-weight="700">总实现落差：−8.6% / 年</text>
+              <text x="601" y="96" text-anchor="middle" fill="#b6c5e1" font-size="10.5">执行与税费 −4.4% · 期货贴水 −4.2%</text>
+              <text x="601" y="110" text-anchor="middle" fill="#8499bd" font-size="9.8">（纸面超额仅约 39% 真正落袋）</text>
+
+              <!-- X 轴两行标签 -->
+              <g fill="#b6c5e1" font-size="11" text-anchor="middle">
+                <text x="134" y="322" fill="#eef4ff" font-weight="700">纸面理想</text>
+                <text x="134" y="338">回测 Alpha</text>
+
+                <text x="240" y="322">信号延迟与</text>
+                <text x="240" y="338">开盘滑点</text>
+
+                <text x="346" y="322">拒单未成与</text>
+                <text x="346" y="338">取整偏离</text>
+
+                <text x="452" y="322" fill="#ffcf72" font-weight="700">期货贴水与</text>
+                <text x="452" y="338" fill="#ffcf72">换月展期</text>
+
+                <text x="558" y="322">股票双边费</text>
+                <text x="558" y="338">与期货佣金</text>
+
+                <text x="664" y="322" fill="#8ef0d1" font-weight="700">到手净</text>
+                <text x="664" y="338" fill="#8ef0d1">实盘 Alpha</text>
+              </g>
+
+              <!-- 底部阶段指示条 -->
+              <text x="380" y="372" text-anchor="middle" fill="#8499bd" font-size="10.5">典型中证 500 市场中性策略（月频~双周频）衰减拆解示例：净 Alpha 是否仍显著覆盖无风险利率是上线前提</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 25-2：从纸面理想回测到真实落袋净 Alpha 的实现落差（Implementation Shortfall）瀑布拆解。期货贴水与执行滑点常常吃掉一半以上的纸面超额。</p>
+        </div>
+
+        <h3>5.1 每日盘后 5 项强制巡检</h3>
+        <p>
+          模拟盘运行期间，每天 15:30 账本跑完后自动输出 5 条巡检指标，任何一项亮红灯必须当日查清：
+        </p>
+        <ol>
+          <li><strong>数据完整性与复权跳变</strong>：当日成分股行情缺失率必须为 0，单日无除权公告却出现超 25% 价格跳变立刻熔断排查；</li>
+          <li><strong>净敞口漂移</strong>：检查 <code>|Net Exposure|</code> 是否突破 5%（突破则评估是调整 1 手期货还是等待调仓日）；</li>
+          <li><strong>保证金缓冲水位</strong>：可用保证金低于占用保证金的 50% 记黄灯观察，低于 30% 立即生成次日盘前跨账划款指令；</li>
+          <li><strong>委托成交完成率</strong>：调仓日若因涨跌停或停牌导致目标换仓完成率低于 85%，核查选股因子是否过度偏向高波动小微盘；</li>
+          <li><strong>模拟盘 vs 同期回测单日残差</strong>：拿当天真实参数再跑一次理想回测，若单日净值偏差（扣除已知基差后）超过 30 bps，立刻逐笔比对持仓与成本明细。</li>
+        </ol>
+
+        <h3>5.2 模拟盘“毕业门槛”验收矩阵</h3>
+        <p>
+          跑满周期后，什么时候算合格毕业、可以迈入<a class="xref" href="chapter-26.html">第 26 章</a>的小实盘，什么时候必须毫不犹豫打回重查？不要凭感觉拍脑袋，直接对照下面这张硬验收矩阵逐行打钩：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>验收维度</th>
+                <th>绿灯毕业（准入小实盘）</th>
+                <th>黄灯观察（延长模拟 1 个月）</th>
+                <th>红灯打回（严禁真钱上线）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>连续运行周期</strong></td>
+                <td class="is-pos">≥ 60 个交易日（约 3 个月），覆盖 ≥ 3 次调仓与 ≥ 2 次期货换月，零人工补账</td>
+                <td class="is-gold">20–59 个交易日，仅覆盖 1–2 次调仓或 1 次换月</td>
+                <td class="is-neg">&lt; 20 个交易日，或中途发生数据断链、漏单、脚本崩溃未根治</td>
+              </tr>
+              <tr>
+                <td><strong>与同期回测年化落差</strong>（剔除基差）</td>
+                <td class="is-pos">≤ 1.5% / 年，且每日偏差稳定、全部能归因到滑点、取整与拒单</td>
+                <td class="is-gold">1.5%–3.0% / 年，个别调仓日滑点放大需优化拆单</td>
+                <td class="is-neg">&gt; 3.0% / 年，或偏差呈系统性扩大（疑似隐蔽未来函数或撮合假设失真）</td>
+              </tr>
+              <tr>
+                <td><strong>净敞口与大盘相关性</strong></td>
+                <td class="is-pos">日均 <code>|Net Exp| ≤ 3%</code>、峰值 ≤ 6%，与基准日收益相关系数 <code>|ρ| ≤ 0.15</code></td>
+                <td class="is-gold">日均 3%–5%，偶发峰值 6%–10%</td>
+                <td class="is-neg">单日突破 10%，或 <code>|ρ| &gt; 0.25</code>（Beta 估计失效，名义中性实为方向豪赌）</td>
+              </tr>
+              <tr>
+                <td><strong>保证金与现金安全</strong></td>
+                <td class="is-pos">可用缓冲全程 ≥ 占用保证金 50%，零追保告警，换月与划款演练顺畅</td>
+                <td class="is-gold">曾短时落入 30%–50% 预警区但 24 小时内顺利补足</td>
+                <td class="is-neg">跌破 30% 预警线，或出现现金透支、假想强平记录</td>
+              </tr>
+              <tr>
+                <td><strong>换仓成交率与对账精度</strong></td>
+                <td class="is-pos">目标换仓成交率 ≥ 90%，双账本合并净值每日勾稽误差 &lt; 0.01%</td>
+                <td class="is-gold">成交率 80%–90%，存在少量涨停漏买</td>
+                <td class="is-neg">成交率 &lt; 80%（策略容量严重不足或过度依赖涨停微盘股）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 25-2：市场中性模拟盘“毕业门槛”量化验收矩阵——必须五项全绿才允许进入小资金实盘。</p>
+        </div>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">反直觉但铁律的验收观：微亏对齐胜过“莫名大赚”</span>
+          <p>
+            假如模拟盘那 3 个月恰好遇到风格逆风、净值只赚了 +1% 甚至微亏 −0.5%，但只要它与同期真实口径回测贴合在 1% 以内、净敞口和保证金全程绿灯，这轮模拟盘就叫<strong>工程大捷</strong>；反之，若模拟盘居然比同期回测莫名其妙多赚了 +5%，立刻停手翻代码——市场绝不会无缘无故送钱，多出来的利润多半是除权漏算、成本漏扣或记账重复入账！
+          </p>
+        </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>影子银行就是干银行三件事(集短钱、放长贷、赚利差)、却不戴银行四重管束的信用中介;看结构,别看招牌。</li>
-            <li>期限错配是这台生意的发动机:借短贷长赚期限利差; 1997、2008、2023 三次大炸,爆的都是同一台。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.</strong> 全球最大 IPO 在敲钟前三天被叫停</li>
-            <li><strong>2.</strong> 干了银行的活, 没进银行的伞</li>
-            <li><strong>3.</strong> 用 90 天的钱养 3 年的资产</li>
-            <li><strong>4.</strong> 开在批发市场里的银行</li>
-            <li><strong>5.</strong> 挤兑的队伍排在回购市场上</li>
-            <li><strong>6.</strong> 久期炸弹的合规版本</li>
-            <li><strong>7.</strong> 银行自己在围栏边上打洞</li>
-            <li><strong>8.</strong> 一元净值的信仰</li>
-            <li><strong>9.</strong> 没牌照的“银行”七年兴亡</li>
-            <li><strong>10.</strong> 一场追不上影子的猫鼠游戏</li>
-            <li><strong>11.</strong> 消灭不了的影子, 断不了的共生</li>
+            <li>历史回测跑通绝不等于可以上线；必须先经历 <strong>1–3 个月零后视镜每日模拟盘</strong>，在真实流动的时间里暴露数据延迟、盘口拒单、换月跳价与脚本故障。</li>
+            <li><code>examples/ex04_neutral.py</code> 直观验证了 Beta 对冲把波动从 16.7% 压到 4.8%（降幅超 71%）、最大回撤从 −9.8% 压到 −2.3% 的威力；迈向真实模拟盘须补齐<strong>动态 Beta、期货贴水换月、合约取整与现货绑定、双账户独立盯市</strong>四处差距。</li>
+            <li>真实市场中性必须把股票现货账户与期货保证金账户分账记清，提前在证券端预留可取现金作追保垫，防止出现“合并净值创新高、期货账户却被强平”的流动性事故。</li>
+            <li>用只读数据契约 <code>UniverseSnapshot</code> 隔离底层 CSV / Parquet 字段细节（含当日真实成分股、不复权价、后复权因子、涨跌停/停牌标记与期货结算价），即可在不改下游策略引擎的前提下平滑替换合成数据源。</li>
+            <li>每日按 5 项清单巡检实现落差，必须满足周期、落差、净敞口、保证金缓冲与成交率<strong>五项全绿</strong>才能毕业进入小实盘。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
           <details class="quiz__item">
-            <summary>影子银行和正规银行的分界线在哪?</summary>
-            <p>不在牌照和门店,在管束:都在集短钱、放长贷、赚利差,但影子银行没有资本金要求、准备金、存款保险和最后贷款人兜底。</p>
+            <summary class="quiz__q">问题 1：某市场中性组合股票市值 400 万元、总权益 500 万元。模型按固定 Beta = 1.00 空了 400 万元股指期货，但股票组合实际滚动 60 日 Beta = 1.15（偏离 0.15）。若大盘上涨 10%（忽略基差与费用），仅由 Beta 错配造成的额外方向损益是多少万元、占总权益多少？大盘跌 10% 呢？</summary>
+            <div class="quiz__a">
+              <p>组合真实风险敞口 = <code>400 × 1.15 = 460 万元</code>，实际空头名义仅 <code>400 万元</code>，留下了 <strong>+60 万元</strong> 的隐性净多头敞口（占总权益 <code>60 / 500 = +12.0%</code>）。</p>
+              <p>大盘上涨 10% 时，股票端方向部分涨 <code>+46 万元</code>、期货空头亏 <code>−40 万元</code>，仅 Beta 错配就带来 <strong>+6.0 万元</strong>额外盈利（占总权益 <strong>+1.2%</strong>）；反过来，若大盘下跌 10%，则会平白遭受 <strong>−6.0 万元（−1.2%）</strong>的额外方向亏损——原本宣称“与大盘无关”的中性策略，实际上偷偷暴露了超过一成的裸多头！</p>
+            </div>
           </details>
           <details class="quiz__item">
-            <summary>期限错配赚到的钱,本质是什么?</summary>
-            <p>是期限利差: 90 天负债便宜、3 年资产贵,只要债主不同时来取,差价天天到手;一挤兑,攒下的浮亏一次兑现。</p>
+            <summary class="quiz__q">问题 2：大盘一周暴跌 12% 时，期货空头大赚释放出大量可用资金。如果想把这笔钱划回股票现货账户抄底补仓，真实 A 股与银期转账链路中有哪些时间差与制度约束？</summary>
+            <div class="quiz__a">
+              <p>第一，<strong>当日盈利往往不能盘中全额立刻转出</strong>：期货公司风控规则通常限制“当日平仓盈利须等盘后结算完毕、次一交易日方可出金”，浮盈更必须先留足留底保证金与风险度缓冲（例如出金后风险度不得高于 70%）；</p>
+              <p>第二，<strong>银期与银证划转有严格交易时段与单日限额</strong>：银期转出通常只能在交易日约 08:30–15:30 办理，且大额资金受银行三方存管通道限额制约；</p>
+              <p>第三，<strong>与大盘暴涨时的“卖股补期货”双向不对称</strong>：大盘暴涨时卖股票回笼的资金受 A 股 <code>T+1</code> 交收约束，当日可用买股但<strong>次日才可银证转出</strong>；因此无论涨跌，跨账资金调度至少要按 <code>T+1</code> 甚至 <code>T+2</code> 预留缓冲，绝不能指望盘中秒到救命。</p>
+            </div>
           </details>
-        </section>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：为什么严格无未来函数的模拟盘，跑 3 个月后年化收益仍常常比同一段日期的理想回测低 1%–3%（不含期货贴水）？哪些属于正常摩擦、哪些必须打回修 bug？</summary>
+            <div class="quiz__a">
+              <p><strong>正常物理摩擦（允许在 1%–1.5% 内接受）</strong>：① 真实开盘集合竞价冲击与买卖盘口价差（<a class="xref" href="chapter-10.html">第 10 章</a>）；② 100 股取整与期货 1 手（约 100 万元级）取整带来的零头现金拖累和微小净敞口；③ 偶发涨停买不到、停牌卖不出的真实拒单机会成本。</p>
+              <p><strong>必须打回修复的工程缺陷</strong>：① 理想回测里混进了收盘价成交、静态前复权或公告日错位等隐蔽未来函数；② 期货合约换月未按真实新旧合约价差记账；③ 费用口径算少（如漏算过户费、印花税或期货平今高额手续费）。凡剔除基差后落差超过 3% / 年，必须逐日对账追查到底。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：接口解耦设计题——如果明天你要同时跑中证 500（IC）和中证 1000（IM）两个市场中性产品，并可能随时切换数据商，在 UniverseSnapshot 适配器层至少应固定哪几组核心字段，才能保证下游选股与对冲账本一行不改？</summary>
+            <div class="quiz__a">
+              <p>至少锁死四组与数据商无关的领域字段：① <strong>时间与点时股票池</strong>：<code>trade_date</code> 与当日真实历史成分股 <code>constituents</code>（IC 对应中证 500 名单，IM 对应中证 1000 名单）；② <strong>双轨价格与成交额</strong>：不复权 <code>raw_open / raw_close</code>（算手数与账本现金流）、后复权因子 <code>adj_factor</code>（算因子与收益）及 <code>amount</code>（限流）；③ <strong>交易可行性标记</strong>：<code>is_suspended</code>、<code>hit_limit_up</code>、<code>hit_limit_down</code>；④ <strong>对冲期货契约</strong>：<code>contract</code>、<code>open_px</code>、<code>settle_px</code>（盯市基准）、<code>multiplier</code>（如 IC / IM 同为 200，若扩到 IF / IH 也能无缝支持 300）及 <code>is_roll_day</code>。只要不同数据商和不同指数都映射到这张统一契约，下游代码便能零修改复用。</p>
+            </div>
+          </details>
+        </div>
 
-        <section class="chapter-handoff chapter-handoff--choice">
-          <span class="chapter-handoff__label">接下来有两条路</span>
-          <h2>先补个人安全底盘,或继续量化主线</h2>
-          <p>专题篇不承担后续前置知识。想先处理保险和家庭现金流,顺序阅读;想直接进入研究生产线,可以跳过。</p>
-          <div class="chapter-handoff__actions">
-            <a class="xref" href="chapter-26.html">专题选读: 保险: 把扛不住的灾难摊给几千人 →</a>
-            <a class="xref" href="chapter-28.html">继续主线: 从问题到因子: 把投资判断变成可检验假设 →</a>
-          </div>
-        </section>
-
+        <p class="muted">
+          当你的市场中性模拟盘连续跑满 60 个交易日、验收矩阵五项全绿之后，就来到了量化研究者最激动也最考验纪律的一关——把第一笔真金白银推向真实交易所。上线前必须逐项核对哪 10 项实盘上线检查、熔断红线与应急预案？下一章进入实战终篇——<a class="xref" href="chapter-26.html">第 26 章 · 实战三：从模拟盘到小实盘的上线检查</a>。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

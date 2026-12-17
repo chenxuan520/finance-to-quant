@@ -3,184 +3,509 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 9 章 · 期权: 把不对称收益结构变成可交易产品 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="讲清看涨、看跌、权利金、买方卖方、时间价值和卖期权风险。" />
+    <title>第 9 章 · 跨资产与宏观传导：汇率、黄金与周期 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="把股票、债券、汇率、黄金、大宗商品与 REITs 放进同一张宏观坐标系：理解利率平价、不可能三角、实际利率锚、美林时钟与金融危机的同一根脊柱。" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 9 章 · 跨资产与宏观传导：汇率、黄金与周期" />
+    <meta property="og:description" content="把股票、债券、汇率、黄金、大宗商品与 REITs 放进同一张宏观坐标系：理解利率平价、不可能三角、实际利率锚、美林时钟与金融危机的同一根脊柱。" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="9">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第二部分 · 资产如何承载现金流与风险 · 第 9 章</p>
-        <h1>期权: 把不对称收益结构变成可交易产品</h1>
-        <p class="lead">期权大概是新手被名字吓住率最高的工具。先用一句话把它降服:期权买方买的,是一种未来的选择权;卖方收了钱,就要承担相应的义务。它和保险是亲戚:你交一笔小钱,把不想要的风险推给别人。期权最重要的知识点不是方向,而是收益和亏损的不对称——一边亏损有限,一边可能亏到看不见底。看懂这种不对称,你才不会被“胜率高”“稳健票息”“低成本博上涨”这些话术顺手带走。</p>
+        <p class="chapter__eyebrow">第 9 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>跨资产与宏观传导：汇率、黄金与周期</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线二</span>
-            <span>本部分第 5 / 7 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>股票、债券和衍生品为什么有价值,它们把什么权利和风险交给了你?</p>
-          <p class="chapter-context__outcome">读完后,你能先拆现金流、权利、期限和最坏情况,再讨论价格涨跌。 </p>
-        </section>
+        <p class="lead">
+          前五章里，我们逐一拆开了<a class="xref" href="chapter-04.html">股票</a>、<a class="xref" href="chapter-05.html">债券</a>、<a class="xref" href="chapter-06.html">基金与 ETF</a>、<a class="xref" href="chapter-07.html">期货</a>和<a class="xref" href="chapter-08.html">期权</a>。
+          但在真实金融世界里，没有任何一种资产活在真空中。美联储议息夜的一句表态，会在几十秒内同时掀翻美债收益率、美元兑日元、现货黄金、国际原油、商业地产 REITs 与远在太平洋彼岸的股票市场。
+          作为第二部分的收官总装，本章把全球大类资产摆进<strong>同一张宏观坐标系</strong>，看透汇率、黄金、大宗商品与不动产的定价锚，追踪利率与通胀如何驱动周期轮动，并揭示历次金融危机背后完全相同的那根崩塌脊柱。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>期权买方买的是权利,卖方收权利金之后承担的是义务。</li>
-            <li>期权收益结构天生不对称:买方亏损有限,卖方可能承担尾部风险。</li>
+            <li>如何用“现金流 × 利率敏感度 × 通胀敏感度”的共同标尺，看清七大全球核心资产的亲缘与互斥；</li>
+            <li>外汇标价法与升贬值换算，如何无套利推导出<strong>抛补利率平价（CIP）</strong>、理解<strong>套息交易（Carry Trade）</strong>踩踏、长期锚购买力平价（PPP）与<strong>蒙代尔不可能三角</strong>；</li>
+            <li>零现金流的黄金为何紧盯<strong>美国实际利率（TIPS）与央行购金</strong>，而大宗商品则服从“资本开支周期 × 全球需求 × 库存弹性”；</li>
+            <li><strong>REITs</strong> 如何切碎不动产并强制高分红，以及 FFO、AFFO、分派率与特许经营权期限的估值要点；</li>
+            <li><strong>美林投资时钟</strong>的增长 × 通胀四象限轮动逻辑，以及时钟在现实中为何频繁跳步甚至失灵；</li>
+            <li>复盘 <strong>2008 年次贷危机</strong>与 <strong>2022 年英国养老金 LDI 崩盘</strong>，提炼所有金融危机共享的杠杆踩踏公式。</li>
           </ul>
         </section>
 
+        <h2>1. 跨资产的共同标尺：把全球资产放进同一张坐标系</h2>
+        <p>
+          按<a class="xref" href="chapter-01.html">第 1 章</a>与<a class="xref" href="chapter-04.html">第 4 章</a>的底层定价原理，几乎所有资产价格都能还原成一道分式：<strong>分子是未来现金流（或实物效用预期），分母是折现率（无风险利率 + 风险溢价）</strong>，外面套一层<strong>计价货币（汇率）</strong>。把七大核心资产同时投影到增长、通胀与利率三个维度上，彼此的联动规律一目了然：
+        </p>
 
-        <h2 class="case-heading reveal"><span class="case-study__label">金融现场</span> 1. GameStop 的期权怎样把小火苗吹成火墙</h2>
-<p><span class="num">2021 年</span> <span class="num">1 月</span>,GameStop 成了全球市场的直播间。大量散户买入<a class="term term-link" href="glossary.html#g-股票" title="查看术语：股票">股票</a>和短期限看涨期权,高空头比例又让<a class="term term-link" href="glossary.html#g-做空" title="查看术语：做空">做空</a>者不断回补。股价在很短时间里数倍上涨,社交媒体上的每一张成交截图都像往火里再扔一把木柴。</p><p>期权在其中扮演的是放大器,却不是唯一解释。<a class="term term-link" href="glossary.html#g-做市商" title="查看术语：做市商">做市商</a>卖出看涨期权后,通常会随着 Delta 上升买入股票<a class="term term-link" href="glossary.html#g-对冲" title="查看术语：对冲">对冲</a>;股价越涨,部分对冲需求越大。与此同时,空头回补、散户追涨、交易限制和<a class="term term-link" href="glossary.html#g-流动性" title="查看术语：流动性">流动性</a>变化一起作用,形成一条谁也无法用单个指标讲完的反馈链。</p><p>这个案例最适合用来理解 Gamma:风险不是静止的一格仓位,而是价格移动时仓位会逼着你继续交易。量化模型若只按<a class="term term-link" href="glossary.html#g-开仓" title="查看术语：开仓">开仓</a>那一刻计算 Delta,却不模拟路径中的再对冲,就像只看火柴点燃前的温度,然后断言整栋楼不会热。</p>
-
-        <h2>2. 先从一张买房选择权说起</h2>
-<p>从一个你大概率关心过的场景开始。假设你看中一套房,现在价格一百万元。你不确定三个月后到底要不要买,可又怕这期间房价涨上去。怎么办?你和房主约定:你今天付两万元,三个月内你有权按一百万元买下这套房;如果三个月后你不想买了,可以放弃,但两万元不退。</p><p>这两万元,就是期权里的权利金。你买到的不是房子本身,而是一个未来选择权。推演一下两种结局:三个月后房价涨到一百二十万元,你仍然可以按一百万元买,这份权利就很值钱;三个月后房价跌到九十万元,你不会按一百万元买,直接放弃权利,最多亏掉那两万元权利金。</p><div class="callout callout--note reveal"><span class="callout__title">权利金是“给不确定性付房租”</span><p><span class="num">2 万元</span>你买的不是 <span class="num">100 万</span>房子,是三个月内能按 <span class="num">100 万</span>入场的权利—— 权利金不是成本,是在 这一段时间里市场给不确定性的租金; 到期日 标的的合约越有波动,权利金 越高,原因是越不可预测的东西、越值钱 . 这份不满足的地方先跟这股名字叫 <span class="hl">“你不确定大概是要付这个价格的”</span>.价格不是成本.</p></div><p>你可能会问:房主为什么肯签?他的账本也算得平。房价跌了,两万元白拿,聊补一点损失;房价小涨小跌,两万元安稳落袋;房价真大涨,他虽然只能按一百万元出手,但本来就做好了按这个价成交的准备。顺便看清权利金的本质:它是<span class="hl">“不确定性”</span>这种商品的定价——你花两万元,把<span class="hl">“涨价踏空”</span>的风险外包给了房主。</p><p>期权,就是这种结构的标准化版本。买方付权利金,获得未来在某个条件下买入或卖出的权利;卖方收权利金,同时背上一个义务:只要买方行权,他必须履约。一边花钱买<span class="hl">“可以”</span>,一边收钱保证<span class="hl">“一定”</span>——记住这句话,后面所有的不对称都从这里长出来。</p>
-
-        <h2>3. 看涨期权和看跌期权</h2>
-<p>期权世界分两个门派。看涨期权,先理解成未来按约定价格买入的权利。比如行权价一百元的看涨期权,意思是到期时你有权按一百元买入标的。标的涨到一百二十元,这个权利有价值——市价一百二的东西,你能按一百拿走;标的跌到八十元,你可以不买,权利作废,仅此而已。</p><p>看跌期权正好反过来:未来按约定价格卖出的权利。比如行权价一百元的看跌期权,到期时你有权按一百元卖出标的。标的跌到八十元,你可以按一百元卖给别人,这个权利有价值;标的涨到一百二十元,你放弃权利就行——谁愿意放着市价一百二不卖,非要按一百出手呢。</p><p>记一个拆合同的动作:拿到一张期权,先问<span class="hl">“持有者有权做什么”</span>——有权买入,就是看涨;有权卖出,就是看跌;再问<span class="hl">“这个权利在哪种行情下值钱”</span>。方向判断只是最后一步。也别把看跌期权当成诅咒:手里捏着股票的人买一张看跌,是给持仓上了一份保底保险,跟看空是两码事。</p><p>所以看涨不只是<span class="hl">“看多”</span>两个字的情绪表达,看跌也不只是<span class="hl">“看空”</span>。它们都是带价格、期限和权利义务的合同:方向只是其中一个字段,行权价、到期日、权利金,一个字段都不能少。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 285" role="img" aria-label="期权到期收益图:看涨和看跌期权买方的最大亏损都是权利金,收益随价格朝有利方向放大">
-            <text x="450" y="30" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">期权到期收益:亏损有底,盈利放大</text>
-            <!-- 看涨期权 -->
-            <text x="230" y="60" text-anchor="middle" fill="#a8c6ff" font-size="16" font-weight="800">买入看涨期权</text>
-            <line x1="80" y1="240" x2="400" y2="240" stroke="#46587a" stroke-width="1.5"/>
-            <line x1="240" y1="90" x2="240" y2="250" stroke="#46587a" stroke-width="1.5"/>
-            <text x="398" y="262" text-anchor="end" fill="#8499bd" font-size="12">到期股价</text>
-            <text x="150" y="256" text-anchor="middle" fill="#8499bd" font-size="12">行权价 K</text>
-            <path d="M 100 210 L 240 210 L 380 110" fill="none" stroke="#a8c6ff" stroke-width="3"/>
-            <line x1="100" y1="210" x2="240" y2="210" stroke="#ffb4b4" stroke-width="3"/>
-            <text x="150" y="200" text-anchor="middle" fill="#ffb4b4" font-size="12">亏损=权利金(有底)</text>
-            <text x="350" y="98" text-anchor="middle" fill="#a8c6ff" font-size="12">涨越多赚越多</text>
-            <!-- 看跌期权 -->
-            <text x="670" y="60" text-anchor="middle" fill="#f0c96a" font-size="16" font-weight="800">买入看跌期权</text>
-            <line x1="520" y1="240" x2="840" y2="240" stroke="#46587a" stroke-width="1.5"/>
-            <line x1="680" y1="90" x2="680" y2="250" stroke="#46587a" stroke-width="1.5"/>
-            <text x="838" y="262" text-anchor="end" fill="#8499bd" font-size="12">到期股价</text>
-            <text x="700" y="256" text-anchor="middle" fill="#8499bd" font-size="12">行权价 K</text>
-            <path d="M 540 110 L 680 210 L 820 210" fill="none" stroke="#f0c96a" stroke-width="3"/>
-            <line x1="680" y1="210" x2="820" y2="210" stroke="#ffb4b4" stroke-width="3"/>
-            <text x="760" y="200" text-anchor="middle" fill="#ffb4b4" font-size="12">亏损=权利金(有底)</text>
-            <text x="575" y="98" text-anchor="middle" fill="#f0c96a" font-size="12">跌越多赚越多</text>
-          </svg>
-          <p class="figure__cap">期权买方最多亏掉权利金(收益曲线下方有一条水平底),但价格朝有利方向走时收益会放大。这种不对称结构,是期权和直接买卖股票最大的不同。</p>
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>资产类别</th>
+                <th>现金流来源</th>
+                <th>增长敏感度</th>
+                <th>通胀敏感度</th>
+                <th>利率（久期）敏感度</th>
+                <th>核心定价锚</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>股票</strong></td>
+                <td>企业盈利、股息与回购</td>
+                <td class="is-pos">高正相关（分子驱动）</td>
+                <td>温和有利，滞胀杀估值</td>
+                <td class="is-neg">负相关（成长股长久期）</td>
+                <td>盈利增速 × 估值倍数</td>
+              </tr>
+              <tr>
+                <td><strong>长期国债</strong></td>
+                <td>固定票息 + 到期面值</td>
+                <td class="is-neg">负相关（衰退降息大涨）</td>
+                <td class="is-neg">高负相关（吞噬固定票息）</td>
+                <td class="is-neg">极高负相关（长久期）</td>
+                <td>名义利率预期与期限溢价</td>
+              </tr>
+              <tr>
+                <td><strong>短期国债 / 货币</strong></td>
+                <td>近端利息（随时重定价）</td>
+                <td>中性（弱正相关于加息）</td>
+                <td>中性偏保护（利率随行就市）</td>
+                <td>几乎为零（极短久期）</td>
+                <td>央行政策利率与流动性</td>
+              </tr>
+              <tr>
+                <td><strong>黄金</strong></td>
+                <td>无现金流（零息实物）</td>
+                <td>弱负相关（避险加分）</td>
+                <td class="is-pos">中长期正相关（抗法币贬值）</td>
+                <td class="is-neg">负相关于<strong>实际利率</strong></td>
+                <td>美债 TIPS 实际利率 + 央行购金</td>
+              </tr>
+              <tr>
+                <td><strong>工业大宗商品</strong><br />（原油 / 铜）</td>
+                <td>无现金流（消耗与展期）</td>
+                <td class="is-pos">极高正相关（需求拉动）</td>
+                <td class="is-pos">极高正相关（通胀源头）</td>
+                <td>弱相关（影响库存融资）</td>
+                <td>资本开支 × 需求 × 库存弹性</td>
+              </tr>
+              <tr>
+                <td><strong>REITs</strong></td>
+                <td>物业租金 / 通行费高分红</td>
+                <td class="is-pos">温和正相关（出租率）</td>
+                <td>温和正相关（租金调整）</td>
+                <td class="is-neg">较强负相关（类债分红）</td>
+                <td>可分配现金流（AFFO）与利差</td>
+              </tr>
+              <tr>
+                <td><strong>外汇（汇率对）</strong></td>
+                <td>两国无风险利差（Carry）</td>
+                <td>相对增速强者走强</td>
+                <td>高通胀长期削弱购买力</td>
+                <td class="is-gold">高度敏感于<strong>两国利差</strong></td>
+                <td>短期看利差，长期看贸易与 PPP</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <h2>4. 买方亏损有限,卖方风险更复杂</h2>
-<p>期权买方最大的好处,一句话讲完:亏损有限。你买看涨期权,如果标的大跌,你最多亏掉权利金;你买看跌期权,如果标的大涨,你最多也亏掉权利金。最坏的结果,在你掏出权利金的那一刻就封了顶。</p><p>卖方则是另一本账。他收了权利金,就得承担履约义务。卖出看涨期权时,如果标的暴涨,卖方可能要按低价把标的卖给买方,亏损可能很大;卖出看跌期权时,如果标的暴跌,卖方可能要按高价接下标的,亏损也可能很大。权利金是确定的小收入,义务是不确定的大窟窿。</p><p>把卖方的账算具体。你卖出一张行权价一百元的看涨,收五元权利金。标的涨到一百三十元:你要按一百元交出市价一百三的东西,亏三十元,扣掉权利金净亏二十五;涨到一百五十元,净亏四十五,理论上没有顶。卖出看跌同理:标的跌到六十元,你按一百元接下,亏四十,扣五元净亏三十五;极端情况标的一文不值,净亏九十五。买方的亏损是封了口的信封,卖方的亏损是没封底的井。</p><p>这就是为什么很多<span class="hl">“卖期权”</span>策略看起来胜率很高,但你不能简单把它理解成低风险。它可能平时一笔一笔收小钱,收得你心旷神怡,然后极端行情里一次亏掉大钱。胜率描述的是频率,从来描述不了幅度。</p><div class="callout callout--warn reveal"><span class="callout__title">胜率漂亮 是最危险的指标</span><p>卖出一张行权价 <span class="num">100 元</span>的看涨期权,收 <span class="num">5 元</span>权利金—— <span class="num">90%</span> 的概率你赢,每次赢 <span class="num">5 元</span>; <span class="num">10%</span> 的概率你输,一次就亏 <span class="num">45 元</span>。 看起来赢面大, 而意义上是 0-当前任何策略下很容易陷入<span class="hl">“胜率极高、期望值全负”</span>的循环,关键在于选对在的位置,一个行号是你的唯一基准才叫打的价值.</p></div>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 350" role="img" aria-label="看涨期权买卖双方到期损益镜像图:行权价 10 元、权利金 0.5 元,盈亏平衡点 10.5 元;买方亏损有限盈利不封顶,卖方盈利有限亏损不见底,两条曲线关于零轴镜像">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">看涨期权:买方和卖方,同一条曲线的两面镜子</text>
-            <text x="450" y="56" text-anchor="middle" fill="#8499bd" font-size="12.5">例:行权价 K = 10 元,权利金 0.5 元/股 → 股价涨过 10.5 元,买方才真正开始赚钱</text>
-            <defs><marker id="c5x" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#46587a"/></marker></defs>
-            <line x1="100" y1="190" x2="800" y2="190" stroke="#46587a" stroke-width="1.5" marker-end="url(#c5x)"/>
-            <line x1="100" y1="60" x2="100" y2="300" stroke="#46587a" stroke-width="1.5"/>
-            <text x="796" y="212" text-anchor="end" fill="#8499bd" font-size="12">到期股价</text>
-            <text x="88" y="64" text-anchor="end" fill="#8499bd" font-size="12">盈亏</text>
-            <text x="92" y="89" text-anchor="end" fill="#8499bd" font-size="11">+1.5</text>
-            <text x="92" y="159" text-anchor="end" fill="#8499bd" font-size="11">+0.5</text>
-            <text x="92" y="194" text-anchor="end" fill="#8499bd" font-size="11">0</text>
-            <text x="92" y="229" text-anchor="end" fill="#8499bd" font-size="11">-0.5</text>
-            <line x1="104" y1="155" x2="798" y2="155" stroke="rgba(122,167,240,0.14)" stroke-width="1"/>
-            <line x1="104" y1="225" x2="798" y2="225" stroke="rgba(122,167,240,0.14)" stroke-width="1"/>
-            <line x1="340" y1="70" x2="340" y2="310" stroke="rgba(122,167,240,0.35)" stroke-width="1.5" stroke-dasharray="5 5"/>
-            <text x="340" y="330" text-anchor="middle" fill="#c9d4e8" font-size="12">行权价 K = 10</text>
-            <line x1="440" y1="70" x2="440" y2="310" stroke="rgba(240,201,106,0.5)" stroke-width="1.5" stroke-dasharray="5 5"/>
-            <text x="440" y="330" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="800">盈亏平衡点 10.5</text>
-            <path d="M 140 225 L 340 225 L 740 85" fill="none" stroke="#a8c6ff" stroke-width="3"/>
-            <path d="M 140 155 L 340 155 L 740 295" fill="none" stroke="#ffb4b4" stroke-width="3" stroke-dasharray="7 5"/>
-            <circle cx="440" cy="190" r="4.5" fill="#f0c96a"/>
-            <circle cx="740" cy="85" r="4" fill="#a8c6ff"/>
-            <circle cx="740" cy="295" r="4" fill="#ffb4b4"/>
-            <text x="752" y="89" fill="#a8c6ff" font-size="12" font-weight="800">+1.5</text>
-            <text x="752" y="299" fill="#ffb4b4" font-size="12" font-weight="800">-1.5</text>
-            <text x="612" y="70" text-anchor="end" fill="#a8c6ff" font-size="12" font-weight="800">买方(实线):盈利不封顶</text>
-            <text x="612" y="302" text-anchor="end" fill="#ffb4b4" font-size="12" font-weight="800">卖方(虚线):亏损不见底</text>
-            <text x="212" y="246" text-anchor="middle" fill="#a8c6ff" font-size="12">买方最坏:-0.5 权利金(有底)</text>
-            <text x="212" y="136" text-anchor="middle" fill="#ffb4b4" font-size="12">卖方最好:+0.5 权利金(有顶)</text>
-            <text x="450" y="348" text-anchor="middle" fill="#c9d4e8" font-size="12.5">两条线关于 0 轴严格镜像:买方赚的每一分都是卖方亏的——期权是零和的风险转移,不是一起赚钱的地方</text>
-          </svg>
-          <p class="figure__cap">买方最多亏掉权利金 0.5 元(亏损有底),价格涨过平衡点 10.5 元后赚多少没有顶;卖方镜像相反:最多赚 0.5 元,亏损理论上看不到底。所以卖方收的「保费」,本质是替别人扛尾部风险的价格。</p>
+        <p>
+          这张表戳破了资产配置（见<a class="xref" href="chapter-13.html">第 13 章</a>与<a class="xref" href="chapter-19.html">第 19 章</a>）里最常见的假分散：同时买高估值科技股、30 年期长债、写字楼 REITs 和黄金，看似分散在四个门类，实则全都站在“长久期、怕实际利率飙升”的同一条船上！真正跨周期的分散，是分散底层<strong>宏观风险因子</strong>，而不是数资产标签的数量。
+        </p>
+
+        <h2>2. 外汇与汇率定价：标价法、利率平价与不可能三角</h2>
+        <p>
+          外汇市场日均成交逾 7 万亿美元，24 小时运转。所有汇率都写成 <code>基础货币 / 计价货币</code>，铁律只有一条：<strong>1 单位左边货币值多少右边货币</strong>。
+          例如 <code>USD/CNY = 7.20</code> 表示 1 美元兑换 7.20 元人民币（对中国居民而言属于<span class="term">直接标价法</span>，用本币标外币单价；而 <code>EUR/USD = 1.08</code> 对美元视角则属于间接标价）。若 <code>USD/CNY</code> 从 7.00 <strong>涨</strong>到 7.20，买 1 美元要掏更多人民币，即<strong>美元升值、人民币贬值</strong>。注意百分比不对称：美元升值 <code>(7.20 − 7.00) / 7.00 ≈ +2.86%</code>，人民币兑美元贬值 <code>(7.00 / 7.20) − 1 ≈ −2.78%</code>。
+        </p>
+
+        <h3>抛补利率平价（CIP）与套息交易（Carry Trade）的踩踏</h3>
+        <p>
+          即期汇率 7.20，1 年期远期汇率该报多少？用与<a class="xref" href="chapter-08.html">第 8 章</a>完全相同的无套利思维推导：设 1 年期美元利率 <var>r</var><sub>USD</sub> = 5.0%，人民币利率 <var>r</var><sub>CNY</sub> = 2.0%。持有 1 美元有两条无风险路径：① 直接存美元，1 年后稳得 <code>1.0500</code> 美元；② 按即期 7.20 换成人民币生息至 <code>7.20 × 1.02 = 7.3440</code> 元，同时今天签 1 年期远期按汇率 <var>F</var> 换回美元，到手 <code>7.3440 / F</code> 美元。两条无风险路径终值必须严格相等，立刻推出<span class="term">抛补利率平价（Covered Interest Parity，CIP）</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          <span class="frac"><span><var>F</var></span><span><var>S</var></span></span> = <span class="frac"><span>1 + <var>r</var><sub>计价</sub></span><span>1 + <var>r</var><sub>基础</sub></span></span>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>F</var> = 7.20 × <span class="frac"><span>1.02</span><span>1.05</span></span> ≈ 6.9943
+          <span class="label">高息货币（美元）远期必贴水，低息货币（人民币）远期必升水，贴水幅度正好抹平两国利差</span>
         </div>
-        <h2>5. 内在价值和时间价值</h2>
-<p>期权的价格通常可以拆成两部分:内在价值和时间价值。内在价值最好懂——如果现在立刻行权,这份权利值多少钱,一算是多少就是多少。它是期权的<span class="hl">“现货成色”</span>,不掺一点对未来的想象。</p><p>算一下就清楚。比如一只股票现在一百二十元,你手里有一张行权价一百元的看涨期权:立刻行权,按一百元买入、再按市价卖出,内在价值大约二十元。反过来,如果股票现在只有八十元,行权价一百元的看涨期权没有内在价值——没人会愿意花一百元去买市价八十元的东西。</p><p>把一张真实报价拆开看。假如这张看涨期权在市场上卖二十五元:二十元是内在价值,多出来的五元就是时间价值。之后股票如果原地不动,这五元会像冰块一样一天天化掉;到期那天,时间价值归零,期权只剩内在价值这具骨架。所以买期权像租着房子赌方向:方向之外,你每天都在为时间付租金。</p><div class="callout callout--tip reveal"><span class="callout__title">期权越到期时间价值按小时融化</span><p>一个月到期的期权按日收; 直到到期日 当天—— 每天都很明显地萎缩 这也不是失事,是按修的的盈亏。 对多空策略,时间价值是一个对手都在你身边;时间不是免费的,是每一天都在变成本钱的东西。  用期权当天购入的成本先乘上一段,就问得充分发挥作用的那部分承受上涨的力量,而没必要让它在价格再一夜蒸发完又</p></div><p>没有内在价值,不代表期权一文不值。只要还没到期,未来标的仍可能涨到有利位置,这份可能性本身也值钱,它叫时间价值。留意时间价值的脾气:越接近到期,如果标的价格一直没动到有利位置,时间价值通常会流失。买期权的人经常输在这里:方向其实没看错太多,但时间不够了——哨声响了,比赛结束。</p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 420" role="img" aria-label="期权权利金拆解图:内在价值 + 时间价值,到期日靠近时间价值压缩">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">一块期权的权利金,要拆成两半:内在价值 + 时间价值</text>
-            <rect x="80" y="90" width="360" height="110" rx="10" fill="rgba(122,167,240,0.2)" stroke="#7aa7f0"/>
-            <text x="260" y="118" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">内在价值</text>
-            <text x="260" y="146" text-anchor="middle" fill="#bcc9dd" font-size="12">选择行使立即能得的差额(看涨 = 标的价格 − 行权价)</text>
-            <text x="260" y="168" text-anchor="middle" fill="#bcc9dd" font-size="12">价格还没走到那块,就是 0;过去那块就是那一块现的价值</text>
-            <rect x="460" y="90" width="360" height="110" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="640" y="118" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800">时间价值</text>
-            <text x="640" y="146" text-anchor="middle" fill="#bcc9dd" font-size="12">除了内在价值之外的多出来分:“以后可能会走的是值多少”的事</text>
-            <text x="640" y="168" text-anchor="middle" fill="#bcc9dd" font-size="12">时间越长,越愿有人在为它付钱</text>
-            <text x="450" y="238" text-anchor="middle" fill="#bcc9dd" font-size="12.5">期权权利金 = 内在价值 + 时间价值;贴近到期日时时间价值会加速缩小——这是“卖方的机会”所在</text>
-            <rect x="80" y="270" width="360" height="110" rx="10" fill="rgba(238,136,119,0.12)" stroke="rgba(238,136,119,0.4)"/>
-            <text x="104" y="296" fill="#ee8877" font-size="13" font-weight="800">价内(In-the-money):看涨例子</text>
-            <text x="104" y="320" fill="#bcc9dd" font-size="12">标的 12 元、行权价 10 元 → 内在价值 = 2 元</text>
-            <text x="104" y="342" fill="#bcc9dd" font-size="12">内在价值 = max(0, 标的 − 行权价)</text>
-            <rect x="460" y="270" width="360" height="110" rx="10" fill="rgba(143,179,122,0.12)" stroke="rgba(143,179,122,0.4)"/>
-            <text x="484" y="296" fill="#8fb37a" font-size="13" font-weight="800">价外(Out-of-money):看涨例子</text>
-            <text x="484" y="320" fill="#bcc9dd" font-size="12">标的 8 元、行权价 10 元 → 内在价值 = 0</text>
-            <text x="484" y="342" fill="#bcc9dd" font-size="12">权利金 = 时间价值——买方为“还有机会”付的保费</text>
-            <text x="450" y="406" text-anchor="middle" fill="#bcc9dd" font-size="12.5">买价外期权不是买现在,是买时间的可能性。所以它的代价斯克急剧衰减——到期月比还剩 3 个月,那些权利金烧得越快</text>
-          </svg>
-          <p class="figure__cap">买期权不是买股票股票,它当期价值维中甚&#x27;未来可能演变发生的事&#x27;——卖方那块,就是它最大的消耗品: 时间衰减。你买期权,本质是在买时间的可能性。</p>
+        <p>
+          如果盘面违背这条等式会怎样？假设某银行错把 1 年期远期报成 7.10（远高于理论价 6.9943，说明美元远期被高估了），套利者会立刻出手：按 2.0% 借入 1,000 元人民币（1 年后需还 1,020 元），当天按即期 7.20 换成 138.89 美元，以 5.0% 存进美债 1 年后滚成 145.83 美元，同时今天按 7.10 锁定 1 年后把这笔美元卖成人民币——到期稳拿 <code>145.83 × 7.10 = 1,035.42</code> 元人民币，还掉 1,020 元借款，零本金、零汇率风险净赚 <strong>+15.42 元</strong>！正是无数机构在银行间外汇市场毫秒级扫货，把远期汇率死死钉在 CIP 理论线上。
+        </p>
+
+        <p>
+          锁上远期就没利差可赚，于是对冲基金干脆撤掉远期对冲，演化出著名的<span class="term">套息交易（Carry Trade）</span>：借入近乎零息的日元，换成高息美元或比索去买美债与科技股，既吃利差又赌日元续跌。
+          为什么套息交易是“坐扶梯慢赚、坐直梯暴亏”？2024 年 8 月初便是教科书现场：日本央行意外加息叠加美国就业转弱，美日利差骤缩、日元飙升。套息盘瞬间遭遇<strong>风险资产下跌 + 借债货币急升</strong>双杀，保证金告急迫使全球机构同步抛售美日股市并抢购日元还债——抢购进一步买爆日元、触发下一轮强平，短短三日把日经 225 指数砸出单日超 12% 的踩踏暴跌。
+        </p>
+
+        <h3>长期锚购买力平价（PPP）与蒙代尔不可能三角</h3>
+        <p>
+          短期汇率看利差与资金流，拉长到十年维度则受<span class="term">购买力平价（PPP）</span>牵引——相同一篮子商品换算成同一货币价格应趋于一致。《经济学人》的“巨无霸指数”正以此为趣味标尺：若美国巨无霸卖 5.69 美元、中国卖 25 元，绝对 PPP 隐含汇率为 <code>25 ÷ 5.69 ≈ 4.39</code>。现实汇率长期偏离 4.39，源于房租、人工等<strong>不可贸易品</strong>的跨国生产率差异（巴拉萨—萨缪尔森效应）；实战里更常用<strong>相对 PPP</strong>：长期高通胀国家的名义汇率往往趋于贬值以修复贸易竞争力。
+        </p>
+        <p>
+          而在宏观制度层面，诺奖得主蒙代尔提出的<span class="term">不可能三角（三元悖论）</span>锁死了每国央行的选择空间：<strong>固定汇率、资本自由流动、独立货币政策三者最多同时占住两项！</strong>逻辑毫不留情：若一国既把汇率钉死美元、又放开热钱自由进出，当国内过热央行想单方面加息时，海量套利热钱会瞬间涌入套息、把本币顶向升值；央行为了守住固定汇率被迫印本币买美元，结果流动性泛滥又把国内利率砸回美联储水平，独立货币政策彻底落空。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 430" role="img" aria-label="蒙代尔不可能三角几何图解：固定汇率、资本自由流动、独立货币政策三者最多选其二，标出美国、中国内地、中国香港各自选择">
+              <polygon points="380,68 170,336 590,336" fill="rgba(106,195,255,0.06)" stroke="#6ac3ff" stroke-width="2.4" stroke-linejoin="round" />
+              <polygon points="380,140 245,302 515,302" fill="none" stroke="rgba(240,201,106,0.28)" stroke-width="1.3" stroke-dasharray="5 5" />
+
+              <rect x="306" y="218" width="148" height="54" rx="12" fill="rgba(240,201,106,0.12)" stroke="rgba(240,201,106,0.55)" stroke-width="1.4" />
+              <text x="380" y="241" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">三者最多选其二</text>
+              <text x="380" y="261" text-anchor="middle" fill="#b6c5e1" font-size="11">蒙代尔三元悖论</text>
+
+              <circle cx="380" cy="68" r="7" fill="#6ac3ff" stroke="#08111f" stroke-width="2.5" />
+              <rect x="292" y="18" width="176" height="36" rx="18" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="380" y="41" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">① 独立货币政策</text>
+
+              <circle cx="170" cy="336" r="7" fill="#f0c96a" stroke="#08111f" stroke-width="2.5" />
+              <rect x="52" y="358" width="172" height="36" rx="18" fill="rgba(240,201,106,0.16)" stroke="#f0c96a" stroke-width="1.5" />
+              <text x="138" y="381" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">② 固定汇率</text>
+
+              <circle cx="590" cy="336" r="7" fill="#8ef0d1" stroke="#08111f" stroke-width="2.5" />
+              <rect x="536" y="358" width="172" height="36" rx="18" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="622" y="381" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">③ 资本自由流动</text>
+
+              <circle cx="275" cy="202" r="5.5" fill="#f0c96a" />
+              <line x1="226" y1="202" x2="269" y2="202" stroke="#f0c96a" stroke-width="1.6" stroke-dasharray="4 3" />
+              <rect x="16" y="156" width="210" height="92" rx="12" fill="rgba(18,29,49,0.92)" stroke="rgba(240,201,106,0.5)" stroke-width="1.4" />
+              <text x="121" y="180" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">选 ① + ②（稳定汇率）</text>
+              <text x="121" y="201" text-anchor="middle" fill="#ff8fa3" font-size="11">舍弃：完全资本自由流动</text>
+              <text x="121" y="222" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">代表：中国内地</text>
+              <text x="121" y="239" text-anchor="middle" fill="#8499bd" font-size="10.5">独立央行 + 审慎资本账户管理</text>
+
+              <circle cx="485" cy="202" r="5.5" fill="#6ac3ff" />
+              <line x1="491" y1="202" x2="534" y2="202" stroke="#6ac3ff" stroke-width="1.6" stroke-dasharray="4 3" />
+              <rect x="534" y="156" width="210" height="92" rx="12" fill="rgba(18,29,49,0.92)" stroke="rgba(106,195,255,0.5)" stroke-width="1.4" />
+              <text x="639" y="180" text-anchor="middle" fill="#6ac3ff" font-size="13" font-weight="700">选 ① + ③（浮动汇率）</text>
+              <text x="639" y="201" text-anchor="middle" fill="#ff8fa3" font-size="11">舍弃：固定汇率承诺</text>
+              <text x="639" y="222" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">代表：美国 / 欧元区 / 日本</text>
+              <text x="639" y="239" text-anchor="middle" fill="#8499bd" font-size="10.5">自主调息 + 汇率随市场浮动</text>
+
+              <circle cx="380" cy="336" r="5.5" fill="#8ef0d1" />
+              <line x1="380" y1="342" x2="380" y2="354" stroke="#8ef0d1" stroke-width="1.6" stroke-dasharray="4 3" />
+              <rect x="250" y="354" width="260" height="66" rx="12" fill="rgba(18,29,49,0.92)" stroke="rgba(142,240,209,0.5)" stroke-width="1.4" />
+              <text x="380" y="375" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">选 ② + ③ · 代表：中国香港（联系汇率）</text>
+              <text x="380" y="394" text-anchor="middle" fill="#ff8fa3" font-size="11">舍弃：独立货币政策</text>
+              <text x="380" y="410" text-anchor="middle" fill="#8499bd" font-size="10.5">1 美元锚定 7.75–7.85 港元，金管局紧跟美联储</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 9-1：蒙代尔不可能三角。美国与欧元区允许汇率浮动以保政策自主；中国香港以联系汇率护航自由港，代价是利率紧跟美联储；中国内地则在保持政策独立的同时，实行有管理浮动汇率与审慎资本账户管理。</p>
         </div>
-        <h2>6. 波动率为什么重要</h2>
-<p>股票<a class="term term-link" href="glossary.html#g-债券" title="查看术语：债券">债券</a>主要看方向,期权不同:它特别关心<a class="term term-link" href="glossary.html#g-波动率" title="查看术语：波动率">波动率</a>。波动率可以先理解成标的价格上下摆动的幅度。为什么它这么要紧?因为买方手里握着选择权:标的越可能大幅波动,这份选择权越有用,期权也就越有价值。</p><p>用两组数字看个透。还是行权价一百元的看涨。情形甲:股票到期要么一百零五、要么九十五,期权的行权价值是五元或零。情形乙:股票要么一百三、要么七十,行权价值变成三十元或零。注意坏结局:两种情形下都是零,买方大不了不行权。波动放大,只把好结局从五元养到三十元,坏结局原地不动——这份不对称,就是波动率值钱的根。</p><p>想极端一点就明白了。如果一只股票未来几乎不动,那看涨和看跌期权都不太值钱——权利再好,用不上也是闲的。可如果一只股票未来可能大涨也可能大跌,买方手里的选择权立刻身价倍增。</p><p>所以期权交易很多时候不是单纯交易方向,而是在交易波动率。有人买期权,不一定因为一定看涨,而是认为未来会大幅波动、赌市场低估了这个幅度;有人卖期权,也不一定因为看空,而是在赌未来波动不会超过市场预期。方向是一个维度的判断,波动率是另一个维度的生意。</p>
 
-        <h2>7. 一个到期收益小表</h2>
-<p>光听概念太空,直接算账。假设你花五元买入一张行权价一百元的看涨期权。到期时,如果标的价格是八十元,你不会行权,亏五元权利金;如果标的价格是一百元,行权不行权都没多赚,还是亏五元权利金;如果标的价格涨到一百二十元,你可以按一百元买入价值一百二十元的标的,权利价值二十元,扣掉五元权利金,净赚十五元。</p><p>把这张小表补几行。到期价八十元,净亏五;一百元,净亏五;一百零五元,不亏不赚——这就是盈亏平衡点;一百一十元,净赚五;一百二十元,净赚十五。再站到桌子对面看卖方的账:正五、正五、零、负五、负十五,恰好是买方数字翻一个负号。一张合约两本账,镜像得严丝合缝。</p><p>这个例子戳破一个新手最常见的误会:买看涨期权,不是标的上涨就一定赚钱。标的要涨过行权价和权利金成本之和,你才真正开始盈利——这个门槛叫盈亏平衡点,每一笔期权交易落笔之前,都该先把它算出来。</p><div class="callout callout--warn reveal"><span class="callout__title">期权的“不是白赚”到底有什么意思</span><p>行权价 <span class="num">100 元</span>,权利金 <span class="num">5 元</span>——涨到 <span class="num">105 元</span>行权,每手才拿回 <span class="num">0 元</span>左右(只收回权利金),等于白忙。 只有把标的的成本写清楚: 涨到一百零六你才开始赚钱,标的涨到一百三十五元你才穿越成本.这个例子让我们明白 ‘没有内在价值’不=它的市场意义被低估.它的潜存价值是针对它可选择性本身,以及未来市场可能给予这个权利的确认, 对不起规则是正或负,便宜永远写不进去.“,只知道成本存在,不知道计算的人永远做不了期权.,只有能把盈亏平衡点算出来的人,才谈得上有意参与期权投资,</p></div><p>看跌期权也完全同理。买入看跌期权时,标的跌得越多越有利;但如果跌幅不够,盖不住权利金成本,该亏照样亏。天下没有白送的<span class="term">杠杆</span>,期权的每一分便宜,都明码标价写在这张表里。</p>
+        <h2>3. 黄金与大宗商品：零现金流资产与实体周期定价</h2>
+        <p>
+          黄金与大宗商品既不分红也不付息，用<a class="xref" href="chapter-04.html">第 4 章</a>的现金流折现公式算，分子恒为零。那它们究竟凭什么定价？
+        </p>
 
-        <h2>8. 期权风险怎样进入量化</h2>
-<p>到了量化世界,期权有一整套专属的研究对象:波动率、偏度、期限结构、希腊值、成交量、持仓量和做市价差。所谓希腊值,就是期权价格对标的价格、波动率、时间、<a class="term term-link" href="glossary.html#g-利率" title="查看术语：利率">利率</a>等变量的敏感度——名字来自希腊字母,直觉上可以理解成仪表盘上一排 indicator,分别告诉你价格对哪个输入最过敏。</p><p>最常用的三盏灯先混个脸熟:对标的价格的敏感度常叫 Delta,对波动率的叫 Vega,对时间流逝的叫 Theta。方向突变看 Delta,波动放大看 Vega,临近到期盯 Theta。不必背名词,但要知道哪盏灯会因为什么而亮——期权价格从来不只被涨跌牵着走。</p><p>期权策略特别容易在<a class="term term-link" href="glossary.html#g-回测" title="查看术语：回测">回测</a>里显得岁月静好,卖期权策略尤其如此。因为大部分时间市场不会极端波动,卖方会一笔一笔地收权利金,资金曲线平滑得像在存钱。可真正的风险全躲在少数极端时刻。所以一个严肃的回测必须做<a class="term term-link" href="glossary.html#g-压力测试" title="查看术语：压力测试">压力测试</a>:看看极端跳空、波动率飙升、流动性消失的时候,那条平滑曲线会被拉成什么形状。</p><p>对个人来说,先理解期权结构比急着交易更重要。给你一条硬标准:能徒手画出买看涨、卖看涨、买看跌、卖看跌这四条到期收益线,再来谈策略;画不出来,就不应该碰复杂的期权产品。市场的补考费,一向比纸笔贵得多。</p>
+        <h3>黄金的双重锚：美国实际利率（TIPS）与央行购金</h3>
+        <p>
+          黄金的本质是<strong>抗通胀与对冲主权信用风险的“零息超长久期实物资产”</strong>。因为零生息，持有黄金的核心机会成本就是放弃的无风险<strong>实际收益</strong>——直接通过美国 10 年期通胀保值债券（TIPS）收益率观测：
+        </p>
 
+        <div class="mathblock reveal">
+          实际利率 ≈ 名义无风险利率 − 长期通胀预期（锚定指标：美国 10 年期 TIPS 收益率）
+          <span class="label">实际利率下行甚至转负 → 持债跑输通胀，黄金机会成本归零走牛；实际利率急升 → 黄金承压</span>
+        </div>
+
+        <p>
+          2006 至 2021 年，伦敦金价与美债 TIPS 实际利率逆序高度贴合。可 <strong>2022 年后 TIPS 实际利率飙升至 +2% 以上，金价为何反而连创历史新高？</strong>答案在于黄金的第二根锚被点燃了——<strong>主权信用风险对冲与央行购金</strong>。2022 年俄乌冲突后俄罗斯外汇储备遭冻结，叠加美国联邦债务突破 35 万亿美元，全球新兴市场央行骤然意识到：美债终究是别国主权负债，唯有金库里的实物黄金没有违约与冻结风险。2022~2024 年全球央行连续每年净购金超千吨，黄金定价由此升级为<strong>“实际利率（短期锚）+ 主权信用溢价与央行买盘（结构锚）”</strong>的双因子框架。
+        </p>
+
+        <h3>大宗商品：资本开支周期 × 全球需求 × 库存弹性</h3>
+        <p>
+          工业商品（原油、铜）与农产品（大豆、玉米）是实体经济消耗的硬原料，定价紧咬三根齿轮：① <strong>资本开支周期（Capex）</strong>：新建一座大型铜矿从勘探到投产耗时 7~10 年，供给极度刚性，长年低投入后一旦撞上电网、新能源与算力基建需求爆发，极易走出超级周期（铜因此被称为“铜博士”）；② <strong>全球边际需求与卡特尔/气候冲击</strong>：原油既看全球制造业需求，又受 OPEC+ 减产与地缘航道左右，农产品则强受天气与种植周期影响；③ <strong>库存与期货期限结构</strong>：显性库存告急时近月期货高于远月，形成<span class="term">远月贴水（Backwardation）</span>，期货多头滚仓额外赚取正展期收益；反之库存爆满陷入远月升水（Contango），多头移仓则持续失血（回顾<a class="xref" href="chapter-07.html">第 7 章</a>）。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">为什么黄金 ETF 紧跟现货，原油 ETF 却常常大幅跑输油价？</span>
+          <p>
+            黄金轻便易存，现货黄金 ETF 可直接买进金条锁在金库；而基金无法在仓库囤积百万桶原油，多数原油 ETF 只能买入近月原油期货并逐月换月（见<a class="xref" href="chapter-06.html">第 6 章</a>与<a class="xref" href="chapter-07.html">第 7 章</a>）。在 2020 年 4 月那种极端深升水（Contango）行情里，每月低卖到期合约、高买次月合约的巨额展期损耗，会持续吞噬基金净值。
+          </p>
+        </div>
+
+        <h2>4. REITs：把钢筋水泥切碎成高分红场内资产</h2>
+        <p>
+          <span class="term">REITs（不动产投资信托基金）</span>把写字楼、物流园、数据中心、高速公路与保租房装进基金架构，切分成小额份额上市交易，让普通投资者用几百元就能当场内“收租股东”。全球监管均对 REITs 施加<strong>强制高比例分红</strong>约束（美国要求分配 ≥ 90% 应税收入以享免税，中国公募基础设施 REITs 要求将年度可供分配金额的 90% 以上分红）。
+        </p>
+        <p>
+          给 REITs 估值绝不能硬套股票市盈率（P/E），因为会计准则每年计提的巨额房产折旧压扁了账面净利润，却并未流出真实银行现金（财报科目详见<a class="xref" href="chapter-12.html">第 12 章</a>）。专业估值紧盯三把尺：
+        </p>
+        <ul>
+          <li><strong>FFO（营运现金流）</strong> = 净利润 + 物业折旧与摊销 − 物业处置收益，还原真实收租能力；</li>
+          <li><strong>AFFO（调整后营运现金流）</strong> = FFO − 维持性资本开支（修电梯、翻新屋顶等真实花销），最贴近股东可持续分红上限；</li>
+          <li><strong>现金分派率与产权期限坑</strong>：<code>分派率 = 年度分派现金 ÷ 二级市场市值</code>。在中国公募 REITs 实战里务必区分<strong>产权类</strong>（仓储、产业园、保租房，到期物业仍在、有残值）与<strong>特许经营权类</strong>（高速、环保，到期资产无偿移交政府、净值归零）。算一笔触目惊心的账：假如一只剩余收费期 12 年的高速公路 REITs 现价 100 元，每年豪气分红 9.5 元（表面分派率高达 <strong>9.5%</strong>），可 12 年后残值归零，你总共只收回 <code>9.5 × 12 = 114</code> 元——把这 12 笔现金流折现求真实的<strong>内部收益率（IRR）</strong>，年化竟只有区区 <strong>2.08%</strong>！远不如表面分派率仅 4.5% 却拥有永续物业残值的仓储类 REITs。因为特许经营权类的高分派里，绝大部分其实是在“把你自己的本金逐年还给你”。</li>
+        </ul>
+        <p>
+          从宏观属性看，REITs 是典型的<strong>股债混合体</strong>：租金可随通胀温和调整（偏股），高分红与底层物业再融资则使其对无风险利率高度敏感（加息周期往往像长债一样承压）。
+        </p>
+
+        <h2>5. 宏观传导链与美林投资时钟：理论模型与现实失灵</h2>
+        <p>
+          2004 年美林证券总结三十余年美国数据，提出以<strong>经济增长</strong>与<strong>通货膨胀</strong>为双轴、顺时针轮动的<span class="term">美林投资时钟</span>：
+        </p>
+        <ol>
+          <li><strong>复苏期（增长上、通胀下）</strong>：产能充裕、利率低位、盈利修复 → <strong>股票最优</strong>；</li>
+          <li><strong>过热期（增长上、通胀上）</strong>：需求拉满、物价走高、央行启动加息 → <strong>大宗商品最优</strong>，债券承压；</li>
+          <li><strong>滞胀期（增长下、通胀上）</strong>：盈利下滑叠加高通胀绑死降息，上演股债双杀 → <strong>现金（短久期货币）为王</strong>，辅以抗通胀资产；</li>
+          <li><strong>衰退期（增长下、通胀下）</strong>：需求熄火、央行大幅降息放水 → <strong>长久期国债最优</strong>（吃利率下行高久期利得，见<a class="xref" href="chapter-05.html">第 5 章</a>）。</li>
+        </ol>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 440" role="img" aria-label="左图为美林投资时钟增长与通胀四象限轮动图，右图为央行政策利率到跨资产定价的宏观传导链">
+              <defs>
+                <marker id="clk-arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="flow-arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+              </defs>
+
+              <!-- 左面板：美林投资时钟 -->
+              <rect x="12" y="12" width="436" height="416" rx="16" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+              <text x="230" y="38" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="800">美林投资时钟：增长 × 通胀四象限</text>
+
+              <!-- 四象限卡片 (中间留出充裕通道) -->
+              <rect x="34" y="74" width="174" height="132" rx="12" fill="rgba(142,240,209,0.09)" stroke="rgba(142,240,209,0.4)" />
+              <text x="121" y="100" text-anchor="middle" fill="#8ef0d1" font-size="14" font-weight="800">① 复苏期</text>
+              <text x="121" y="120" text-anchor="middle" fill="#b6c5e1" font-size="11">增长 ↑ · 通胀 ↓</text>
+              <text x="121" y="148" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">最优：股票</text>
+              <text x="121" y="168" text-anchor="middle" fill="#8499bd" font-size="10.5">盈利修复 + 低利率宽松</text>
+              <text x="121" y="186" text-anchor="middle" fill="#8499bd" font-size="10.5">次选：债券 / 商品</text>
+
+              <rect x="252" y="74" width="174" height="132" rx="12" fill="rgba(240,201,106,0.09)" stroke="rgba(240,201,106,0.45)" />
+              <text x="339" y="100" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">② 过热期</text>
+              <text x="339" y="120" text-anchor="middle" fill="#b6c5e1" font-size="11">增长 ↑ · 通胀 ↑</text>
+              <text x="339" y="148" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">最优：大宗商品</text>
+              <text x="339" y="168" text-anchor="middle" fill="#8499bd" font-size="10.5">需求拉满 + 启动加息</text>
+              <text x="339" y="186" text-anchor="middle" fill="#8499bd" font-size="10.5">承压：长期债券</text>
+
+              <rect x="252" y="256" width="174" height="132" rx="12" fill="rgba(255,143,163,0.09)" stroke="rgba(255,143,163,0.45)" />
+              <text x="339" y="282" text-anchor="middle" fill="#ff8fa3" font-size="14" font-weight="800">③ 滞胀期</text>
+              <text x="339" y="302" text-anchor="middle" fill="#b6c5e1" font-size="11">增长 ↓ · 通胀 ↑</text>
+              <text x="339" y="330" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">最优：现金 / 抗通胀</text>
+              <text x="339" y="350" text-anchor="middle" fill="#8499bd" font-size="10.5">盈利下滑 + 锁死降息</text>
+              <text x="339" y="368" text-anchor="middle" fill="#8499bd" font-size="10.5">警示：股债双杀</text>
+
+              <rect x="34" y="256" width="174" height="132" rx="12" fill="rgba(106,195,255,0.09)" stroke="rgba(106,195,255,0.45)" />
+              <text x="121" y="282" text-anchor="middle" fill="#6ac3ff" font-size="14" font-weight="800">④ 衰退期</text>
+              <text x="121" y="302" text-anchor="middle" fill="#b6c5e1" font-size="11">增长 ↓ · 通胀 ↓</text>
+              <text x="121" y="330" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">最优：长久期国债</text>
+              <text x="121" y="350" text-anchor="middle" fill="#8499bd" font-size="10.5">物价回落 + 降息放水</text>
+              <text x="121" y="368" text-anchor="middle" fill="#8499bd" font-size="10.5">次选：防御现金</text>
+
+              <!-- 十字轴与轴标签 -->
+              <line x1="230" y1="62" x2="230" y2="400" stroke="#5e769e" stroke-width="1.3" />
+              <line x1="26" y1="231" x2="434" y2="231" stroke="#5e769e" stroke-width="1.3" />
+              <text x="230" y="56" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">经济增长上行 ↑</text>
+              <text x="230" y="416" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">经济增长下行 ↓</text>
+              <text x="34" y="224" text-anchor="start" fill="#8499bd" font-size="10.5">← 通胀下行</text>
+              <text x="426" y="224" text-anchor="end" fill="#f0c96a" font-size="10.5">通胀上行 →</text>
+
+              <!-- 顺时针中心轮动环 -->
+              <path d="M 212 214 A 24 24 0 0 1 248 214" fill="none" stroke="#f0c96a" stroke-width="1.8" marker-end="url(#clk-arr)" />
+              <path d="M 248 248 A 24 24 0 0 1 212 248" fill="none" stroke="#f0c96a" stroke-width="1.8" marker-end="url(#clk-arr)" />
+              <circle cx="230" cy="231" r="15" fill="#0f1a2e" stroke="#f0c96a" stroke-width="1.4" />
+              <text x="230" y="235" text-anchor="middle" fill="#f0c96a" font-size="10" font-weight="700">轮动</text>
+
+              <!-- 右面板：宏观传导链 -->
+              <rect x="462" y="12" width="286" height="416" rx="16" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+              <text x="605" y="38" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="800">宏观利率与汇率跨资产传导链</text>
+
+              <rect x="484" y="56" width="242" height="48" rx="10" fill="rgba(106,195,255,0.14)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="605" y="77" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="700">央行政策利率与流动性</text>
+              <text x="605" y="94" text-anchor="middle" fill="#b6c5e1" font-size="10.5">美联储 / 人民银行调息、QE 与前瞻指引</text>
+              <line x1="605" y1="104" x2="605" y2="124" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+
+              <rect x="484" y="128" width="242" height="48" rx="10" fill="rgba(240,201,106,0.12)" stroke="#f0c96a" stroke-width="1.4" />
+              <text x="605" y="149" text-anchor="middle" fill="#f0c96a" font-size="12.5" font-weight="700">无风险收益率曲线 &amp; 实际利率</text>
+              <text x="605" y="166" text-anchor="middle" fill="#b6c5e1" font-size="10.5">10 年期国债与 TIPS 重定全球估值锚</text>
+
+              <path d="M 555 176 L 535 202" fill="none" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+              <path d="M 655 176 L 675 202" fill="none" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+
+              <rect x="476" y="206" width="122" height="64" rx="10" fill="rgba(255,143,163,0.1)" stroke="rgba(255,143,163,0.5)" stroke-width="1.3" />
+              <text x="537" y="229" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">资产折现率</text>
+              <text x="537" y="246" text-anchor="middle" fill="#b6c5e1" font-size="10">直接改写分母估值</text>
+              <text x="537" y="261" text-anchor="middle" fill="#8499bd" font-size="9.5">股票 · REITs · 黄金</text>
+
+              <rect x="612" y="206" width="122" height="64" rx="10" fill="rgba(142,240,209,0.1)" stroke="rgba(142,240,209,0.5)" stroke-width="1.3" />
+              <text x="673" y="229" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">利差与汇率</text>
+              <text x="673" y="246" text-anchor="middle" fill="#b6c5e1" font-size="10">重塑跨境资本流</text>
+              <text x="673" y="261" text-anchor="middle" fill="#8499bd" font-size="9.5">美元指数 · 套息盘</text>
+
+              <path d="M 537 270 L 560 294" fill="none" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+              <path d="M 673 270 L 650 294" fill="none" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+
+              <rect x="484" y="298" width="242" height="46" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(149,176,227,0.4)" stroke-width="1.3" />
+              <text x="605" y="318" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="700">实体信贷成本 &amp; 企业盈利（分子）</text>
+              <text x="605" y="335" text-anchor="middle" fill="#8499bd" font-size="10.5">滞后 2~4 季度传导至投资、消费与大宗需求</text>
+              <line x1="605" y1="344" x2="605" y2="364" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#flow-arr)" />
+
+              <rect x="484" y="368" width="242" height="44" rx="10" fill="rgba(139,123,255,0.16)" stroke="#8b7bff" stroke-width="1.5" />
+              <text x="605" y="388" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="800">跨资产同步再定价</text>
+              <text x="605" y="404" text-anchor="middle" fill="#b6c5e1" font-size="10.5">股 · 债 · 汇 · 金 · 商品联动跃迁</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 9-2：左图为需求周期下的美林投资时钟四象限，右图刻画央行利率如何穿过折现率分母、利差汇率与实体盈利分子三条通道驱动全球资产同步再定价。</p>
+        </div>
+
+        <h3>为什么投资时钟在现实中经常跳步甚至失灵？</h3>
+        <p>
+          照着季度 GDP 与 CPI 读数机械炒股，实盘往往被反复打脸，核心有三道阻力：① <strong>市场永远抢跑“预期差”</strong>：等官方数据确认复苏，股市往往已提前半年涨完第一波，盘面交易的是相对一致预期的二阶变化；② <strong>央行预期管理与强力干预</strong>：QE 与天量财政刺激（见<a class="xref" href="chapter-03.html">第 3 章</a>）常把周期压缩跳步，例如 2020 年新冠冲击后全球经济从骤停直冲过热；③ <strong>外生供给冲击制造“突发滞胀”</strong>：战争或能源断链（如 2022 年俄乌冲突叠加供给瓶颈）会在经济未过热时直接引爆高通胀，把经典 60/40 股债组合打进罕见双杀。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">量化视角的宏观时钟用法</span>
+          <p>
+            月度、季度宏观数据样本极少、发布滞后且常被事后修正，拿来训练择时模型极易引入未来函数与过拟合（见<a class="xref" href="chapter-16.html">第 16 章</a>与<a class="xref" href="chapter-17.html">第 17 章</a>）。更稳健的做法是把四象限作为<strong>全天候风险平价（Risk Parity）</strong>的配置框架：承认猜不准下一秒跳去哪一格，在四个象限各自均衡布好风险预算（见<a class="xref" href="chapter-13.html">第 13 章</a>与<a class="xref" href="chapter-19.html">第 19 章</a>）。
+          </p>
+        </div>
+
+        <h2>6. 金融危机的同一根脊柱：杠杆、错配与踩踏螺旋</h2>
+        <p>
+          无论新闻头条换了什么新术语，历史上横跨不同国家与资产类别的系统性金融危机，剥开外壳后都长在<strong>同一根力学脊柱</strong>上：
+        </p>
+
+        <div class="mathblock reveal">
+          <strong>高杠杆</strong> × <strong>期限 / 流动性错配</strong> + <strong>资产价格拐点</strong> → 追保 / 挤兑 → 强制抛售 → 价格再暴跌（死亡螺旋）
+          <span class="label">顺风时放大利润的杠杆与短债融资，一旦价格拐头，会瞬间逆转为吞噬全市场流动性的绞肉机</span>
+        </div>
+
+        <h3>复盘一：2008 年美国次贷危机（证券化分层失真与雷曼回购挤兑）</h3>
+        <p>
+          2008 年海啸起于信用较差的次级按揭贷款，但真正把它锻造成核弹的是四级放大链：
+        </p>
+        <ol>
+          <li><strong>打包证券化（MBS）</strong>：放贷银行把成千上万笔房贷打包成<span class="term">住房抵押贷款支持证券（MBS）</span>卖给市场迅速回笼现金，导致审核风控彻底失守。</li>
+          <li><strong>二次分层与评级失真（CDO）</strong>：投行把 MBS 里没人要的高危次级档再次打包成<span class="term">担保债务凭证（CDO）</span>并切出优先、夹层、劣后档；评级机构误以为全美各州房价相关性极低，硬给次级贷款拼成的优先档盖上 <strong>AAA 最高印章</strong>，卖进养老金与全球银行资产负债表。</li>
+          <li><strong>衍生品放大敞口（CDS）</strong>：保险巨头（如 AIG）海量卖出<span class="term">信用违约互换（CDS，本质是债券信用看跌期权/违约保险）</span>，令全市场押注次贷的名义风险敞口成倍超出底层房产总值。</li>
+          <li><strong>期限错配与雷曼断链</strong>：雷曼兄弟以超 <strong>30 倍杠杆</strong>持有长期低流动性的 MBS/CDO，融资却极度依赖每天滚动续借的<strong>隔夜回购（Repo，借短买长）</strong>。美联储加息刺破全美房价后，各州违约齐爆、AAA 幻象破灭；回购对手方恐慌性拉高折扣率甚至拒绝对雷曼续贷，触发机构级“现代挤兑”，被迫甩卖资产砸穿全市场报价，最终在 2008 年 9 月冻结全球信用。</li>
+        </ol>
+
+        <h3>复盘二：2022 年英国养老金 LDI 崩盘（“安全国债”引发的死亡螺旋）</h3>
+        <p>
+          别以为危机只出自垃圾次贷——2022 年 9 月差点掀翻伦敦金融城的，竟是信用极高的<strong>英国长期国债（Gilts）</strong>！
+          英国固定收益养老金背负二三十年期的刚性退休金负债，为了既匹配超长久期又留出资金买股票，普遍采用<span class="term">负债驱动型投资（LDI）</span>：用部分资金买英国长债，叠加<strong>利率互换衍生品与国债回购杠杆</strong>把久期放大 3~5 倍。
+        </p>
+        <p>
+          2022 年 9 月 23 日，英国政府意外抛出无资金来源的激进减税方案（“迷你预算”），市场恐慌抛售英债，30 年期英债收益率三天内暴力飙升超 <strong>100bp</strong>，高久期长债价格暴跌超 20%（见<a class="xref" href="chapter-05.html">第 5 章</a>）。死亡螺旋瞬间闭合：利率飙升导致 LDI 的利率互换浮亏爆表，交易对手发出<strong>数小时内补足现金的追保通知（Margin Call）</strong> → 养老金账上现金匮乏，只能甩卖手里唯一能立刻变现的资产——<strong>英国长债本身</strong> → 上千家养老金同日砸盘把英债收益率推向更高 → 触发更大规模追保！直到英格兰银行紧急宣布临时无限量入场购债兜底，才硬生生按住螺旋。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>危机脊柱要素</th>
+                <th>2008 年美国次贷危机</th>
+                <th>2022 年英国养老金 LDI 崩盘</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>底层资产</strong></td>
+                <td>高风险次级房贷打包的 MBS / CDO（误评 AAA）</td>
+                <td>高信用发达国家主权债（30 年期英国国债）</td>
+              </tr>
+              <tr>
+                <td><strong>杠杆载体</strong></td>
+                <td>投行 30 倍资产负债表杠杆 + CDS 衍生品倍增</td>
+                <td>利率互换衍生品 + 国债回购（3~5 倍久期杠杆）</td>
+              </tr>
+              <tr>
+                <td><strong>期限 / 流动性错配</strong></td>
+                <td>靠每日滚动续借的<strong>隔夜回购</strong>养低流动性 CDO</td>
+                <td>账面现金极少，却面临<strong>数小时级现金追保</strong>义务</td>
+              </tr>
+              <tr>
+                <td><strong>价格拐点扳机</strong></td>
+                <td>美联储持续加息刺破全美房价，违约齐爆</td>
+                <td>“迷你预算”引爆财政恐慌，30 年英债收益率 3 日飙超 100bp</td>
+              </tr>
+              <tr>
+                <td><strong>踩踏死亡螺旋</strong></td>
+                <td>回购断贷挤兑 → 贱卖资产 → 市场冻死 → 雷曼破产</td>
+                <td>追保爆仓 → 被迫狂抛英国长债 → 利率再飙 → 更大追保（央行救市截断）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化研究者的终极防爆清单</span>
+          <p>
+            只要叠加了<strong>高杠杆 + 短期追保约束 + 拥挤同向持仓</strong>，连主权国债都能瞬间变身凶器。回测里常见的低相关性（见<a class="xref" href="chapter-13.html">第 13 章</a>与<a class="xref" href="chapter-17.html">第 17 章</a>）往往只是风平浪静时的统计幻觉；一旦爆发强制去杠杆踩踏，机构会无差别抛售一切能换成现金的资产，跨资产相关性瞬间飙向 1。永远留足流动性缓冲、严查隐形杠杆，才是活过极端年份的底线。
+          </p>
+        </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>期权买方买的是权利,卖方收权利金之后承担的是义务。</li>
-            <li>期权收益结构天生不对称:买方亏损有限,卖方可能承担尾部风险。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.</strong> GameStop 的期权怎样把小火苗吹成火墙</li>
-            <li><strong>2.</strong> 先从一张买房选择权说起</li>
-            <li><strong>3.</strong> 看涨期权和看跌期权</li>
-            <li><strong>4.</strong> 买方亏损有限,卖方风险更复杂</li>
-            <li><strong>5.</strong> 内在价值和时间价值</li>
-            <li><strong>6.</strong> 波动率为什么重要</li>
-            <li><strong>7.</strong> 一个到期收益小表</li>
-            <li><strong>8.</strong> 期权风险怎样进入量化</li>
+            <li>全球核心资产共享同一套“现金流 × 增长 × 通胀 × 无风险利率（久期）”坐标；真正分散的是底层宏观因子，而非表面资产标签。</li>
+            <li>外汇 <code>基础 / 计价</code> 表示 1 单位左币值多少右币；抛补利率平价（CIP）决定高息货币远期必贴水；不锁远期的套息交易在利差收窄与汇率急转时极易触发踩踏。</li>
+            <li>购买力平价（PPP）给出长期汇率锚，蒙代尔不可能三角限定固定汇率、资本自由流动与独立货币政策三者最多选其二。</li>
+            <li>黄金是抗通胀与对冲主权信用的零息超长久期资产，定价锚为“美债 TIPS 实际利率 + 央行购金”；大宗商品则看“资本开支周期 × 全球需求 × 库存与展期结构”。</li>
+            <li>REITs 将不动产切碎为强制高分红场内份额，估值穿透折旧看 FFO / AFFO，且特许经营权类须按全生命周期 IRR 评估以避开“分派含本金”幻觉。</li>
+            <li>美林投资时钟刻画“复苏（股）→ 过热（商）→ 滞胀（现金）→ 衰退（债）”的理想轮动，现实中常因预期差抢跑、央行强干预和外生供给冲击跳步。</li>
+            <li>2008 年次贷危机与 2022 年英国养老金 LDI 崩盘共享同一根脊柱：高杠杆 × 期限/流动性错配 + 价格拐点 → 强制抛售死亡螺旋。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
           <details class="quiz__item">
-            <summary>买入看涨期权,是不是标的上涨就一定赚钱?</summary>
-            <p>不一定。标的需要涨过行权价和权利金成本,买方才真正盈利——盈亏平衡点之下,涨了也可能白涨。</p>
+            <summary class="quiz__q">问题 1（汇率与 CIP 远期手算）：即期汇率 USD/CNY = 7.20，美元 1 年期利率 5.0%，人民币 1 年期利率 2.0%。（1）按抛补利率平价（CIP），无套利 1 年期远期汇率是多少？远期人民币升水还是贴水？（2）若 1 年后即期涨至 7.50，美元升值、人民币贬值各是多少？</summary>
+            <div class="quiz__a">
+              <p>
+                （1）按 <var>F</var> = <var>S</var> × (1 + <var>r</var><sub>CNY</sub>) / (1 + <var>r</var><sub>USD</sub>) = 7.20 × (1.02 / 1.05) ≈ <strong>6.9943</strong>。远期 1 美元换得更少人民币，说明<strong>美元远期贴水、人民币远期升水</strong>，正好抵消 3% 的美元息差优势。
+                （2）即期由 7.20 升至 7.50，说明<strong>美元升值、人民币贬值</strong>：美元升值 (7.50 − 7.20) / 7.20 ≈ <strong>+4.17%</strong>；人民币贬值 (7.20 / 7.50) − 1 = <strong>−4.00%</strong>。
+              </p>
+            </div>
           </details>
           <details class="quiz__item">
-            <summary>卖期权为什么不能只看胜率?</summary>
-            <p>因为卖方可能平时一直小赚,极端行情一次大亏。胜率说的是频率,覆盖不了幅度。</p>
+            <summary class="quiz__q">问题 2（实际利率与黄金）：对比两种情景，哪一种更利好黄金？（A）美国 10 年期名义利率升 1.0%，长期通胀预期升 1.5%；（B）名义利率不变，通胀预期降 1.0%。为何 2022 年后单看这一指标已不够全面？</summary>
+            <div class="quiz__a">
+              <p>
+                代入 <code>实际利率 ≈ 名义利率 − 通胀预期</code>：<strong>情景 A</strong> 实际利率变化 = +1.0% − 1.5% = <strong>−0.5%（下行）</strong>，持债真实收益缩水，零息黄金机会成本下降，因此<strong>情景 A 利好黄金</strong>；<strong>情景 B</strong> 实际利率变化 = 0% − (−1.0%) = <strong>+1.0%（上升）</strong>，黄金承受估值压制。2022 年后，地缘冲突引发储备冻结担忧叠加美债高企，促使新兴市场央行大举购金作为主权信用对冲，这股结构性买盘令金价在高实际利率下仍获强支撑。
+              </p>
+            </div>
           </details>
-        </section>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3（蒙代尔不可能三角）：某小型开放经济体宣布永久钉住美元固定汇率并全面开放资本自由流动。当美联储加息 100bp 时，该国央行能否逆势独自降息 100bp 刺激经济？为什么？</summary>
+            <div class="quiz__a">
+              <p>
+                <strong>不能</strong>。占住“固定汇率 + 资本自由流动”后，按不可能三角必须放弃“独立货币政策”。若强行逆势降息使美元息差高出 200bp，热钱与居民会瞬间狂抛本币抢购美元汇出套息；央行为守住固定汇率只能不断抛售外汇储备、回笼本币，把国内本币流动性抽干并迫使利率重回美联储水平，若死扛最终将耗尽外储引发货币危机。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4（危机踩踏反馈链）：对比 2008 年雷曼危机与 2022 年英国养老金 LDI 崩盘，底层资产安全性天差地别，为何都演出了几乎一模一样的流动性雪崩？</summary>
+            <div class="quiz__a">
+              <p>
+                决定系统性雪崩的往往不是“底层资产会不会违约”，而是<strong>高杠杆叠加短期融资/追保约束构成的强制抛售闭环</strong>。雷曼借隔夜回购高杠杆囤低流动性 CDO，房价下跌触发断贷挤兑被迫砸盘；英国养老金靠短期追保的利率互换高杠杆持有英债，利率急升触发数小时内 Margin Call，被迫甩卖唯一能迅速变现的英国长债本身，砸低债价又炸出更大追保。只要形成“跌价 → 强平抛售 → 进一步跌价”的正反馈螺旋，哪怕主权国债也会触发系统性危机。
+              </p>
+            </div>
+          </details>
+        </div>
 
-        <section class="chapter-handoff">
-          <span class="chapter-handoff__label">下一章为什么接在这里</span>
-          <h2>跨资产入门: 外汇、商品与 REITs</h2>
-          <p>先用现金流、供需和计价货币理解外汇、商品与不动产份额,再建立跨资产研究的共同语言。</p>
-        </section>
-
+        <p class="muted">
+          第二部分“核心资产：现金流、权利与定价”至此收官。下一章（<a class="xref" href="chapter-10.html">第 10 章</a>）正式迈入第三部分“市场机器：交易制度与数据”，走进交易所撮合引擎内部，拆解订单簿、流动性与滑点如何决定你的每一笔成交价。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

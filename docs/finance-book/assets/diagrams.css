@@ -1,0 +1,1408 @@
+/*
+ * diagrams.css — 图解、数学排版、逐行代码讲解、数值表格、
+ * 术语表、链路导航、时间线与交互实验台样式。
+ */
+
+/* ============================================================= */
+/* 通用插图容器                                                   */
+/* ============================================================= */
+
+.figure {
+  max-width: 60rem;
+  margin: 2rem auto;
+}
+
+.figure--reading {
+  max-width: var(--reading-width);
+}
+
+.figure__cap {
+  margin: 0.7rem auto 0;
+  max-width: var(--reading-width);
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.figure img,
+.figure__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.diagram {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  padding: 1.2rem;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .diagram {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+}
+
+/* SVG 里常用的语义色, 通过 currentColor / class 控制 */
+.svg-stroke {
+  stroke: var(--line-strong);
+}
+
+.svg-text {
+  fill: var(--text-soft);
+  font-family: var(--font-sans);
+}
+
+.svg-text-strong {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+.svg-accent {
+  fill: var(--accent);
+}
+
+.svg-primary {
+  fill: var(--primary);
+}
+
+.svg-gold {
+  fill: var(--gold);
+}
+
+.svg-warn {
+  fill: var(--warn);
+}
+
+.svg-danger {
+  fill: var(--danger);
+}
+
+/* 流程管线图 (盒子 + 箭头) */
+.pipe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.6rem;
+  justify-content: center;
+}
+
+.pipe__box {
+  flex: 1 1 120px;
+  min-width: 110px;
+  text-align: center;
+  padding: 0.9rem 0.7rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  font-weight: 700;
+  color: var(--text);
+  align-self: center;
+}
+
+.pipe__box small {
+  display: block;
+  font-weight: 500;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  margin-top: 0.25rem;
+}
+
+.pipe__arrow {
+  align-self: center;
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+/* 步骤时间轴 (量化研究流程 / 交易清算步骤等) */
+.step-track {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 0.35rem;
+  position: relative;
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.step-track::before {
+  content: "";
+  position: absolute;
+  left: 1.22rem;
+  top: 1.6rem;
+  bottom: 1.6rem;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(106, 195, 255, 0.85) 0%,
+    rgba(240, 201, 106, 0.85) 48%,
+    rgba(255, 143, 163, 0.8) 76%,
+    rgba(142, 240, 209, 0.85) 100%
+  );
+  border-radius: 2px;
+}
+
+.step-track__item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+  padding: 0.55rem 0;
+  align-items: start;
+}
+
+.step-track__item + .step-track__item {
+  margin-top: 0.15rem;
+}
+
+.step-track__badge {
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #eef4ff;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.step-track__item--sample .step-track__badge,
+.step-track__item--blue .step-track__badge {
+  background: rgba(106, 195, 255, 0.18);
+  border-color: rgba(106, 195, 255, 0.55);
+}
+
+.step-track__item--forward .step-track__badge,
+.step-track__item--violet .step-track__badge {
+  background: rgba(139, 123, 255, 0.18);
+  border-color: rgba(139, 123, 255, 0.55);
+}
+
+.step-track__item--loss .step-track__badge,
+.step-track__item--gold .step-track__badge {
+  background: rgba(240, 201, 106, 0.16);
+  border-color: rgba(240, 201, 106, 0.55);
+}
+
+.step-track__item--backward .step-track__badge,
+.step-track__item--danger .step-track__badge {
+  background: rgba(255, 143, 163, 0.14);
+  border-color: rgba(255, 143, 163, 0.45);
+}
+
+.step-track__item--repeat .step-track__badge,
+.step-track__item--mint .step-track__badge {
+  background: rgba(142, 240, 209, 0.16);
+  border-color: rgba(142, 240, 209, 0.55);
+}
+
+.step-track__body {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  padding: 0.75rem 0.95rem;
+}
+
+.step-track__title {
+  display: block;
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.98rem;
+  margin-bottom: 0.3rem;
+}
+
+.step-track__detail {
+  display: block;
+  color: var(--text-dim);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.step-track__detail code,
+.step-track__formula {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--text-soft);
+}
+
+.step-track__phase {
+  display: inline-block;
+  margin-bottom: 0.55rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+  border: 1px solid rgba(106, 195, 255, 0.35);
+  background: rgba(106, 195, 255, 0.08);
+}
+
+.step-track__mini-pipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.45rem;
+}
+
+.step-track__mini-pipe span {
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.step-track__mini-pipe em {
+  color: var(--primary);
+  font-style: normal;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .step-track {
+    padding-left: 0;
+  }
+
+  .step-track::before {
+    left: 1.05rem;
+  }
+
+  .step-track__badge {
+    width: 2.1rem;
+    height: 2.1rem;
+    font-size: 0.85rem;
+  }
+
+  .step-track__item {
+    grid-template-columns: 2.15rem minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+}
+
+/* ============================================================= */
+/* 数学排版 (零依赖)                                              */
+/* ============================================================= */
+
+var,
+.var {
+  font-family: "Cambria Math", "Latin Modern Math", Georgia, serif;
+  font-style: italic;
+  color: var(--text);
+}
+
+.mathblock {
+  margin: 1.4rem auto;
+  max-width: var(--reading-width);
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+  font-size: 1.12rem;
+  line-height: 2.1;
+  overflow-x: auto;
+}
+
+.mathblock .label {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+
+/* 公式流水线里的箭头 */
+.dim-arrow {
+  font-family: var(--font-mono, monospace);
+  font-style: normal;
+  color: var(--text-dim);
+  white-space: nowrap;
+  margin: 0 0.1rem;
+}
+
+/* 分式 */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  margin: 0 0.25rem;
+}
+
+.frac > span {
+  display: block;
+  padding: 0 0.45rem;
+  line-height: 1.3;
+}
+
+.frac > span:first-child {
+  border-bottom: 1.5px solid var(--text-soft);
+}
+
+/* 上下标微调 */
+.chapter sub,
+.chapter sup {
+  font-size: 0.72em;
+}
+
+/* ============================================================= */
+/* 逐行代码讲解 & 普通代码块复制按钮                               */
+/* ============================================================= */
+
+.code-walk {
+  margin: 1.8rem auto;
+  max-width: 56rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #0a1422;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.code-walk__file {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.code-walk__file::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 14px 0 0 var(--warn), 28px 0 0 var(--danger);
+  margin-right: 1.6rem;
+}
+
+.code-walk__copy,
+.code-block__copy {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.code-walk__copy:hover,
+.code-block__copy:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(106, 195, 255, 0.12);
+}
+
+.code-walk__copy.is-copied,
+.code-block__copy.is-copied {
+  color: var(--accent);
+  border-color: rgba(142, 240, 209, 0.45);
+  background: rgba(142, 240, 209, 0.1);
+}
+
+.code-block {
+  position: relative;
+  margin: 1.4rem 0;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 4.2rem 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0a1422;
+  color: #d7e3f7;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+.code-block pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.code-block__copy {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+}
+
+.code-walk__code {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: #d7e3f7;
+  tab-size: 2;
+}
+
+.code-walk__code code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* 代码里的教学标记 (1)(2)(3) */
+.cw-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.2rem;
+  margin-left: 0.4rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #06101f;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+/* 代码语法配色 */
+.cw-cmt {
+  color: #6f86a8;
+  font-style: italic;
+}
+
+.cw-key {
+  color: #a99cff;
+}
+
+.cw-str {
+  color: #8ef0d1;
+}
+
+.cw-fn {
+  color: #6ac3ff;
+}
+
+.cw-num {
+  color: #f0c96a;
+}
+
+.code-walk__notes {
+  margin: 0;
+  padding: 1rem 1.4rem 1.2rem;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  counter-reset: cw;
+  list-style: none;
+}
+
+.code-walk__notes li {
+  position: relative;
+  margin: 0.7rem 0;
+  padding-left: 2rem;
+  color: var(--text-soft);
+}
+
+.code-walk__notes li::before {
+  counter-increment: cw;
+  content: counter(cw);
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(106, 195, 255, 0.18);
+  border: 1px solid rgba(106, 195, 255, 0.4);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.code-walk__notes li code {
+  font-size: 0.85em;
+}
+
+/* ============================================================= */
+/* 交互实验台 & 公式卡 & 矩阵热力图                               */
+/* ============================================================= */
+
+.explain {
+  color: var(--text-soft);
+}
+
+.formula-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+}
+
+.formula-card h3 {
+  margin-top: 0;
+}
+
+.formula {
+  font-size: 1.05rem;
+  line-height: 1.9;
+  color: var(--text);
+}
+
+.formula--sub {
+  margin-top: 0.35rem;
+  font-size: 0.98rem;
+  color: var(--accent);
+}
+
+/* 两栏交互实验台 */
+.lab {
+  width: 100%;
+  margin: 1.8rem auto;
+  padding: 1.2rem;
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.lab.lab--demo {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.lab__controls {
+  display: grid;
+  gap: 1rem;
+}
+
+.lab__controls label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--text-soft);
+}
+
+.lab__controls label.checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+input[type="range"],
+select {
+  width: 100%;
+}
+
+.lab__controls select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100%;
+  margin: 0;
+  padding: 0.58rem 2.35rem 0.58rem 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background-color: rgba(8, 17, 31, 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.5L6 6.5L10.5 1.5' stroke='%236ac3ff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 12px 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lab__controls select:hover {
+  border-color: rgba(106, 195, 255, 0.45);
+  background-color: rgba(15, 26, 46, 0.95);
+}
+
+.lab__controls select:focus,
+.lab__controls select:focus-visible {
+  outline: none;
+  border-color: rgba(106, 195, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(106, 195, 255, 0.14);
+}
+
+.lab__controls select option {
+  background: #0f1a2e;
+  color: var(--text);
+}
+
+.lab__controls input[type="range"] {
+  height: 6px;
+  margin: 0.35rem 0 0.15rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.lab__controls input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(8, 17, 31, 0.9);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px rgba(106, 195, 255, 0.25);
+}
+
+.lab__controls input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(8, 17, 31, 0.9);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px rgba(106, 195, 255, 0.25);
+}
+
+.lab__value {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.lab__viz {
+  display: grid;
+}
+
+.lab__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.lab__btns .button {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.meter {
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.meter__bar {
+  width: 50%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold), var(--accent));
+  transition: width 180ms ease;
+}
+
+/* 金融单栏交互实验台 (由 labs.js 注入到 [data-lab] 容器) */
+.lab[data-lab] {
+  display: block;
+  max-width: 56rem;
+  padding: 0;
+  border-color: rgba(106, 195, 255, 0.22);
+  background:
+    linear-gradient(160deg, rgba(106, 195, 255, 0.05), rgba(240, 201, 106, 0.03)),
+    var(--panel);
+  overflow: hidden;
+}
+
+.lab__head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1.1rem;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.lab__head-tag {
+  color: var(--gold);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.lab__head-name {
+  opacity: 0.78;
+}
+
+.lab__title {
+  padding: 0.95rem 1.2rem 0.4rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.lab__ctl {
+  display: grid;
+  grid-template-columns: 9.5rem 5.5rem 1fr;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 1.2rem;
+}
+
+.lab__lab {
+  font-size: 0.92rem;
+  color: var(--text-soft);
+}
+
+.lab__val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--gold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab__range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(149, 176, 227, 0.2);
+  outline: none;
+  cursor: pointer;
+}
+
+.lab__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--gold);
+  border: 2.5px solid var(--bg);
+  box-shadow: 0 1px 8px rgba(240, 201, 106, 0.5);
+  cursor: pointer;
+}
+
+.lab__range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--gold);
+  border: 2.5px solid var(--bg);
+  box-shadow: 0 1px 8px rgba(240, 201, 106, 0.5);
+  cursor: pointer;
+}
+
+.lab__range:focus-visible {
+  box-shadow: 0 0 0 3px rgba(240, 201, 106, 0.22);
+}
+
+.lab__chart {
+  display: block;
+  width: calc(100% - 2.4rem);
+  margin: 0.7rem 1.2rem 0.4rem;
+  border-radius: 12px;
+  background: rgba(8, 17, 31, 0.72);
+  border: 1px solid var(--line);
+}
+
+.lab__out {
+  padding: 0.4rem 1.2rem 0.2rem;
+}
+
+.lab__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  font-size: 0.94rem;
+  color: var(--text-soft);
+  border-top: 1px dashed rgba(149, 176, 227, 0.16);
+}
+
+.lab__row:first-child {
+  border-top: none;
+}
+
+.lab__row strong {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lab__row strong.lab__accent {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.lab__hint {
+  font-size: 0.84rem;
+  color: var(--text-dim);
+}
+
+.lab__tip {
+  margin: 0.7rem 1.2rem 1.1rem;
+  padding: 0.65rem 0.95rem;
+  border-left: 3px solid rgba(240, 201, 106, 0.55);
+  border-radius: 0 10px 10px 0;
+  background: rgba(240, 201, 106, 0.06);
+  font-size: 0.86rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+}
+
+/* 矩阵热力图与图例 (相关矩阵 / 因子收益热力图等) */
+.heatmap {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.035);
+  padding: 0.9rem;
+}
+
+.heatmap h4 {
+  margin-top: 0;
+  margin-bottom: 0.7rem;
+}
+
+.heatmap__grid {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.heatmap__row {
+  display: grid;
+  grid-template-columns: 68px repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.heatmap__label,
+.heatmap__cell {
+  border-radius: 12px;
+  padding: 0.45rem 0.35rem;
+  text-align: center;
+  font-size: 0.84rem;
+}
+
+.heatmap__label {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+}
+
+.heatmap__cell {
+  color: #f9fcff;
+  transition: transform 160ms ease;
+}
+
+.heatmap__cell:hover {
+  transform: scale(1.04);
+}
+
+.diagram__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+  justify-content: center;
+  margin-top: 1.1rem;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.diagram__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.diagram__legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid var(--line);
+}
+
+/* ============================================================= */
+/* 手算示例的数值表格 (.table-wrap 负责窄屏横向滚动)              */
+/* ============================================================= */
+
+.table-wrap {
+  margin: 1.3rem 0;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.calc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  min-width: 460px;
+}
+
+.calc-table th,
+.calc-table td {
+  padding: 0.6rem 0.85rem;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.calc-table thead th {
+  background: rgba(106, 195, 255, 0.12);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.calc-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.calc-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.calc-table td:first-child,
+.calc-table th:first-child {
+  text-align: left;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.calc-table .is-hot,
+.calc-table .is-pos {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.calc-table .is-gold {
+  color: var(--gold);
+  font-weight: 800;
+}
+
+.calc-table .is-neg {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.calc-table .is-cold {
+  color: var(--text-dim);
+}
+
+.calc-table__cap {
+  margin: 0.55rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* 文字较多的表格: 允许换行、左对齐、改用正文字体 */
+.calc-table--wrap {
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+
+.calc-table--wrap th,
+.calc-table--wrap td {
+  white-space: normal;
+  text-align: left;
+  vertical-align: top;
+}
+
+@media (max-width: 900px) {
+  .lab {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .lab__ctl {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.15rem;
+  }
+
+  .lab__lab {
+    grid-column: 1;
+  }
+
+  .lab__val {
+    grid-column: 2;
+  }
+
+  .lab__range {
+    grid-column: 1 / -1;
+    height: 7px;
+  }
+
+  .lab__chart {
+    width: calc(100% - 1.4rem);
+    margin: 0.6rem 0.7rem 0.3rem;
+  }
+}
+
+/* ============================================================= */
+/* 术语表 (glossary.html)                                        */
+/* ============================================================= */
+
+.glossary,
+.glossary-list ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 1rem auto;
+  max-width: var(--reading-width);
+}
+
+.glossary li,
+.glossary-list li {
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.65;
+  color: var(--text-soft);
+  scroll-margin-top: calc(var(--header-height) + 1.5rem);
+}
+
+.glossary li:target,
+.glossary-list li:target {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 10px;
+  background: rgba(240, 201, 106, 0.09);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.glossary li strong,
+.glossary-list li strong {
+  color: var(--text);
+}
+
+.glossary-list li p {
+  margin: 0.25rem 0 0;
+}
+
+.glossary li a,
+.glossary-list li a {
+  white-space: nowrap;
+  margin-left: 0.35rem;
+  color: var(--primary);
+  font-size: 0.86rem;
+}
+
+/* ============================================================= */
+/* 章节链路导航 (chain-map): 把多章流水线串成一条可见的主线        */
+/* ============================================================= */
+
+.chain-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.1rem;
+  margin: 0.2rem 0 0;
+}
+
+.chain-map__step {
+  display: inline-block;
+  padding: 0.22rem 0.62rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--text-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+a.chain-map__step:hover {
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+.chain-map__step.is-here {
+  color: var(--text);
+  font-weight: 800;
+  border-color: var(--gold);
+  background: rgba(240, 201, 106, 0.14);
+}
+
+.chain-map__sep {
+  color: var(--text-dim);
+  opacity: 0.5;
+  font-size: 0.78rem;
+  padding: 0 0.02rem;
+}
+
+.chain-map__note {
+  margin: 0.7rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+.chain-map__note strong {
+  color: var(--text);
+}
+
+/* ============================================================= */
+/* 竖向时间线 (zigzag)                                            */
+/* ============================================================= */
+
+.timeline {
+  --tl-line: var(--line-strong);
+  --tl-dot: var(--primary);
+  position: relative;
+  max-width: 56rem;
+  margin: 2rem auto;
+  padding: 0.5rem 0;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--tl-line) 6%,
+    var(--tl-line) 94%,
+    transparent
+  );
+}
+
+.timeline__item {
+  position: relative;
+  width: 50%;
+  padding: 0.55rem 2.4rem;
+  box-sizing: border-box;
+}
+
+.timeline__item:nth-child(odd) {
+  left: 0;
+  text-align: right;
+}
+
+.timeline__item:nth-child(even) {
+  left: 50%;
+  text-align: left;
+}
+
+.timeline__item::after {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  border: 2.5px solid var(--tl-dot);
+  box-shadow: 0 0 0 4px rgba(8, 17, 31, 0.9);
+  z-index: 1;
+}
+
+.timeline__item:nth-child(odd)::after {
+  right: -6.5px;
+}
+
+.timeline__item:nth-child(even)::after {
+  left: -6.5px;
+}
+
+.timeline__card {
+  display: inline-block;
+  text-align: left;
+  max-width: 22rem;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tl-dot);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.timeline__item:nth-child(odd) .timeline__card {
+  border-left: 1px solid var(--line);
+  border-right: 3px solid var(--tl-dot);
+}
+
+.timeline__year {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--tl-dot);
+  letter-spacing: 0.02em;
+}
+
+.timeline__title {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.timeline__desc {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+/* 低潮 / 危机节点 */
+.timeline__item--winter {
+  --tl-dot: var(--danger);
+}
+
+.timeline__item--winter .timeline__year {
+  color: var(--danger);
+}
+
+/* 里程碑 / 转折节点 */
+.timeline__item--boom {
+  --tl-dot: var(--gold);
+}
+
+.timeline__item--boom .timeline__card {
+  background: var(--panel-strong);
+}
+
+.timeline__item--boom::after {
+  width: 16px;
+  height: 16px;
+  top: 0.95rem;
+  box-shadow: 0 0 0 4px rgba(8, 17, 31, 0.9), 0 0 14px 1px var(--gold);
+}
+
+.timeline__item--boom:nth-child(odd)::after {
+  right: -8px;
+}
+
+.timeline__item--boom:nth-child(even)::after {
+  left: -8px;
+}
+
+.timeline__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.3rem;
+  margin: 0.4rem auto 1.4rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+
+.timeline__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.timeline__legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  border: 2.5px solid var(--primary);
+}
+
+.timeline__legend i.is-winter {
+  border-color: var(--danger);
+}
+
+.timeline__legend i.is-boom {
+  border-color: var(--gold);
+  box-shadow: 0 0 8px 0 var(--gold);
+}
+
+/* 窄屏: 退化成单列, 轴移到左侧 */
+@media (max-width: 640px) {
+  .timeline::before {
+    left: 9px;
+    transform: none;
+  }
+
+  .timeline__item,
+  .timeline__item:nth-child(odd),
+  .timeline__item:nth-child(even) {
+    width: 100%;
+    left: 0;
+    text-align: left;
+    padding: 0.5rem 0 0.5rem 2.1rem;
+  }
+
+  .timeline__item::after,
+  .timeline__item:nth-child(odd)::after,
+  .timeline__item:nth-child(even)::after {
+    left: 3px;
+    right: auto;
+  }
+
+  .timeline__item--boom:nth-child(odd)::after,
+  .timeline__item--boom:nth-child(even)::after {
+    left: 1.5px;
+  }
+
+  .timeline__card,
+  .timeline__item:nth-child(odd) .timeline__card {
+    max-width: none;
+    border-left: 3px solid var(--tl-dot);
+    border-right: 1px solid var(--line);
+  }
+}

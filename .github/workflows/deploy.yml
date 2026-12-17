@@ -21,12 +21,12 @@ jobs:
       - name: Build book
         run: python3 docs/finance-book/tools/build_book.py
 
-      - name: Validate structure and links
+      - name: Validate structure, anchors, links, and quality
         run: |
           python3 docs/finance-book/tools/check_structure.py
+          python3 docs/finance-book/tools/check_anchors.py
           python3 docs/finance-book/tools/check_links.py
-          python3 docs/finance-book/tools/check_cases.py
-          python3 docs/finance-book/tools/check_dupes.py
+          python3 docs/finance-book/tools/check_quality.py
 
       - name: Validate example accounting
         run: |

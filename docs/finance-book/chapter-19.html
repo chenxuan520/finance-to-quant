@@ -3,245 +3,642 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 19 章 · 市场为什么难赢: 有效性与行为偏差 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="从有效市场、随机游走走到损失厌恶、锚定、从众与纪律,解释超额收益为什么稀缺。" />
+    <title>第 19 章 · 组合优化、风险模型与交易执行 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="第四部分压轴核心：打通从 Alpha 预测打分到真实持仓权重的最后一公里。精讲带换手惩罚的马科维茨均值—方差优化、Barra 多因子结构化风险模型降维、欧拉风险分解与 risk parity 真实源码 ex05_portfolio_opt.py 逐行解析、TWAP/VWAP/POV 拆单算法与骑士资本惨案背后的三道风控硬闸门。" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="19">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第三部分 · 市场如何形成价格与数据 · 第 19 章</p>
-        <h1>市场为什么难赢: 有效性与行为偏差</h1>
-        <p class="lead">市场并不完美,人也并不理性,但这两句话都不等于市场会免费送钱。公开信息会被竞争者迅速写进价格,人的偏差又会让错误长期反复。这一章把市场的竞争压力和人的出厂设置放在一起,解释研究为什么必须同时保持怀疑、纪律和可证伪性。</p>
+        <p class="chapter__eyebrow">第 19 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>组合优化、风险模型与交易执行</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线三</span>
-            <span>本部分第 8 / 8 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>一项金融权利怎样上市、成交、留下数据,又该怎样评价它的收益和风险?</p>
-          <p class="chapter-context__outcome">读完后,你能把交易界面上的数字还原为制度、现金流和可研究的数据口径。 </p>
-        </section>
+        <p class="lead">
+          走完<a class="xref" href="chapter-15.html">第 15 章</a>到<a class="xref" href="chapter-18.html">第 18 章</a>，你的因子与模型每天已能准点吐出覆盖全市场的预期超额打分表。可把这份打分表安全变成账户里的真金白银，才刚刚走到最惊险的半山腰：拿到 500 只股票的分数后，每只该买 0.3% 还是 2.5%？怎么防住无意间全仓扎堆单一行业？为什么资金平分的资产，风险却被股票吃掉九成以上？上亿元调仓怎么拆单才不把盘口砸飞？又靠什么硬闸门挡住代码失控引发的破产级事故？这一章是全书从“纸上研究”迈向“实盘资产管理”的核心枢纽。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>有效市场不是说价格永远正确,而是说公开信息很难被低成本反复利用。</li>
-            <li>随机游走强调新信息难预测,事后解释不等于事前可交易信号。</li>
-            <li>损失厌恶:亏 100 的痛 ≈ 赚 200-250 的爽;所有交易里的不对称都从这里长出来。</li>
-            <li>苦乐看参照点不看总资产;亏 -30% 时的“回本就卖”是把锚当敌我识别。</li>
+            <li>为何拿到预测打分后“等权满仓买前 30 只”必然踩进<strong>行业扎堆、流动性撞墙、换手磨平利润</strong>三大深坑；</li>
+            <li>带换手惩罚与制度约束的<strong>马科维茨均值—方差优化（MVO）</strong>完整目标函数，以及全样本协方差沦为“误差最大化机器”的数学根源；</li>
+            <li><strong>Barra 多因子结构化风险模型</strong> <strong><var>Σ</var> = <var>X</var><var>F</var><var>X</var><sup>⊤</sup> + <var>Δ</var></strong> 如何把 450 万参数骤降至 3,820 个，并精准拆解风格与特质风险；</li>
+            <li><strong>欧拉风险分解</strong>与<strong>风险平价（ERC）</strong>原理，逐行精讲仓库真实源码 <code>examples/ex05_portfolio_opt.py</code> 及三组实跑结果；</li>
+            <li><strong>Almgren–Chriss 执行权衡</strong>与 <strong>TWAP、VWAP、POV</strong> 三大拆单算法在 A 股 U 形盘口上的实战分工；</li>
+            <li>从 2012 年<strong>骑士资本 45 分钟亏掉 4.4 亿美元</strong>事故中提炼的事前、盘中、事后三道风控硬闸门。</li>
           </ul>
         </section>
 
+        <h2>1. 预测分数不等于持仓权重：从 Alpha 到真实仓位的鸿沟</h2>
+        <p>
+          拿到<a class="xref" href="chapter-18.html">第 18 章</a>模型输出的 500 只股票预期收益打分后，新手最自然的冲动是“直接等权买排名前 30 只，每只放 3.33% 资金”。在忽略风控约束与盘口深度的玩具回测里，这种朴素的 Top-K 等权往往看起来收益惊艳；可一旦放进真实账户运行，用不了三个月就会连踩三道深坑：
+        </p>
+        <ul>
+          <li><strong>深坑一：行业与风格隐性扎堆</strong>。假设你的打分里短期反转或低估值占比偏高，某一周半导体板块或小微盘股连续杀跌，排名前 30 的高分股票里竟有 22 只挤在同一个行业或全是小市值股！表面看你分散持有了 30 只股票，本质上却拿全仓去豪赌单一板块反弹——只要该板块遭遇黑天鹅再跌 10%，你的选股模型还没来得及兑现个股特质 Alpha，整个账户就已经被系统性行业风险砸出大坑。</li>
+          <li><strong>深坑二：单股流动性撞墙，滑点吞噬超额</strong>。模型得分拔尖的股票往往不是千亿大盘蓝筹，而是日均成交额只有两三千万元的冷门小盘股。若管理规模为 1 亿元，按等权每只买 333 万元，一家机构单日就要吃掉该股超过 10% 的全天成交额！按照<a class="xref" href="chapter-10.html">第 10 章</a>的限价订单簿力学，买单瞬间扫穿卖一到卖十，把成交价硬生生顶飞 2% 以上——辛苦算出来的 +1.2% 预期超额，在敲下回车那一秒就全额上交给滑点，反手变成净亏。</li>
+          <li><strong>深坑三：边界抖动引爆无休止换手</strong>。在生硬的“前 30 名满仓、第 31 名清仓”截断规则下，假设今天第 30 名打分 +0.0151、第 31 名打分 +0.0149，两者的万分之二差距纯属微观噪声。可规则却强迫你今天把昨天刚买的第 31 名一股不留卖光、再满仓买进第 30 名，白白交掉买卖双边合计约千分之二至千分之四的税费与冲击滑点（<a class="xref" href="chapter-11.html">第 11 章</a>），长年累月下来把年化 Alpha 活活磨平。</li>
+        </ul>
+        <p>
+          正因如此，成熟机构在预测模型与下单网关之间必然设立一道翻译中枢——<span class="term">组合优化器（Portfolio Optimizer）</span>。组合优化不负责重新猜谁会涨，它的核心任务只有一个：<strong>在风险预算、制度约束与交易成本的三重护栏之内，把模型输出的预期 Alpha 向量，以最高风险调整后性价比变现为最终的目标持仓权重向量 <var>w</var></strong>。
+        </p>
 
-        <h2>1. 为什么赚钱这么难</h2>
+        <h2>2. 马科维茨均值—方差优化（MVO）与“误差最大化机器”难题</h2>
+        <p>
+          承接<a class="xref" href="chapter-13.html">第 13 章</a>的双资产分散化原理，现在把它推进到覆盖 <var>N</var> 只股票的工业实战形态：已知今日预期超额收益向量 <var>α</var>（<var>N</var> × 1）、收益协方差矩阵 <var>Σ</var>（<var>N</var> × <var>N</var>）以及昨日收盘持有的旧权重向量 <var>w</var><sub>0</sub>。机构每日收盘后求解的带换手成本<span class="term">马科维茨均值—方差优化（MVO）</span>完整目标为：
+        </p>
 
-        <h3>1.1. 有效市场到底在说什么</h3>
-<p>很多人一听<span class="hl">“有效市场”</span>就以为是迷信市场永远正确,这是个天大的误会。<a class="term term-link" href="glossary.html#g-有效市场假说" title="查看术语：有效市场假说">有效市场假说</a>真正说的是:市场价格会快速反映可获得的信息。一条消息如果人人都能看到、又有足够的资金愿意据此交易,它的影响往往几分钟甚至几秒钟内就被打进价格。想靠一条公开、简单、人尽皆知的信息稳定捡钱?对不起,来晚了,肉已经被先到场的人吃完了。</p><p>看一个每天都在发生的场景,顺便算笔账。一家公司发布业绩预告,利润大幅超预期,熟悉它的交易员估算合理价位从 <span class="num">20 元</span>抬到 <span class="num">21 元</span>;消息挂网几秒内,大单已经把价格推到 <span class="num">20.9 元</span>。最早反应的资金赚走的是 21 除以 20 再减 1 的 <span class="num">5%</span>;等你刷到新闻、打开软件、在 <span class="num">20.9 元</span>慢条斯理下单,到 <span class="num">21 元</span>只剩约 <span class="num">0.5%</span>——反算验证,21 除以 20.9 再减 1,约是 <span class="num">0.48%</span>。同一条消息,先到者吃主菜,后到者分汤汁:它的主要收益,在你看到标题的那一刻就已经与你无关。</p><p>所以有效市场不是信仰,而是一种竞争视角,帮你估计<span class="hl">“捡钱难度”</span>。市场越开放、<a class="term term-link" href="glossary.html#g-流动性" title="查看术语：流动性">流动性</a>越好、参与者越专业、交易成本越低,公开信息钻进价格的速度通常越快;越是小众、不透明、限制多的市场,信息摩擦和错误定价可能越多——但相应的,交易成本和风险也水涨船高。便宜的市场不便宜,冷清的市场有机会但不好进。</p><p>说到这里,有一个绕不开的著名争论。如果市场真那么难战胜,沃伦·巴菲特怎么解释?他掌管的伯克希尔,几十年年化回报约 <span class="num">20%</span>,长期远远跑赢大盘,把最初的每一块钱变成了几万块。有效市场的支持者不服:几万人里总有人纯靠运气连赢几十年,就像几万人不停抛硬币,总会有几个家伙连出几十次正面,这证明不了技术。巴菲特本人的反驳同样精彩:如果这些赢家大多来自同一个村子——他指的是那批师承价值投资、出自同一师门的人——再用运气解释,就说不过去了。</p><p>这场争论至今没有标准答案,但两边合起来给你留下两条都要记住的教训。第一,战胜市场极其困难,绝大多数人做不到,所以别轻易把自己当成例外;第二,极少数人可能真的拥有可持续的优势,但那需要罕见的方法、纪律和耐心。常有人以为有效市场假说宣判了<span class="hl">“研究无用”</span>,其实它宣判的是<span class="hl">“简单的研究无用”</span>。量化想干的,正是用数据和纪律去争取那一点点别人没有、又可重复的优势——同时时刻清醒:在这场抛硬币大赛里,自己更可能是那个普通的参赛者。</p>
-
-        <h3>1.2. 弱式、半强式和强式</h3>
-<p><span class="hl">“市场有效”</span>其实分三个挡位,像竞争的三个难度等级。最简单的弱式有效说:历史价格和成交量里的信息,已经全部反映在当前价格里——所以简单对着过去走势画几条线,很难稳定赚钱。中间挡半强式有效说:公开信息也反映完了,包括财报、公告、新闻和公开研究报告。最高挡强式有效说:连内幕消息都进了价格——不过现实中这个要求强得离谱,基本没人当真。</p><p>这三挡不是并列的三个标签,而是层层递进的嵌套关系,机制值得想透:公开信息里天然包含历史价量,所以半强式一旦成立,弱式自动成立;内幕信息又包含一切公开信息,强式一旦成立,半强式自动成立。反过来,想反驳哪一挡,只要在那个信息集里找到还能稳定赚钱的方法。检验半强式最常用的招数是事件研究:某公司公告大超预期,当天股价从 <span class="num">10 元</span>跳到 <span class="num">11 元</span>;如果统计发现这类公司在公告后 <span class="num">20 个交易日</span>内平均还能再涨 <span class="num">5%</span>——反算,11 乘 1.05 是 11.55——那这点稳稳可赚的<span class="hl">“公告后漂移”</span>,就是对半强式有效的实锤反驳。</p><p>这三层不只是课本名词,是评估策略难度用的:只用历史 K 线做个简单规则,挑战的是弱式有效;拿公开财报选股,挑战的是半强式有效;靠未公开内幕赚钱,已不是<span class="hl">“投资能力”</span>的范畴,还可能直接违法。常有人以为三层次是给市场打分的评级,其实是三个强度递增的假设——越往上要求越多,越容易被现实反驳。现实中量化研究大多在弱式和半强式之间讨生活:用价格、财报、公告、另类数据等公开合规的数据,寻找还没被市场完全消化的信息。但留意残酷趋势:用同类数据、同类模型的人越多,机会被挤压得越快——别人学得越多,你面前的墙就越高。</p>
-
-        <h3>1.3. 随机游走不是说价格没有原因</h3>
-<p><span class="hl">“股价随机游走”</span>这句话,被误解得比谁都深——太多人把它听成<span class="hl">“价格乱走,没有原因”</span>,然后理直气壮地嗤之以鼻。更准确的说法是:如果新信息本身就难以预测,那么价格对新信息的反应自然也会显得难以预测。今天的价格已经打包了市场当前知道的一切;明天价格的变动,主要来自明天才冒出来的新信息和新情绪。随机的是信息流的到来,不是价格的反应机制。</p><p>机制再推一步:价格对<span class="hl">“预期”</span>定价,不是对<span class="hl">“事实”</span>定价。假设全市场都预期某公司明年利润增长 <span class="num">20%</span>,这 <span class="num">20%</span> 今天就已经被买进了价格。明天财报公布,恰好增长 <span class="num">20%</span>,股价可以原地不动,因为消息里零意外;若增长 <span class="num">30%</span>,多出的那 <span class="num">10 个百分点</span>才是新信息,市场只为这一部分补涨。反过来说,利好兑现当天股价反而下跌,也是同一台机器:常有人以为出好消息就必然涨,其实价格只跟着<span class="hl">“意外”</span>走,不跟着<span class="hl">“旧闻”</span>走——旧闻的账,昨天就结清了。</p><div class="callout callout--warn reveal"><span class="callout__title">提醒</span><p>所以随机游走真正提醒你的,是预测和解释之间的巨大鸿沟:收盘之后讲一个“今天为什么涨”的故事,人人都会;开盘之前下注“明天会涨”,难上加难,两者差着整个科学方法论。量化研究必须用严格的样本外测试,把“事后解释”和“事前可用信号”分开——前者是故事,后者才可能变成策略。下次再听到一个讲得热血沸腾的涨跌故事,先问一句:这个故事在事前,能不能写成一条可检验的规则?</p></div>
-
-        <h3>1.4. 市场不完美,但不完美不等于好赚钱</h3>
-<p>市场会不会错?当然会。泡沫、恐慌、流动性冲击、机构约束、投资者情绪、监管变化,都能把价格推离长期价值。但从<span class="hl">“市场会错”</span>到<span class="hl">“我能赚钱”</span>,中间隔着一条鸿沟,很多人都自信地跳了进去。你要说清错在哪、估计多久才会修正、用什么工具表达你的观点,还得扛得住期间的所有回撤——四件事,缺一不可。</p><p>举一个让人冷静的账。你研究后认定一只<a class="term term-link" href="glossary.html#g-股票" title="查看术语：股票">股票</a>被低估 <span class="num">30%</span>:合理价值 <span class="num">13 元</span>,现价 <span class="num">10 元</span>,而且你的判断完全正确。可市场拖了两年才认可,期间你的资金成本每年约 <span class="num">6%</span>,两年合计约 <span class="num">12%</span>;更磨人的是,第二年股价一度继续跌到 <span class="num">8 元</span>,账面浮亏 <span class="num">20%</span>,你的资金、你的心态、你的老板都得扛住。两年后价格真回到 <span class="num">13 元</span>:总收益 <span class="num">30%</span>,扣掉资金成本剩约 <span class="num">18%</span>,年化约 <span class="num">8.7%</span>——反算验证,1.087 的平方约 1.18。看对了方向,只吃回年化 <span class="num">8.7%</span>,还得中途不退场。常有人以为看对了就该赚到那份差价,其实<span class="hl">“低估”</span>只是机会的入场券,兑现它要另付时间这份票价,还要能扛住波动这份颠簸。</p><p>这也是价值投资和量化<a class="term term-link" href="glossary.html#g-因子" title="查看术语：因子">因子</a>共同面对的煎熬:长期有效,不代表每个月有效。你的策略如果连续跑输一年,你怎么判断?是暂时失效、永久失效,还是当初<a class="term term-link" href="glossary.html#g-回测" title="查看术语：回测">回测</a>就<a class="term term-link" href="glossary.html#g-过拟合" title="查看术语：过拟合">过拟合</a>了?回答这个问题所需要的,远不止是写个回测脚本——你需要的是对策略逻辑的信仰、统计上的证据,和扛住怀疑的仓位管理。记住,市场保持不对劲的时间,完全可能长过你保持留在牌桌上的时间。</p>
-
-        <h3>1.5. 人不是理性机器</h3>
-<p>教科书里的投资者是台精密计算机,现实中的投资者是带着情绪刷盘的血肉之躯。行为金融研究的就是系统性的<span class="hl">“人性 bug”</span>:过度自信,让人高估自己的判断;损失厌恶,让人死扛着亏损单不肯止损;锚定效应,让人天天盯着自己的买入价,而不是公司本身;羊群效应,让人忍不住追热门;近因效应,让人把最近发生的事看得过重。这些 bug 人人都有,包括此刻读这行字的你。</p><p>这些偏差的强度是能算出来的。行为金融的估算里,亏 <span class="num">1000 元</span>的痛感,大约需要赚 2000 到 <span class="num">2500 元</span>的快感才抵得平。代入一个五五开、输赢各 <span class="num">1000 元</span>的赌局:若赚的效用按 +1 计、亏的按 -2.25 计,期望效用是 (1 减 2.25) 除以 2,约 -0.63,于是多数人拒绝这个数学上占优的赌局——反算验证,0.5 乘 1 加 0.5 乘 -2.25,账目就是这么歪的。这套机制能解释一大堆市场现象:涨疯了,资金排队追进来;跌惨了,大家夺路而逃;亏损的股票攥在手里舍不得卖,刚赚一点就迫不及待落袋。这些都不是金融公式,而是赤裸裸的人性,原封不动地投射在每个人的账户曲线上。</p><p>反直觉的是,知道偏差存在,不等于就有人给你送钱。常有人以为散户爱追涨杀跌,写个反着来的策略就能躺赚——可反向策略可能长期有效,也可能在汹涌的趋势行情里被一波打穿:逆向抄底抄在半山腰的账户,比比皆是。每一个<span class="hl">“人性解释”</span>,最终都得落到数据检验、交易成本和风险控制的秤上,称一称才作数。</p>
-
-        <h3>1.6. 异常收益为什么会消失</h3>
-<p>金融市场里隔三差五就有人<span class="hl">“发现规律”</span>:低估值股票长期表现更好,小市值股票有溢价,公告之后价格会延续惯性,过去涨的股票会继续涨。学术界把这些规律叫异象,行业把它们做成因子。但发现一个规律,和保住这个规律的收益,完全是两回事。常有人以为规律一旦被写进论文和研报,收益还能照旧躺赚,其实公开发表往往正是收益衰减的起点——一旦它被大量资金发现并蜂拥交易,收益就可能日渐萎缩。</p><p>背后的机制直白得残酷,算给你看。某类股票真实价值 <span class="num">10 元</span>,长期被忽视,只卖 <span class="num">8 元</span>,低估 <span class="num">20%</span>。异象公开之后,资金提前冲进去抢筹,价格先被推到 9.5,再推到 10。先行者从 <span class="num">8 元</span>拿到 <span class="num">10 元</span>,赚走 <span class="num">25%</span>;而闻风赶来、在 <span class="num">9.8 元</span>才上车的人,低估空间只剩 10 除以 9.8 再减 1,约 <span class="num">2%</span>——反算验证,8 乘 1.25 恰是 10,9.8 乘 1.02 约是 10。同一条规律,收益按到场顺序一层层变薄,就像一家隐蔽的宝藏小店,一旦被探店博主曝光,排队和下架也就接踵而至。竞争越充分,简单的机会越难存活。</p><p>可有些收益,却能顽强地长期存在,为什么?因为它们背后往往站着实打实的风险补偿、顽固的行为偏差或制度约束。比如小盘股长期可能承担更高的风险,价值股长期可能背着<a class="term term-link" href="glossary.html#g-基本面" title="查看术语：基本面">基本面</a>的压力,<a class="term term-link" href="glossary.html#g-动量因子" title="查看术语：动量因子">动量</a>策略会在市场急转弯时狠狠亏一笔。反直觉的是,能不能拿得住本身就是门槛:能长期活下来的<span class="term">超额收益</span>,通常拿得不舒服——要么不好拿,要么很难坚持,要么容量装不下几个人。舒舒服服就能赚、还永远不消失的钱,市场里基本不存在。</p><div class="callout callout--note reveal"><span class="callout__title">市场不可能完美有效,否则没人会去研究它</span><p>Grossman-Stiglitz 悖论:如果市场完全有效、价格已反映所有信息,研究就一分钱赚不到;但价格不是天然装满信息的——必须有人付出研究成本、承担失误风险,信息才渗进价格。所以市场必然留有低效的缝,给做研究的人发一点<span class="hl">“信息租金”</span>。市场自会调节:完全有效→没人研究→信息消失→价格变无效→研究又有回报。你的<span class="term">超额收益</span>本质上是领这份租金——不是偷的,也不是白捡的,是做功课的报酬。</p></div>
-
-        <h3>1.7. 信息优势、分析优势和执行优势</h3>
-<p>量化到底靠什么赚钱?剥开来看,大致是三类优势的排列组合。第一是信息优势:你比别人更早、更准、更完整地拿到数据。第二是分析优势:同样的数据,你能从中挤出更干净、更有力的信号。第三是执行优势:同样的信号,你能用更低的成本、更小的冲击、更稳的风控把它变成成交。三条腿,缺一条都站不稳。</p><p>执行这条腿最容易被个人忽视,先算笔摩擦账:你的信号年化毛利 <span class="num">12%</span>,看着不错;可单边交易成本约 <span class="num">0.15%</span>,一进一出就是 <span class="num">0.3%</span>,一年换手 20 遍,摩擦成本是 <span class="num">0.3%</span> 乘 20,整整 <span class="num">6%</span>——<span class="num">12%</span> 的毛利只剩 <span class="num">6%</span>;要是换手升到一年 100 遍,摩擦高达 <span class="num">30%</span>,毛利直接被磨成负数。反算验证,12 减 6 与 12 减 30,盈亏立判。对个人投资者来说,现实的策略是认清牌桌再入座:拼信息速度和交易基础设施,你拼不过机构,但可以选战场,避开最拥挤的赛道——不必一上来就扎进高频盘口那种毫秒级绞肉机,先从日频数据清洗、指数配置、简单因子、基金分析和风险控制做起,这些地方的竞争密度友好得多。</p><p>也别把机构量化想成<span class="hl">“一个模型定江山”</span>。数据采购、清洗、特征工程、组合优化、交易执行、监控告警、合规、硬件、团队流程——每一环都是优势的一部分。常有人以为量化拼的就是一个神模型,其实模型分数再漂亮,如果成交成本吞掉收益,或者系统上线三天两头挂掉,照样一分钱赚不到。这和工程世界的道理一模一样:单机 benchmark 漂亮不算数,端到端的系统表现才作数。</p>
-
-        <h3>1.8. 套利和无风险套利不是一回事</h3>
-<p><span class="hl">“套利”</span>这个词,大概是金融圈里被用滥最严重的词之一。严格意义上的无风险套利是:同一笔现金流在两个市场价格不一致,你能锁定收益而且不承担风险。而现实中大家常挂在嘴边的各种<span class="hl">“套利”</span>,多半其实是相对价值交易,里面藏着<a class="term term-link" href="glossary.html#g-基差" title="查看术语：基差">基差</a>风险、流动性风险、模型风险和执行风险。常有人以为沾上<span class="hl">“套利”</span>两个字就等于稳赚,其实风险一个没少,只是藏得比较深。</p><p>拿 <a class="term term-link" href="glossary.html#g-etf" title="查看术语：ETF">ETF</a> 折溢价套利这个<span class="hl">“教科书案例”</span>来拆。某 ETF 市价 <span class="num">10.05 元</span>、净值 <span class="num">10.00 元</span>,溢价 <span class="num">0.5%</span>,看似白捡。可真下单你会发现:申赎费用加<a class="term term-link" href="glossary.html#g-冲击成本" title="查看术语：冲击成本">冲击成本</a>合计约 <span class="num">0.3%</span>,扣完只剩 <span class="num">0.2%</span> 的缝隙;而底层资产日内正常波动就有正负 <span class="num">0.4%</span>,你操作的几小时里,一次反向波动就能把缝隙碾成亏损。反算验证,0.5 减 0.3 恰是 0.2,经不起 0.4 的颠簸。再看执行层:申赎有门槛,成分股可能停牌买不齐,涨跌停把你挡在门外——一个<span class="hl">“稳赚”</span>的价差,落地全是缺口。价差看起来挂在那里,不代表你能无风险揣进兜里。</p><p>再记一笔历史的账:有顶级团队把小概率风险当成不存在,加约 <span class="num">30 倍</span><span class="term">杠杆</span>反复赚 <span class="num">0.2%</span> 的小价差,一次循环赚 30 乘 <span class="num">0.2%</span>,约 <span class="num">6%</span>,岁月静好很多年;直到一次 <span class="num">2%</span> 的反向波动,<a class="term term-link" href="glossary.html#g-资本" title="查看术语：资本">资本</a>金被抹掉 30 乘 <span class="num">2%</span>,整整 <span class="num">60%</span>,多年积累一夜归零。反算验证,6 和 60 本来就是同一枚<span class="term">杠杆</span>的两面。给量化新手一句防身咒:少说<span class="hl">“无风险”</span>,多问<span class="hl">“风险藏在哪”</span>。金融史上不少大灾难都是同一个剧本——看不见的风险,不叫消失,叫潜伏。</p>
-
-        <h3>1.9. 市场有效性怎样指导个人学习</h3>
-<p>绕了一圈,有效市场理论对个人最实用的价值,其实是四个字:保持谦逊。你发现一个简单规律,先默认别人早就看过;你觉得一个策略好到离谱,先问一句它为什么还没被套利者消灭;你觉得自己比市场聪明,先拿基准对比和<a class="term term-link" href="glossary.html#g-样本外数据" title="查看术语：样本外数据">样本外数据</a>检验一下。怀疑在先,下单在后。</p><p>谦逊不是躺平,它有可操作的检查量规。模拟盘一年赚 <span class="num">15%</span>,先别庆功:若同期<span class="term">沪深 300</span> 涨 <span class="num">18%</span>,你的几何超额是 1.15 除以 1.18 再减 1,约 <span class="num">-2.5%</span>——反算验证,1.18 乘 0.975 约是 1.15——你其实跑输了最懒的基线。想实打实进步,三条稳妥战线:第一,学会低成本指数化投资,把不依赖预测的市场 <a class="term term-link" href="glossary.html#g-beta" title="查看术语：Beta">Beta</a> 先稳稳拿到手;第二,用小资金或模拟盘做量化研究,把数据意识和风险意识练成肌肉记忆;第三,在实战中慢慢寻找自己真正理解、也能执行的优势,而不是追别人的故事。谦逊不是收兵,是帮你把弹药集中到有希望的地方。</p><p>观察身边的人你会发现:大多数人亏钱,不是因为市场太有效,而是因为败在基本纪律上——追涨杀跌、重仓单票、听风就是雨、借钱加<span class="term">杠杆</span>、不记录决策、从来不复盘。常有人以为亏钱是认知不够、需要更神的模型,其实把这些低级错误一条条消灭,往往比苦苦寻找神奇模型更能改变你的收益曲线。先不输给自己,再谈赢市场。</p>
-
-        <h3>1.10. 怀疑,验证,再怀疑</h3>
-<p>量化研究的真正态度,既不是信<span class="hl">“市场有效”</span>教,也不是拜<span class="hl">“市场无效”</span>神,而是一套工作循环:提出一个可以检验的假设,用历史数据验证,期间严防<a class="term term-link" href="glossary.html#g-未来函数" title="查看术语：未来函数">未来函数</a>和过拟合,然后再扔到样本外、模拟盘和小规模实盘上继续锤炼。怀疑驱动研究,验证筛掉幻觉,再怀疑让你活下来。</p><p>这套循环为什么非走不可?一笔统计账就说明白:就算你毫无规律,随机生成 100 个交易规则回测历史数据,按 <span class="num">5%</span> 的显著性标准,纯靠运气也该有约 5 个<span class="hl">“显著赚钱”</span>的策略浮现——反算验证,100 乘 <span class="num">5%</span> 恰是 5。不做样本外检验,你分不清手里的宝贝是那 5 个幸运废物,还是真规律;常有人以为回测赚钱就等于实盘赚钱,多重检验的坑专等这种自信。合格的研究问题还得过拷问清单:信号为什么可能存在?数据在交易当时能不能看到?扣完成本还有剩吗?在哪些市场环境里会失效?容量能装多少资金?用的人多了收益会不会被挤掉?能从容答完的策略,才有资格谈<span class="hl">“上线”</span>。</p><p>这一章的结论朴素至极:市场不完美,但极难打败。正因为难,量化才需要统计、工程、金融直觉和风险管理一起上,缺一门都不行。只靠一个指标、一个故事、一个神秘模型闯市场,就像只带一把螺丝刀去修数据中心——勇气可嘉,结局堪忧。</p>
-
-        <h2>2. 人脑的出厂设置不适合做交易</h2>
-        <p>前面各章讲了市场怎么运转,这一章换个方向:讲你自己。行为金融的核心发现特别刺耳:人脑做金融决策时,用的是石器时代那套出厂设置。这一章把最致命的几个系统性偏差挨个拆给你看,每个都先给实验、再给机制、最后给 A 股里的对应症状。读完这一章,你再做出某些交易决定前,脑子里会多出一个声音问:这笔钱是判断驱动,还是出厂设置驱动?</p>
-
-        <h3 class="case-heading reveal"><span class="case-study__label">金融现场</span> 2.1. 两个诺贝尔奖得主,为什么亏掉 46 亿美元</h3>
-<p><span class="num">1994 年</span>,一群星球上最会做金融的人坐在一张桌边:华尔街金牌交易员约翰·梅里韦瑟,诺贝尔经济学奖得主默顿和斯科尔斯──期权定价公式就是他们发明的──再加一位前美联储副主席,开了家长期资本管理公司,行内简称 LTCM。他们做的,看着是低风险到近乎无聊的生意:找两个理应等价的资产,买便宜的卖贵的,等价差收敛。头几年成绩惊人:净资产从起步涨到 <span class="num">48 亿美元</span>,华尔街最顶级的银行排着队借钱给他们。</p><p>后来他们把这份信心加到了极限:总<span class="term">杠杆</span>加到 <span class="num">30 倍</span>以上,名义<a class="term term-link" href="glossary.html#g-头寸" title="查看术语：头寸">头寸</a>堆到约 <span class="num">1.3 万亿美元</span>。 <span class="num">1998 年</span> <span class="num">8 月</span>,俄罗斯宣布债务违约,全世界资金同时逃离风险资产──本该收敛的价差,反而继续拉大;模型里<span class="hl">“几乎不可能”</span>的事,每天都在发生。四个月内 LTCM 亏损约 <span class="num">46 亿美元</span>。问题不在理论错了,是他们等不到理论兑现的那一天:对手行权要追加<a class="term term-link" href="glossary.html#g-保证金" title="查看术语：保证金">保证金</a>,而基金手里没有现金,只能离场认亏。最后美联储组织 14 家银行注资超 <span class="num">36 亿美元</span>接盘,才没让整件事连成多米诺。</p><p>这个故事几乎定义了整套现代风险观。不是<span class="hl">“公式错了”</span>──他们押注的价差,长期收敛确实不假,收敛那天也确实来了;只是拖拽的过程中亏到<span class="term">保证金</span>撑不住,就已经出局。量化领域对这件事有一句备忘:市场保持非理性的时间,完全可能长过你保持流动性的时间。</p><p>对做量化的人, LTCM 留下的不只是警钟,更是工具:你想押任何一组<span class="hl">“相关性收敛”</span>或<span class="hl">“价差回归”</span>,先自查三件事──<span class="term">杠杆</span>上限够不够让我等到回归那一天;对手方在压力最大时会怎么行权;那个<span class="hl">“长期必然收敛”</span>的前提,我在最坏情景里预演过没有。聪明没错;聪明 + <span class="term">杠杆</span> + 拖堂,才是真正的死因──这本书后面反复回到这条,因为最不显眼的错,往往就是这种结构性的错。</p>
-
-        <h3 class="case-heading reveal"><span class="case-study__label">概念现场</span> 2.2. 电影已经难看到想走,那张票还值不值得坐满两小时</h3>
-<p>电影开场四十分钟,你已经确定它难看到像一场惩罚。可一想到票花了八十元,又硬坐到结尾。那八十元无论走不走都回不来,它叫沉没成本;真正该比较的是,剩下一百分钟拿来继续受罪,还是出去吃碗面、散个步。</p><p>账户里更常见的版本是:<span class="hl">“这只股票已经亏了三成,不回本绝不卖。”</span>买入价只记录过去,不会给未来现金流增加一分钱。继续持有是否合理,应当和今天把同样的钱投向其他选择比较;若唯一理由是<span class="hl">“不卖就不算亏”</span>,你守住的不是价值,只是自尊。</p><p>策略研究要提前写停止条件,就是为了在情绪上头前隔离沉没成本。模型失效、数据逻辑改变或实盘偏离阈值时,重新按未来收益和风险做决策;已经花掉的研发时间、手续费和亏损,只能进入复盘,不能自动变成下一次加仓的理由。</p>
-
-        <h3 class="case-heading reveal"><span class="case-study__label">概念现场</span> 2.3. 年终奖敢拿去旅行,工资为什么只舍得交房租</h3>
-<p>同样一万元,如果写在工资条上,很多人会认真存下;如果叫年终奖、彩票或投资盈利,花起来突然轻松。钱明明可以互换,大脑却给它们贴上<span class="hl">“生活费”</span><span class="hl">“意外之财”</span><span class="hl">“不能动的本金”</span>不同标签,像在脑子里开了几本互不来往的小账。这叫心理账户。</p><p>心理账户有时能帮忙:把房租和应急金单独放好,确实能防止手滑花掉。但它也会骗人。有人一边让<a class="term term-link" href="glossary.html#g-信用" title="查看术语：信用">信用</a>卡按高<a class="term term-link" href="glossary.html#g-利率" title="查看术语：利率">利率</a>滚息,一边坚持存款<span class="hl">“绝不能动”</span>;有人把股票分红当作可以随便花的钱,却把股价下跌当成另一回事,忘了两者都属于总回报。</p><p>家庭配置可以利用标签建立纪律,评估时却必须合并总账。把所有资产、负债、费用和现金流放回同一张表,再看整体收益与风险。好的系统允许你为目标分桶,但不会让<span class="hl">“这笔钱名字不一样”</span>掩盖同一个家庭<a class="term term-link" href="glossary.html#g-资产负债表" title="查看术语：资产负债表">资产负债表</a>。</p>
-
-        <h3>2.4. 这个赌注你接不接</h3>
-<p>抛一枚均匀硬币:正面你赢 <span class="num">150 元</span>,反面你亏 <span class="num">100 元</span>。期望是 <span class="num">+25 元</span>,稳赚不赔的好生意。卡尼曼和特沃斯基把这个赌注摆在一群受试者面前,结果大多数人都摇头拒绝。期望明明为正,为什么不要?因为人对亏 100 的痛感,远远超过赢 150 的快感。这就是整套行为金融的地基——人对损失和收益的反应,天生不对称。</p><p>把实验推进一格,数字更刺眼。研究者反复测这个不对称的倍数:要让一般人接受<span class="hl">“可能亏 100”</span>的赌局,正面的盈利得开到 200 到 <span class="num">250 元</span>才行。也就是说,亏一百块的疼,大约等于赚两百块的爽。情绪强度相差一倍半,这不是个别玻璃心的体质问题,是全球样本下都稳定出现的出厂参数。</p><p>这个参数一写进交易,麻烦立刻显形:股票涨了,收益带来的爽感不够,你总想再来一点才满意——该止盈不止;股票跌了,亏损带来的痛感太强,你只想赶紧躲开——该止损不止损反而捂着装死。A 股散户<span class="hl">“小赚就跑、大亏死扛”</span>的经典姿势,一半是纪律缺失,另一半就是这个不对称在骨子里遥控手指。</p>
-
-        <h3>2.5. 所有苦乐都看参照点</h3>
-<p>卡尼曼给这套不对称起名叫前景理论,核心是一张 S 形曲线。横轴是<span class="hl">“相对某个参照点的盈亏”</span>,纵轴是主观感受。曲线有两个怪脾气:一是左半边(亏)比右半边(赚)陡,对应损失厌恶;二是两头都越来越平——赚一千和赚一千一感觉差不多,亏一万和亏一万一感觉也差不多。</p><p>真正要命的是第三个设定:苦和乐不取决于你的总资产,而取决于相对参照点的变化。同一个人,昨天 <span class="num">10 元</span>买的股票今天涨到 12,他开心;如果他是 <span class="num">15 元</span>买的,跌到 12,他揪心。账面同样 <span class="num">12 元</span>的持仓,感受完全相反,只因为他们心里的参照点不同。参照点这个东西,往往根本不是理性选的——它默认是<span class="hl">“我买入的价格”</span>。</p><p>参照点偏差在实盘里最毒的用法,是把回本当目标。亏到 <span class="num">-30%</span> 的人不肯调仓的原因不是分析过基本面,而是<span class="hl">“回本就卖”</span>。可是市场根本不知道你在哪买的;它只按自己的节奏走。你抱着参照点等它回来,等来的常常不是解套,而是更久的套牢。行话管这个叫<span class="hl">“锚在买入价上”</span>,背离了资产本身值多少的唯一判断标准。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 385" role="img" aria-label="前景理论S形曲线:横轴客观盈亏纵轴主观感受,原点是你买入价,左半亏损侧陡于右半盈利侧,斜率差约两倍">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">卡尼曼 S 曲线:同一个 100 元,亏的时候疼一倍</text>
-            <!-- 数轴 -->
-            <line x1="100" y1="200" x2="800" y2="200" stroke="#8499bd" stroke-width="2"/>
-            <line x1="450" y1="70" x2="450" y2="330" stroke="#8499bd" stroke-width="2"/>
-            <text x="785" y="224" text-anchor="middle" fill="#bcc9dd" font-size="12">客观盈亏</text>
-            <text x="462" y="86" fill="#bcc9dd" font-size="12">主观感受</text>
-            <circle cx="450" cy="200" r="6" fill="#f0c96a"/>
-            <text x="450" y="224" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="800">参照点(你买入价)</text>
-            <!-- S 曲线 -->
-            <path d="M 160 300 Q 300 290 400 230 Q 440 205 450 200 Q 460 195 500 170 Q 600 110 740 100" fill="none" stroke="#a8c6ff" stroke-width="4"/>
-            <text x="210" y="320" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">亏损侧(陡)</text>
-            <text x="690" y="90" text-anchor="middle" fill="#8fb37a" font-size="13" font-weight="800">盈利侧(平)</text>
-            <!-- 拼装标 ↓ 收入 -->
-            <path d="M 380 285 L 520 115" stroke="#f0c96a" stroke-width="2" stroke-dasharray="6 4"/>
-            <text x="460" y="205" fill="#f0c96a" font-size="11.5">斜率≈2-2.5倍</text>
-            <text x="450" y="352" text-anchor="middle" fill="#bcc9dd" font-size="12.5">含义:同样 100 元,当它离开你时,你的难受程度是它进来时的两倍</text>
-          </svg>
-          <p class="figure__cap">前景理论的图式记法:人不是按绝对财富作判断,是按相对参照点作判断;亏损侧比盈利侧陡一倍,所以丢 100 的疼需要赚 200 才能抹平。这是处置效应、回本执念、死扛不换仓的总源头。</p>
+        <div class="mathblock reveal">
+          max<sub><var>w</var></sub> &nbsp; <var>w</var><sup>⊤</sup><var>α</var> &nbsp;−&nbsp; <span class="frac"><span><var>λ</var></span><span>2</span></span> <var>w</var><sup>⊤</sup><var>Σ</var><var>w</var> &nbsp;−&nbsp; <var>c</var> ‖<var>w</var> − <var>w</var><sub>0</sub>‖<sub>1</sub>
+          <span class="label">三项协同拔河：赚预期 Alpha（+w⊤α）、控组合方差风险（−½λ w⊤Σw）、省调仓交易成本（−c‖w − w₀‖₁）</span>
         </div>
-        <h3>2.6. 为什么你总把赚钱的卖了</h3>
-<p>把前景理论落到证券账户上,就得到行为金融里最出名的实证之一——处置效应。研究者翻遍打折券商的散户数据,发现人们卖出盈利股票的概率,显著高于卖出亏损股票的概率。正常投资逻辑要求你<span class="hl">“砍掉烂的、留住好的”</span>,散户的实际动作恰好拧反:先把能赚钱的战果收割了,再把亏损票埋在土里装蘑菇。</p><p>机制的链条长这样:盈利时,参照点上方,人对<span class="hl">“确定性落袋”</span>有强烈偏好——赶紧确认,省得吐回去;亏损时,参照点下方,S 曲线的形状让人变成风险偏好者——宁愿赌一把回本,也不愿把浮亏坐实成实亏。于是账户里越堆越多的是跌残的票,越丢越快的是走牛的票,把一个组合活活淘成<span class="hl">“垃圾沉淀池”</span>。</p><p>有学术研究把美国散户的处置行为折成钱算过一笔账:典型家庭每年因此白白多交的税和少赚的钱,合计约占几个百分点的年度收益。摊到十年,是一笔不小的小数。更要紧的是它对策略的绞杀:量化的因子说白了就是系统性<span class="hl">“反过来做”</span>——截断亏损源、让利润奔跑,人类手工业模式和它天然死对头。</p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 385" role="img" aria-label="处置效应两票对比图:股票A浮盈18%卖出概率高、股票B浮亏25%持有概率高;卖出猛涨持有还跌的,与量化纪律恰好相反">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">处置效应:为什么你会留下错的那只</text>
-            <!-- 两条持仓条 -->
-            <rect x="100" y="90" width="320" height="110" rx="10" fill="rgba(143,179,122,0.2)" stroke="#8fb37a"/>
-            <text x="260" y="118" text-anchor="middle" fill="#b5d3a0" font-size="14" font-weight="800">股票 A:+18%</text>
-            <text x="260" y="144" text-anchor="middle" fill="#bcc9dd" font-size="12">浮盈,心里复古的想法:</text>
-            <text x="260" y="166" text-anchor="middle" fill="#bcc9dd" font-size="12">“赶紧卖了,怕回吐!”</text>
-            <text x="260" y="192" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">卖出概率高</text>
-            <rect x="480" y="90" width="320" height="110" rx="10" fill="rgba(238,136,119,0.15)" stroke="#ee8877"/>
-            <text x="640" y="118" text-anchor="middle" fill="#ffb4b4" font-size="14" font-weight="800">股票 B:-25%</text>
-            <text x="640" y="144" text-anchor="middle" fill="#bcc9dd" font-size="12">浮亏,心里复古的想法:</text>
-            <text x="640" y="166" text-anchor="middle" fill="#bcc9dd" font-size="12">“只要不卖,就不算输”</text>
-            <text x="640" y="192" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">持有概率高</text>
-            <!-- 不合理之处 -->
-            <text x="450" y="240" text-anchor="middle" fill="#ee8877" font-size="14" font-weight="800">全世界散户加起来做了同一个动作——把未来会涨的票卖了,抱着未来还在跌的票不放手</text>
-            <text x="450" y="270" text-anchor="middle" fill="#bcc9dd" font-size="12.5">不是谁比谁脏,是损失厌恶+S形曲线写了同一道出厂程序</text>
-            <!-- 健康的相反动作 -->
-            <rect x="60" y="295" width="780" height="60" rx="10" fill="rgba(18,29,49,0.7)" stroke="rgba(122,167,240,0.4)"/>
-            <text x="84" y="320" fill="#a8c6ff" font-size="13" font-weight="800">量化纪律恰恰相反</text>
-            <text x="84" y="344" fill="#bcc9dd" font-size="12">止损失败的方向(截断错误),加码成功的方向(让浮盈延伸) ——对人性用力气,对出厂设置拆阀门,比技术分析的点金术要高级。</text>
-          </svg>
-          <p class="figure__cap">同一个时间的两个按钮:你心里会按键的顺序,与市场赢钱的顺序恰好相反。截断失败、放大成功这种量化纪律,不是逆着运,是逆着出厂设置。</p>
+        <p>
+          三项之间精密配合：风险厌恶系数 <var>λ</var> 越大越保守，协方差惩罚项会自动压低高度正相关股票的合并仓位，倒逼组合向低相关高分股分散；而单边交易成本率 <var>c</var>（如千分之 1.5）乘以 L1 换手范数 <code>‖w − w<sub>0</sub>‖<sub>1</sub> = ∑|w<sub>i</sub> − w<sub>0,i</sub>|</code>，因为在 <code>w<sub>i</sub> = w<sub>0,i</sub></code> 处存在不可导的尖角，数学上天然形成一道<strong>“不交易缓冲区（No-Trade Zone）”</strong>——只有当某只股票的新打分边际增益（扣除风险贡献后）明确超过交易成本 <var>c</var>，优化器才动手调仓；否则就稳稳握着旧仓不动，直接把边界噪声换手砍掉一半以上。
+        </p>
+        <p>
+          目标函数之外，优化器还要同时受一整套写死的线性硬约束框住（这也是<a class="xref" href="chapter-20.html">第 20 章</a>指数增强与<a class="xref" href="chapter-21.html">第 21 章</a>市场中性的数学骨架）：
+        </p>
+        <ul>
+          <li><strong>满仓与单股上下限</strong>：纯多头策略满足 <code>∑ w<sub>i</sub> = 1</code> 且不允许卖空 <code>0 ≤ w<sub>i</sub> ≤ w<sub>max</sub></code>（如单股权重封顶 3%，杜绝个股黑天鹅）；</li>
+          <li><strong>行业中性约束</strong>：相对基准权重 <var>w</var><sub>b</sub>（如沪深 300 或中证 500），组合在每个申万一级行业上的偏离严控在极窄区间，例如 <code>|∑<sub>i∈行业 k</sub> (w<sub>i</sub> − w<sub>b,i</sub>)| ≤ 1%</code>；</li>
+          <li><strong>市值与风格中性约束</strong>：限制主动仓位在市值、估值、波动率、动量等风格因子上的暴露 <code>|(w − w<sub>b</sub>)<sup>⊤</sup> X<sub>style</sub>| ≤ δ</code>，避免策略偷偷偏离赛道变成赌小盘或赌高波；</li>
+          <li><strong>流动性与单日换手上限</strong>：单股调仓金额不超过该股近 20 日日均成交额（ADV）的 5%–10%，全组合单日双边换手设置硬上限（如 20%）。</li>
+        </ul>
+
+        <h3>为什么直接用样本协方差会沦为“误差最大化机器”？</h3>
+        <p>
+          早在 1989 年，金融学者米肖（Richard Michaud）就将未经改造的经典 MVO 痛批为<strong>“误差最大化机器（Error Maximization Machine）”</strong>：无约束最优解正比于 <code>Σ<sup>−1</sup>α</code>，对估计噪声极度敏感——只要某只股票的预期收益被噪声碰巧高估一点、历史波动又碰巧低估一点，矩阵求逆就会把它推成全仓重注的“统计幻觉明星”。更致命的是样本协方差矩阵 <var>Σ</var> 的<strong>维度灾难</strong>：面对全市场 <strong><var>N</var> = 3,000 只股票</strong>，对称协方差矩阵包含的独立未知参数数量高达：
+        </p>
+        <div class="mathblock reveal">
+          独立参数量 = <span class="frac"><span><var>N</var>(<var>N</var> + 1)</span><span>2</span></span> = <span class="frac"><span>3,000 × 3,001</span><span>2</span></span> = <strong>4,501,500 个参数</strong>
+          <span class="label">足足 450 万个未知数！可哪怕攒足 4 年（T = 1,000 个交易日）日线，矩阵秩至多 T − 1 = 999 &lt; 3,000</span>
         </div>
-        <h3>2.7. 你以为在分析,其实在看一个数</h3>
-<p>锚定效应最早被用转盘实验证明:让受试者先转一个随机转盘,再猜联合国里非洲国家占比。转盘数字大的人,最后猜的数也显著大;一个明明跟问题毫无关系的随机数,就能拽住判断。后来这个效应被反复验证:人做估计时,会不自觉先从某个现成数字出发,再抠抠搜搜地上下调整,调整幅度永远不够。</p><p>股市把这台机器开到最大转速。讨价还价时的<span class="hl">“52 周新高”</span><span class="hl">“历史最高估值”</span><span class="hl">“他上次就买到翻倍了”</span><span class="hl">“券商分析师目标价”</span>——全是一个个现成的锚。你看见中国神话从高点回撤 <span class="num">50%</span>,心想捡便宜;可你的便宜是相对某一个<span class="hl">“历史高点”</span>而言,跟这家公司现在值多少没有因果关系。判断的对象不该是<span class="hl">“离高点多远”</span>,而该是这个价格对应的基本面支不支撑。</p><p>对付锚的办法只有一个,粗暴但有效:永远不先问<span class="hl">“以前多少钱”</span>,先问“如果今天第一次看到这个资产,我愿不愿意按现值买”——把参照点重置到当前基本面。做不到,你的所有<span class="hl">“便宜/贵”</span>的判断都会变成市场设计者塞给你的数字游戏,别人在锚你,你却以为自己在分析。</p>
+        <p>
+          线性代数定理决定了用 <var>T</var> 天历史构造 <var>N</var> 只股票的样本协方差，矩阵秩最多只有 <code>T − 1</code>。当 <code>T = 1,000 &lt; N = 3,000</code> 时，至少有 2,001 个特征值严格等于 0——<strong>样本协方差矩阵在数学上严格奇异、根本不可逆！</strong>即便硬往前拉十五年凑够 3,500 天（许多公司当时还没上市、市场结构早已改头换面），矩阵里仍遍布随机噪声造出的伪极小特征值，求逆时反手把噪声放大成百上千倍，吐出毫无经济逻辑的灾难权重。
+        </p>
 
-        <h3>2.8. 九成司机自认为中上水平</h3>
-<p>问一群司机<span class="hl">“你的驾驶水平高于平均吗”</span>,大约九成的人举手;问一群基金经理同样的问题,比例也不会好看。这种对<span class="hl">“我高于平均”</span>的普遍自信就叫过度自信,它在交易上表现成一个硬数据:散户交易越频繁,净收益越差——频繁交易的人付出的<a class="term term-link" href="glossary.html#g-佣金" title="查看术语：佣金">佣金</a>和冲击成本,常年把自信的量产吞掉。</p><p>男性散户在这张榜上一贯跑输女性散户,原因也特别不浪漫:更频繁换手。同样的研究图表搬到中国 A 股不改方向。这给你往后做量化一个警示:模型跑出来的参数优势,先假设它 <span class="num">80%</span> 是运气,再想它可能是真本事。这一点会在回测章节强化——你测出来的每条好曲线,都要先被当成一次<span class="hl">“过度自信的化身”</span>来严刑拷打。</p><p>也有一条属于整体的连锁反应:人人都觉得自己比别人聪明,成交量就会被推上去,市场看似热闹,但大量交易其实只是各自在替自己化的自信心买单,跟信息价值关系不大。这是<span class="hl">“交易量来自意见分歧”</span>背后的社会心理版注脚。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 410" role="img" aria-label="过度自信四陷阱图:过度换手、选股全能、绝佳择时、事帮他人的归因偏差">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">过度自信的四个典型陷阱:你以为领先,其实平均</text>
-            <rect x="70" y="80" width="350" height="120" rx="10" fill="rgba(122,167,240,0.2)" stroke="#7aa7f0"/>
-            <text x="245" y="108" text-anchor="middle" fill="#a8c6ff" font-size="14" font-weight="800">陷阱1:频繁换手</text>
-            <text x="245" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">散户研究显示:交易频率与净收益反相关,</text>
-            <text x="245" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">涨手最快的人群年化最低</text>
-            <text x="245" y="186" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">自信的代价常常是磨损</text>
-            <rect x="480" y="80" width="350" height="120" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="655" y="108" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">陷阱2:选股传奇</text>
-            <text x="655" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">“我去年赚到了 XX” 一旦指数上升,</text>
-            <text x="655" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">归因到能力还在,归因到市场不存在</text>
-            <text x="655" y="186" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">这是跑偏的典型信号</text>
-            <rect x="70" y="230" width="350" height="120" rx="10" fill="rgba(238,136,119,0.15)" stroke="#ee8877"/>
-            <text x="245" y="258" text-anchor="middle" fill="#ffb4b4" font-size="14" font-weight="800">陷阱3:绝佳择时</text>
-            <text x="245" y="284" text-anchor="middle" fill="#bcc9dd" font-size="12">同一股票同一天同価决断,同一人也不一定能连续做对</text>
-            <text x="245" y="306" text-anchor="middle" fill="#bcc9dd" font-size="12">“稍快或稍慢也它都不灵”不是真技能</text>
-            <text x="245" y="336" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">自信里用户凯转机在开仓位</text>
-            <rect x="480" y="230" width="350" height="120" rx="10" fill="rgba(143,179,122,0.2)" stroke="#8fb37a"/>
-            <text x="655" y="258" text-anchor="middle" fill="#b5d3a0" font-size="14" font-weight="800">陷阱4:大户牛托</text>
-            <text x="655" y="284" text-anchor="middle" fill="#bcc9dd" font-size="12">股市赚钱时说“我看对了”,春耕东渐;</text>
-            <text x="655" y="306" text-anchor="middle" fill="#bcc9dd" font-size="12">亏钱时“今天消息”或“今天不灵”</text>
-            <text x="655" y="336" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">这叫自己说谎,归因偏差</text>
-            <text x="450" y="382" text-anchor="middle" fill="#f0c96a" font-size="12.5">把这四条做成检查清单交易前核一遍,发现其中一条就要停手</text>
-          </svg>
-          <p class="figure__cap">过度自信不是雄心,是系统性装修——越自信的部分越是成本。最好的手艺人的共同点是把自己的交易频率压得低,把仓位上限定压。</p>
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">工程禁忌：绝不把大规模全样本协方差直接丢进求逆器</span>
+          <p>
+            资产数一多，原始样本协方差即被估计噪声淹没。少量大类资产可用 <strong>Ledoit–Wolf 协方差收缩</strong>稳住矩阵；面对数千只股票，机构标配唯有下一节的 <strong>Barra 多因子结构化风险模型</strong>。
+          </p>
         </div>
-        <h3>2.9. 害怕孤独是一种系统属性</h3>
-<p>阿施的从众实验做过一个尬问:让受试者判断两条线段哪个长,先安排一圈托喊出错误答案,轮到受试者时,足有三分之一的人跟着说出同样错误的答案。线段明明在眼前,还是宁愿跟人群错在一起。搬到市场中,这就是 FOMO 恐惧踏空和报复性追高的认知底座——你不是没看见风险,只是站在<span class="hl">“和大家不一样”</span>的位置上太难熬。</p><p><span class="num">2015 年</span> A 股<span class="term">杠杆</span>牛最盛行时,街头巷尾人人讨论股票,连出租车师傅都在给你荐股;那种气氛之下坚持空仓,比赚钱还难受。这就是行为金融想让你记下的常识:特定时刻,正确的仓位往往会让你感觉错得很孤独;而感觉舒服的位置,多半是人肉火锅集中的地方。读一下书里危机章的郁金香,这种孤独感的<a class="term term-link" href="glossary.html#g-对冲" title="查看术语：对冲">对冲</a>工具整整几百年没变过。</p><p>要抵御它,实操最有力的办法不是喊口号,而是给自己预先立字据:<a class="term term-link" href="glossary.html#g-开仓" title="查看术语：开仓">开仓</a>之前把开仓理由写下来、定好止损和退场条件,把决策和过程分离。这个纪律在量化系统里有制度化的形态——策略上线,信号自己运行,人的手被关到门外。你把自己的判断从情绪现场抽出来,才能看清人群的韵律。</p>
 
-        <h3>2.10. 脑子是个懒惰的搜索引擎</h3>
-<p>你搜资料时,最先冒出来的例子会天然地被你当成<span class="hl">“证据”</span>。买了某只股票,你的信息流里会挤满看好它的论点,看空的消息被你默默划过——这是确认偏误:人脑默认只搜支持自己的那部分样本。可得性偏差是表兄弟:近期看过的、爆过的、听大 V 提过的,全都不成比例地影响估计——媒体刚播完空难,你就低估飞行安全性。</p><p>搬到 A 股,你打开行情软件,涨到你拿的那只票旁边的新闻你全看,持仓之外的东西你扫一眼就关——一个月下来你觉得自己<span class="hl">“基本面研究很扎实”</span>,实际你只是变成一个样本极度偏斜的观察者。最后的杀伤就是在一个局部样本里自圆其说,出手时才被市场另一半信息打回来。</p><p>对冲这两条,最有效的是刻意搜反向证据:建仓前先写三条让交易失败的理由、列一条你觉得最疼的反方观点。这个习惯在量化里名字叫<span class="hl">“<a class="term term-link" href="glossary.html#g-压力测试" title="查看术语：压力测试">压力测试</a>预演”</span>——先假设自己的逻辑链断了,再决定要不要启动。不漂亮,但比事后账单便宜得多。</p>
+        <h2>3. Barra 多因子结构化风险模型：给协方差矩阵降维</h2>
+        <p>
+          破解 450 万参数诅咒的钥匙，由巴尔·罗森伯格（Barr Rosenberg）在 20 世纪 70 年代铸成——<span class="term">Barra 多因子结构化风险模型</span>。它的洞察极其深刻：全市场 3,000 只股票并不是 3,000 个互不相关的随机粒子，驱动它们大面积同涨同跌的，归根结底只有几十个清晰可见的<strong>共同风险因子</strong>——全市场因子、约 30 个行业因子（银行、医药、电子、电力等），以及约 10 个核心横截面风格因子（规模 Size、动量 Momentum、波动率 Volatility、估值 Value、流动性 Liquidity、成长 Growth、盈利质量 Earnings Yield、杠杆 Leverage、贝塔 Beta 与非线性市值）。把这些共同波动剥离干净后，每家公司剩下的涨跌（新药获批、大单中标、高管变动）才是彼此近似不相关的<strong>特质风险（Specific Risk）</strong>。将横截面收益写作 <code>r = X f + u</code>，两边取协方差，立即得到现代机构风控的骨架方程：
+        </p>
 
-        <h3>2.11. 同一个事实换个说法,你就改决定</h3>
-<p>告诉病人<span class="hl">“手术存活率 <span class="num">90%</span>”</span>,签同意书的人多;告诉同一批人<span class="hl">“死亡率 <span class="num">10%</span>”</span>,签订的人明显少掉。信息没变,个词序一变,生死决策都翻盘,这就是框架效应。它利用的还是损失厌恶那条曲线:从一个叙事里先听到“失”字,就开始被引向规避;先听到“得”字,就被引向追逐。</p><p>金融产品营销天天在这条上做工艺:产品海报写<span class="hl">“近三年最高涨幅 <span class="num">68%</span>”</span>不写回撤;同样的行情,销售说<span class="hl">“高点回撤只有 <span class="num">30%</span>”</span>而不说<span class="hl">“比高点便宜三成”</span>。你的义务就是每次听到一个数字时,先把它翻译成对面那个框架再读一遍——把<span class="hl">“最大涨幅”</span>翻译成<span class="hl">“<a class="term term-link" href="glossary.html#g-最大回撤" title="查看术语：最大回撤">最大回撤</a>”</span>,把<span class="hl">“年化”</span>翻译成<span class="hl">“持有一年大约多少”</span>。</p><p>框架效应对职业投资者也有余温:内部决策会里,先讲收益还是先讲风险,结果经常不同。所以好的公司用制度化流程压住它——投资备忘录必须先写<span class="hl">“最大回撤和损失场景”</span>再写<span class="hl">“目标收益”</span>。你后面去做的每个量化策略评审,也值得把<span class="hl">“失败路径”</span>放在 PPT 首页,逼团队先耻而后勇。</p>
+        <div class="mathblock reveal">
+          <var>Σ</var> &nbsp;=&nbsp; <var>X</var><var>F</var><var>X</var><sup>⊤</sup> &nbsp;+&nbsp; <var>Δ</var>
+          <span class="label">X 为 N × K 行业+风格暴露矩阵（当日可观测）；F 为 K × K 因子协方差阵；Δ 为 N × N 对角特质方差阵</span>
+        </div>
 
-        <h3>2.12. 用规则替代意志力</h3>
-<p>卡尼曼拿诺贝尔奖时说过大意这么句话:偏差几乎改不掉,只能绕开。你不证明自己<span class="hl">“比散户理性”</span>,你承认自己就是散户中的一员,然后把决策权从手指交给事先写好的规则。这就是行为金融给 quant 的压轴礼物:所有系统性偏差的终点,都是同一个答案——把判断从情绪现场抽离,让冷冰冰的流程替你执行热腾腾的纪律。</p><p>所以每次你要做重大交易决策,先读一遍自己的清单:我现在是参照某个<span class="hl">“回本价”</span>吗?我在搜反向证据了吗?这张图我是在自己解读还是在被框架?这个决定为什么是现在不是上周?写不出来答案的,别动手。纪律不能保证你赚钱,但没有纪律一定亏钱——这是行为金融对量化研究最根本的那条注脚。</p>
+        <p>
+          算一笔震撼的参数瘦身账！同样 <strong><var>N</var> = 3,000 只股票</strong>，取 <strong><var>K</var> = 40 个公共因子</strong>（约 30 行业 + 10 风格）：
+        </p>
+        <ul>
+          <li>暴露矩阵 <var>X</var> 直接由当日行情和财报账本精确算出，零统计待估参数；</li>
+          <li>公共因子协方差阵 <var>F</var>（40 × 40 对称阵）仅需估计 <code>40 × 41 / 2 = 820</code> 个参数；</li>
+          <li>对角特质风险阵 <var>Δ</var> 假设不同个股特质残差零相关（非对角线全 0），仅需估计主对角线上 <strong>3,000 个</strong>特质方差；</li>
+          <li>待估参数总量从 <strong>4,501,500 个断崖骤降至 3,820 个</strong>，压缩超 <strong>1,178 倍</strong>！只要 <var>F</var> 正定且 <var>Δ</var> 对角全正，整张 <var>Σ</var> 就严格正定、永远可逆，并且低维 <var>F</var> 能通过指数加权移动平均（EWMA）与滞后修正，在几天内敏锐捕捉市场波动率与风格相关性的剧烈切换。</li>
+        </ul>
 
+        <h3>风险归因实战：拆开组合看看你究竟在赌什么</h3>
+        <p>
+          将 Barra 分解代入组合总方差 <code>w<sup>⊤</sup>Σw = (X<sup>⊤</sup>w)<sup>⊤</sup>F(X<sup>⊤</sup>w) + ∑ w<sub>i</sub><sup>2</sup>δ<sub>i</sub><sup>2</sup></code>，就能把主动风险精准拆出<strong>市场、行业、风格（规模/动量/波动/估值/流动性）与个股特质风险</strong>四大块。这是量化基金经理每日收盘必看的体检单：若某只<a class="xref" href="chapter-20.html">第 20 章</a>沪深 300 指数增强产品号称“多因子精细选股”，跑完归因却发现主动方差里 65% 来自小市值与流动性风格暴露、20% 来自超配某热门行业、纯粹个股特质风险不到 15%——这说明它压根不是靠选股赚钱，而是披着量化外衣偷偷赌风格！一旦风格反转立刻现出原形。健康的量化主动组合，往往将 60%–80% 的主动风险预算稳稳留给高度分散的特质选股风险，同时把无意博弈的行业与风格风险牢牢锁死。
+        </p>
+
+        <h2>4. 风险平价（Risk Parity / ERC）与仓库源码逐行精讲</h2>
+        <p>
+          在跨大类资产配置里，预测明年股市涨 6% 还是 14% 误差巨大，协方差矩阵 <var>Σ</var> 却稳健得多。能否干脆不猜预期收益 <var>α</var>，只用 <var>Σ</var> 让每类资产承担完全相等的风险？这就是桥水“全天候”背后的核心理念——<span class="term">风险平价（Risk Parity / Equal Risk Contribution，ERC）</span>。
+        </p>
+
+        <h3>欧拉风险分解：戳破“资金均分 = 风险分散”的幻觉</h3>
+        <p>
+          组合总波动率 <code>σ<sub>p</sub>(w) = √(w<sup>⊤</sup>Σw)</code> 是权重的一阶正齐次函数。由<strong>欧拉齐次定理</strong>，总波动严丝合缝等于各资产风险贡献之和：
+        </p>
+        <div class="mathblock reveal">
+          <var>σ</var><sub>p</sub> = ∑<sub>i=1</sub><sup>n</sup> <var>RC</var><sub>i</sub>
+          &nbsp;&nbsp;，&nbsp;&nbsp;
+          <var>RC</var><sub>i</sub> = <var>w</var><sub>i</sub> · <span class="frac"><span>∂<var>σ</var><sub>p</sub></span><span>∂<var>w</var><sub>i</sub></span></span>
+          = <var>w</var><sub>i</sub> · <span class="frac"><span>(<var>Σ</var><var>w</var>)<sub>i</sub></span><span><var>σ</var><sub>p</sub></span></span>
+          <span class="label">各资产风险贡献占比 s<sub>i</sub> = RC<sub>i</sub> / σ<sub>p</sub> 总和恒为 1；ERC 要求所有资产严格满足 s<sub>1</sub> = … = s<sub>n</sub> = 1/n</span>
+        </div>
+        <p>
+          拿这把尺子一量华尔街经典的“60/40 股债组合”或等权组合，幻觉立破：股票波动率是长期国债的四五倍且内部正相关抱团，导致<strong>股票悄无声息吞掉了 90% 以上的组合总风险</strong>，国债彻底沦为“气氛组”！
+        </p>
+
+        <h3>仓库源码逐行精讲：<code>examples/ex05_portfolio_opt.py</code></h3>
+        <p>
+          直接精读本仓库零依赖真实脚本 <code>examples/ex05_portfolio_opt.py</code>（运行 <code>python3 examples/ex05_portfolio_opt.py</code> 可 100% 复现）。脚本生成 4 年（1,008 个交易日）四类资产：<strong>权益大盘</strong>（年化波动 17.9%）、<strong>权益小盘</strong>（24.0%，与大盘相关性高达 <strong>+0.78</strong>）、<strong>长期国债</strong>（4.6%，与股市负相关 <strong>−0.24 / −0.22</strong>）与<strong>商品趋势</strong>（10.7%，近似零相关）。下面逐行拆解核心的协方差矩阵、欧拉风险分解与循环坐标下降（CCD）风险平价求解器：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex05_portfolio_opt.py · 协方差矩阵、欧拉风险贡献与循环坐标下降风险平价求解器</figcaption>
+          <pre class="code-walk__code"><code>def covariance_matrix(returns_by_asset):
+    """计算年化协方差矩阵 Σ(n x n),采用样本协方差口径(除以 T - 1)。"""
+    n = len(returns_by_asset)
+    t_len = len(returns_by_asset[0])
+    means = [sum(rs) / t_len for rs in returns_by_asset]
+    cov = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        ri, mi = returns_by_asset[i], means[i]
+        for j in range(i, n):
+            rj, mj = returns_by_asset[j], means[j]
+            s = sum((a - mi) * (b - mj) for a, b in zip(ri, rj))
+            val = (s / (t_len - 1)) * TRADING_DAYS                   <b class="cw-tag">1</b>
+            cov[i][j] = val
+            cov[j][i] = val
+    return cov
+
+def risk_contributions(weights, cov):
+    """各资产边际风险贡献乘以权重: RC_i = w_i * (Σw)_i / σ_p。
+
+    由欧拉齐次定理,所有资产的 RC_i 之和严格等于组合总波动率 σ_p。
+    """
+    sigma_w = mat_vec(cov, weights)                                  <b class="cw-tag">2</b>
+    vol = math.sqrt(max(sum(w * sw for w, sw in zip(weights, sigma_w)), 0.0))
+    if vol == 0.0:
+        return [0.0] * len(weights)
+    return [w * sw / vol for w, sw in zip(weights, sigma_w)]
+
+def risk_contribution_shares(weights, cov):
+    """各资产风险贡献占比: RC_i / σ_p,总和为 1。"""
+    rc = risk_contributions(weights, cov)
+    total = sum(rc)
+    if total == 0.0:
+        return [0.0] * len(weights)
+    return [x / total for x in rc]                                   <b class="cw-tag">3</b>
+
+def solve_risk_parity(cov, tol=1e-8, max_iter=2000):
+    """方案 3:真实风险平价(Equal Risk Contribution,循环坐标下降法)。
+
+    目标:寻找 w &gt; 0 使所有资产的风险贡献 RC_i = w_i * (Σw)_i / σ_p 相等。
+    等价凸优化问题(Spinu 2013 / Roncalli):
+        min_{y &gt; 0}  0.5 * y^T Σ y - (1 / n) * sum(ln(y_i))
+    一阶最优条件对每个分量 i 给出二次方程:
+        Σ_{ii} * y_i^2 + (sum_{j != i} Σ_{ij} * y_j) * y_i - 1 / n = 0
+    其唯一正根有闭式解,即使存在负相关资产也单调全局收敛;最后归一 w = y / sum(y)。
+    """
+    n = len(cov)
+    budget = 1.0 / n
+    y = [1.0 / math.sqrt(cov[i][i]) for i in range(n)]               <b class="cw-tag">4</b>
+
+    for _ in range(max_iter):
+        for i in range(n):
+            a = cov[i][i]
+            b = sum(cov[i][j] * y[j] for j in range(n) if j != i)
+            disc = b * b + 4.0 * a * budget                          <b class="cw-tag">5</b>
+            y[i] = (-b + math.sqrt(disc)) / (2.0 * a)
+
+        total = sum(y)
+        w = [val / total for val in y]                               <b class="cw-tag">6</b>
+        shares = risk_contribution_shares(w, cov)
+        if max(shares) - min(shares) &lt; tol:
+            return w
+
+    total = sum(y)
+    return [val / total for val in y]</code></pre>
+          <ol class="code-walk__notes">
+            <li>无偏样本口径除 <code>t_len - 1</code> 并乘 <code>TRADING_DAYS</code>（252）年化，利用对称性同步写入上下三角。</li>
+            <li>先算 <code>Σw</code> 与总波动 <code>vol = √(w<sup>⊤</sup>Σw)</code>，逐分量算出 <code>RC<sub>i</sub> = w<sub>i</sub>(Σw)<sub>i</sub> / σ<sub>p</sub></code>，严格对应欧拉公式。</li>
+            <li>除以总和得风险贡献占比；负相关资产的 <code>(Σw)<sub>i</sub></code> 可能小于 0，呈现负风险贡献（避险降波）。</li>
+            <li>转而求解 Spinu（2013）与 Roncalli 证明的等价严格凸优化：<code>min<sub>y&gt;0</sub> ½ y<sup>⊤</sup>Σy − (1/n) ∑ ln(y<sub>i</sub>)</code>，以逆波动率作初值。</li>
+            <li>对分量 <code>y<sub>i</sub></code> 求一阶最优条件得一元二次方程 <code>a·y<sub>i</sub><sup>2</sup> + b·y<sub>i</sub> − 1/n = 0</code>；因 <code>4a·budget &gt; 0</code>，闭式唯一正根在存在负相关资产（<code>b &lt; 0</code>）时依然保证单调全局收敛。</li>
+            <li>风险贡献占比对缩放齐次不变，迭代达 <code>1e-8</code> 精度后归一化 <code>w = y / sum(y)</code> 即得最终权重。</li>
+          </ol>
+        </figure>
+
+        <h3>实跑数据对照：93.2% 垄断 vs 25.0% 精准均摊</h3>
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>权重方案</th>
+                <th>资金权重（大盘 / 小盘 / 国债 / 商品）</th>
+                <th>风险贡献占比（大盘 / 小盘 / 国债 / 商品）</th>
+                <th>权益合计风险</th>
+                <th>年化收益</th>
+                <th>年化波动</th>
+                <th>最大回撤</th>
+                <th>夏普比率</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>等权组合（1/N）</strong></td>
+                <td>25.0% / 25.0% / 25.0% / 25.0%</td>
+                <td>39.2% / 54.0% / −1.4% / 8.2%</td>
+                <td class="is-neg">93.2%</td>
+                <td>+9.1%</td>
+                <td class="is-neg">10.2%</td>
+                <td class="is-neg">−14.3%</td>
+                <td>0.60</td>
+              </tr>
+              <tr>
+                <td><strong>逆波动率（InvVol）</strong></td>
+                <td>13.7% / 10.2% / 53.3% / 22.8%</td>
+                <td>33.5% / 33.0% / 10.9% / 22.6%</td>
+                <td class="is-gold">66.5%</td>
+                <td>+6.6%</td>
+                <td>5.4%</td>
+                <td>−6.7%</td>
+                <td class="is-pos">0.68</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>风险平价（ERC）</strong></td>
+                <td>10.5% / 7.9% / 60.9% / 20.8%</td>
+                <td class="is-pos">25.0% / 25.0% / 25.0% / 25.0%</td>
+                <td class="is-pos">50.0%</td>
+                <td>+6.1%</td>
+                <td class="is-pos">4.6%</td>
+                <td class="is-pos">−5.7%</td>
+                <td class="is-pos">0.67</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 19-1：<code>examples/ex05_portfolio_opt.py</code> 实跑对比（1,008 交易日，无风险利率 3%；ERC 权益精确合计 10.45% + 7.88% = 18.3%）。</p>
+        </div>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 390" role="img" aria-label="等权、逆波动率与风险平价三种组合方案的资金权重分配与风险贡献占比堆叠条形对比图">
+              <text x="20" y="28" fill="#eef4ff" font-size="14" font-weight="700">资金权重分配 vs 真实风险贡献占比（ex05_portfolio_opt.py 实跑数据）</text>
+
+              <rect x="20" y="42" width="12" height="12" rx="3" fill="#6ac3ff" />
+              <text x="38" y="52" fill="#b6c5e1" font-size="11.5">权益大盘 (σ=17.9%)</text>
+              <rect x="174" y="42" width="12" height="12" rx="3" fill="#a99cff" />
+              <text x="192" y="52" fill="#b6c5e1" font-size="11.5">权益小盘 (σ=24.0%)</text>
+              <rect x="328" y="42" width="12" height="12" rx="3" fill="#8ef0d1" />
+              <text x="346" y="52" fill="#b6c5e1" font-size="11.5">长期国债 (σ=4.6%)</text>
+              <rect x="478" y="42" width="12" height="12" rx="3" fill="#f0c96a" />
+              <text x="496" y="52" fill="#b6c5e1" font-size="11.5">商品趋势 (σ=10.7%)</text>
+
+              <line x1="162" y1="68" x2="162" y2="356" stroke="#46587a" stroke-width="1.3" />
+              <line x1="262" y1="68" x2="262" y2="356" stroke="#2c4166" stroke-width="1" stroke-dasharray="3 4" />
+              <line x1="362" y1="68" x2="362" y2="356" stroke="#2c4166" stroke-width="1" stroke-dasharray="3 4" />
+              <line x1="462" y1="68" x2="462" y2="356" stroke="#2c4166" stroke-width="1" stroke-dasharray="3 4" />
+              <line x1="562" y1="68" x2="562" y2="356" stroke="#46587a" stroke-width="1.1" stroke-dasharray="4 3" />
+
+              <!-- 组 1：等权 -->
+              <rect x="16" y="72" width="708" height="84" rx="10" fill="#0d182b" fill-opacity="0.72" stroke="#2c4166" stroke-width="1" />
+              <text x="28" y="109" fill="#eef4ff" font-size="12.5" font-weight="700">1. 等权</text>
+              <text x="28" y="126" fill="#8499bd" font-size="11">(1/N)</text>
+              <text x="150" y="99" text-anchor="end" fill="#8499bd" font-size="10.5">资金权重</text>
+              <text x="150" y="136" text-anchor="end" fill="#ff8fa3" font-size="10.5" font-weight="700">风险贡献</text>
+
+              <rect x="162" y="82" width="100" height="24" rx="3" fill="#6ac3ff" />
+              <text x="212" y="98" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="262" y="82" width="100" height="24" rx="3" fill="#a99cff" />
+              <text x="312" y="98" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="362" y="82" width="100" height="24" rx="3" fill="#8ef0d1" />
+              <text x="412" y="98" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="462" y="82" width="100" height="24" rx="3" fill="#f0c96a" />
+              <text x="512" y="98" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <text x="580" y="98" fill="#b6c5e1" font-size="11">权益占 50.0% 资金</text>
+
+              <rect x="156" y="119" width="6" height="24" rx="2" fill="#8ef0d1" />
+              <rect x="162" y="119" width="157" height="24" rx="3" fill="#6ac3ff" />
+              <text x="240" y="135" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">39.2%</text>
+              <rect x="319" y="119" width="216" height="24" rx="3" fill="#a99cff" />
+              <text x="427" y="135" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">54.0%</text>
+              <rect x="535" y="119" width="33" height="24" rx="3" fill="#f0c96a" />
+              <text x="551.5" y="135" text-anchor="middle" fill="#07101d" font-size="9.5" font-weight="800">8.2%</text>
+              <text x="580" y="129" fill="#ff8fa3" font-size="11.5" font-weight="700">股票吞掉 93.2% 风险！</text>
+              <text x="580" y="145" fill="#8ef0d1" font-size="10">国债 −1.4%（避险抵消）</text>
+
+              <!-- 组 2：逆波动率 -->
+              <rect x="16" y="168" width="708" height="84" rx="10" fill="#0d182b" fill-opacity="0.72" stroke="#2c4166" stroke-width="1" />
+              <text x="28" y="205" fill="#eef4ff" font-size="12.5" font-weight="700">2. 逆波动率</text>
+              <text x="28" y="222" fill="#8499bd" font-size="11">(InvVol)</text>
+              <text x="150" y="195" text-anchor="end" fill="#8499bd" font-size="10.5">资金权重</text>
+              <text x="150" y="232" text-anchor="end" fill="#f0c96a" font-size="10.5" font-weight="700">风险贡献</text>
+
+              <rect x="162" y="178" width="55" height="24" rx="3" fill="#6ac3ff" />
+              <text x="189.5" y="194" text-anchor="middle" fill="#07101d" font-size="10.5" font-weight="800">13.7%</text>
+              <rect x="217" y="178" width="41" height="24" rx="3" fill="#a99cff" />
+              <text x="237.5" y="194" text-anchor="middle" fill="#07101d" font-size="10" font-weight="800">10.2%</text>
+              <rect x="258" y="178" width="213" height="24" rx="3" fill="#8ef0d1" />
+              <text x="364.5" y="194" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">53.3%</text>
+              <rect x="471" y="178" width="91" height="24" rx="3" fill="#f0c96a" />
+              <text x="516.5" y="194" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">22.8%</text>
+              <text x="580" y="194" fill="#b6c5e1" font-size="11">权益降至 23.9% 资金</text>
+
+              <rect x="162" y="215" width="134" height="24" rx="3" fill="#6ac3ff" />
+              <text x="229" y="231" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">33.5%</text>
+              <rect x="296" y="215" width="132" height="24" rx="3" fill="#a99cff" />
+              <text x="362" y="231" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">33.0%</text>
+              <rect x="428" y="215" width="44" height="24" rx="3" fill="#8ef0d1" />
+              <text x="450" y="231" text-anchor="middle" fill="#07101d" font-size="10" font-weight="800">10.9%</text>
+              <rect x="472" y="215" width="90" height="24" rx="3" fill="#f0c96a" />
+              <text x="517" y="231" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">22.6%</text>
+              <text x="580" y="225" fill="#f0c96a" font-size="11.5" font-weight="700">股票仍占 66.5% 风险</text>
+              <text x="580" y="241" fill="#8499bd" font-size="10">忽略大盘/小盘 +0.78 相关</text>
+
+              <!-- 组 3：风险平价 -->
+              <rect x="16" y="264" width="708" height="84" rx="10" fill="#112238" fill-opacity="0.9" stroke="#8ef0d1" stroke-opacity="0.55" stroke-width="1.4" />
+              <text x="28" y="301" fill="#8ef0d1" font-size="12.5" font-weight="700">3. 风险平价</text>
+              <text x="28" y="318" fill="#8ef0d1" font-size="11" opacity="0.85">(ERC)</text>
+              <text x="150" y="291" text-anchor="end" fill="#8499bd" font-size="10.5">资金权重</text>
+              <text x="150" y="328" text-anchor="end" fill="#8ef0d1" font-size="10.5" font-weight="700">风险贡献</text>
+
+              <rect x="162" y="274" width="42" height="24" rx="3" fill="#6ac3ff" />
+              <text x="183" y="290" text-anchor="middle" fill="#07101d" font-size="10" font-weight="800">10.5%</text>
+              <rect x="204" y="274" width="32" height="24" rx="3" fill="#a99cff" />
+              <text x="220" y="290" text-anchor="middle" fill="#07101d" font-size="9.5" font-weight="800">7.9%</text>
+              <rect x="236" y="274" width="243" height="24" rx="3" fill="#8ef0d1" />
+              <text x="357.5" y="290" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">60.9%</text>
+              <rect x="479" y="274" width="83" height="24" rx="3" fill="#f0c96a" />
+              <text x="520.5" y="290" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">20.8%</text>
+              <text x="580" y="290" fill="#b6c5e1" font-size="11">权益压至 18.3% 资金</text>
+
+              <rect x="162" y="311" width="100" height="24" rx="3" fill="#6ac3ff" />
+              <text x="212" y="327" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="262" y="311" width="100" height="24" rx="3" fill="#a99cff" />
+              <text x="312" y="327" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="362" y="311" width="100" height="24" rx="3" fill="#8ef0d1" />
+              <text x="412" y="327" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <rect x="462" y="311" width="100" height="24" rx="3" fill="#f0c96a" />
+              <text x="512" y="327" text-anchor="middle" fill="#07101d" font-size="11" font-weight="800">25.0%</text>
+              <text x="580" y="321" fill="#8ef0d1" font-size="11.5" font-weight="700">四类严格均分 25.0%</text>
+              <text x="580" y="337" fill="#b6c5e1" font-size="10">波动 4.6% · 回撤 −5.7%</text>
+
+              <text x="162" y="374" text-anchor="middle" fill="#8499bd" font-size="11">0%</text>
+              <text x="262" y="374" text-anchor="middle" fill="#8499bd" font-size="11">25%</text>
+              <text x="362" y="374" text-anchor="middle" fill="#8499bd" font-size="11">50%</text>
+              <text x="462" y="374" text-anchor="middle" fill="#8499bd" font-size="11">75%</text>
+              <text x="562" y="374" text-anchor="middle" fill="#8499bd" font-size="11">100%</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 19-1：三组方案的资金占比与风险贡献占比直观对照。等权组合资金四等分，风险却被股票垄断 93.2%；逆波动率忽略相关性股票仍占 66.5%；完整协方差求解的风险平价严丝合缝实现 25.0% 四等分。</p>
+        </div>
+
+        <p>
+          盯住表 19-1 三个关键数字：等权组合里国债甚至呈 <strong>−1.4% 负风险贡献</strong>（因与占主导的权益呈 −0.24 负相关），但两类高波权益依然吃光 <strong>93.2%</strong> 风险；逆波动率按 <code>1/σ</code> 压低了权益资金，却因忽略大盘小盘 +0.78 高相关，相当于把一份股票风险拆分买了两遍，股票仍占 <strong>66.5%</strong> 风险；唯有真实风险平价用完整 <var>Σ</var> 把权益资金压至 <strong>18.3%</strong>、国债抬至 <strong>60.9%</strong>，四类资产风险严格锁定 25.0%，最大回撤从 <strong>−14.3% 砍去六成至 −5.7%</strong>、波动率腰斩有余！
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">机构里的风险平价：为什么常配温和期货杠杆？</span>
+          <p>
+            风险平价追求的不是未加杠杆的绝对收益，而是更高的夏普比率（0.67 vs 0.60）。机构实战常借低融资成本的国债期货（<a class="xref" href="chapter-07.html">第 7 章</a>）把 4.6% 低波组合温和放大到 9%–10% 目标波动，在同等风险下赚取更高回报。但遇 2022 年激进加息“股债双杀”（股债相关性翻正）时杠杆会放大痛感，因此实战必须配滚动协方差更新与波动率目标降仓。
+          </p>
+        </div>
+
+        <h2>5. 交易执行算法：把大单无声拆进市场</h2>
+        <p>
+          组合优化器每天按时输出完美的目标权重，计算出需要买入 50 只、卖出 50 只股票，合计调仓 8,000 万元——可如何把这些庞大的<strong>母单（Parent Order）</strong>无声变成市场里的真实成交？回到<a class="xref" href="chapter-10.html">第 10 章</a>的限价订单簿现场：若要买入某股票 800 万元而当前卖一到卖五合计只挂着 60 万元，一口气丢出市价单会瞬间扫穿十档卖盘、把股价买贵 2%–3%，更会引来高频做市商的抢跑围猎。要藏住大资金脚印，必须借助执行算法把母单拆成成百上千笔微小<strong>子单（Child Orders）</strong>，分批融入市场。
+        </p>
+        <p>
+          拆单节奏受制于经典的 <strong>Almgren–Chriss 双向拔河</strong>：拆得<strong>太快</strong>，单位时间吞噬的盘口深度过高，<strong>市场冲击成本（Market Impact）</strong>呈非线性飙升；拆得<strong>太慢</strong>，未成交仓位长时间裸露于大盘波动与 Alpha 信号衰减，<strong>时间风险与机会成本</strong>剧增（比如原本看涨的股票上午十点就封板涨停，慢吞吞拆单根本买不到）。衡量拆单成败的终极标尺是<span class="term">执行缺口（Implementation Shortfall，IS）</span>——从决策下单那一秒的到达基准价（Arrival Price）到最终全部成交均价之间，由显性佣金税费、盘口滑点与未成交错失机会构成的综合成本。同时，微观下单层还要在“被动挂限价单（Maker，赚点差但可能不成交）”与“主动吃对价单（Taker，必成交但立刻付半个点差）”之间动态切换。机构股票调仓最常用的三大标准拆单算法对比如下：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>执行算法</th>
+                <th>核心拆单逻辑</th>
+                <th>适配场景</th>
+                <th>核心优势</th>
+                <th>主要短板与实盘防范</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>TWAP</strong><br />时间加权均价</td>
+                <td>等长时间片匀速发等额子单</td>
+                <td>成交平稳或信号衰减快的中小单</td>
+                <td class="is-pos">极简透明，100% 按时完成</td>
+                <td>午间缩量易占比过高砸盘口；须加随机时间/手数抖动防识破</td>
+              </tr>
+              <tr>
+                <td><strong>VWAP</strong><br />成交量加权均价</td>
+                <td>按历史日内成交量曲线（A 股 U 形）按比例下单</td>
+                <td>大额指数增强与市场中性常规调仓主力</td>
+                <td class="is-pos">放量多买、缩量少买，把脚印完美藏进人群</td>
+                <td>突发消息令当日放量偏离历史曲线时，静态权重显滞后</td>
+              </tr>
+              <tr>
+                <td><strong>POV</strong><br />成交量比例参与</td>
+                <td>实时盯盘，锁定我方占市场成交固定比例（5%–10%）</td>
+                <td>流动性难测的突发放量股或大宗建仓</td>
+                <td class="is-pos">严格锁死冲击上限，放量自动提速、缩量刹车</td>
+                <td>全天极度缩量时收盘可能完不成 100%（尾单风险）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 19-2：机构量化三大标准拆单算法对比（实战常叠加价格笼子与被动挂单 / 主动吃单智能路由）。</p>
+        </div>
+
+        <p>
+          图 19-2 直观刻画了 A 股日内 4 小时（含午间休市）典型的<strong>“U 形盘口成交量曲线”</strong>：开盘半小时（09:30–10:00）集中消化隔夜信息占全天 ~22%，午间 11:00–14:00 陷入 7%–8% 缩量低谷，尾盘半小时再翘至 ~21%。对照 <strong>TWAP</strong> 恒定 12.5% 均分柱与 <strong>VWAP</strong> 随量加权柱，午间冲击差距一目了然：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 350" role="img" aria-label="A 股日内 U 形盘口成交量曲线与 TWAP 均匀拆单、VWAP 随量加权拆单节奏对比坐标图">
+              <defs>
+                <marker id="exec-r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <text x="20" y="28" fill="#eef4ff" font-size="14" font-weight="700">A 股日内 U 形盘口成交量分布：TWAP（均匀）vs VWAP（随量加权）拆单对比</text>
+
+              <rect x="20" y="42" width="12" height="12" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <text x="38" y="52" fill="#b6c5e1" font-size="11.5">TWAP 均匀拆单（每半小时固定 12.5%）</text>
+              <rect x="284" y="42" width="12" height="12" rx="3" fill="#8ef0d1" />
+              <text x="302" y="52" fill="#b6c5e1" font-size="11.5">VWAP 随量加权拆单（贴合盘口）</text>
+              <line x1="518" y1="48" x2="544" y2="48" stroke="#f0c96a" stroke-width="2.6" />
+              <text x="552" y="52" fill="#f0c96a" font-size="11.5">市场 U 形日内成交量曲线</text>
+
+              <line x1="66" y1="282" x2="710" y2="282" stroke="#46587a" stroke-width="1.5" />
+              <line x1="66" y1="74" x2="66" y2="282" stroke="#46587a" stroke-width="1.5" />
+              <text x="58" y="286" text-anchor="end" fill="#8499bd" font-size="10.5">0%</text>
+              <text x="58" y="246" text-anchor="end" fill="#8499bd" font-size="10.5">5%</text>
+              <text x="58" y="206" text-anchor="end" fill="#8499bd" font-size="10.5">10%</text>
+              <text x="58" y="166" text-anchor="end" fill="#8499bd" font-size="10.5">15%</text>
+              <text x="58" y="126" text-anchor="end" fill="#8499bd" font-size="10.5">20%</text>
+              <text x="58" y="86" text-anchor="end" fill="#8499bd" font-size="10.5">25%</text>
+
+              <line x1="66" y1="242" x2="710" y2="242" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+              <line x1="66" y1="202" x2="710" y2="202" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+              <line x1="66" y1="162" x2="710" y2="162" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+              <line x1="66" y1="122" x2="710" y2="122" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+
+              <line x1="66" y1="182" x2="710" y2="182" stroke="#6ac3ff" stroke-width="1.2" stroke-dasharray="5 4" stroke-opacity="0.7" />
+
+              <rect x="378" y="76" width="20" height="206" fill="#1b263b" fill-opacity="0.65" />
+              <line x1="388" y1="76" x2="388" y2="282" stroke="#8499bd" stroke-width="1.2" stroke-dasharray="4 4" />
+              <text x="388" y="330" text-anchor="middle" fill="#8499bd" font-size="10">午间休市 11:30–13:00</text>
+
+              <!-- 上午 4 组 -->
+              <rect x="82" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="108" y="106" width="22" height="176" rx="3" fill="#8ef0d1" />
+              <text x="119" y="100" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">22%</text>
+              <text x="106" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">09:30</text>
+              <text x="106" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">10:00</text>
+
+              <rect x="158" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="184" y="178" width="22" height="104" rx="3" fill="#8ef0d1" />
+              <text x="195" y="172" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">13%</text>
+              <text x="182" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">10:00</text>
+              <text x="182" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">10:30</text>
+
+              <rect x="234" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="260" y="210" width="22" height="72" rx="3" fill="#8ef0d1" />
+              <text x="271" y="204" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">9%</text>
+              <text x="258" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">10:30</text>
+              <text x="258" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">11:00</text>
+
+              <rect x="310" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="336" y="226" width="22" height="56" rx="3" fill="#8ef0d1" />
+              <text x="347" y="220" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">7%</text>
+              <text x="334" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">11:00</text>
+              <text x="334" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">11:30</text>
+
+              <!-- 下午 4 组 -->
+              <rect x="418" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="444" y="210" width="22" height="72" rx="3" fill="#8ef0d1" />
+              <text x="455" y="204" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">9%</text>
+              <text x="442" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">13:00</text>
+              <text x="442" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">13:30</text>
+
+              <rect x="494" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="520" y="218" width="22" height="64" rx="3" fill="#8ef0d1" />
+              <text x="531" y="212" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">8%</text>
+              <text x="518" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">13:30</text>
+              <text x="518" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">14:00</text>
+
+              <rect x="570" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="596" y="194" width="22" height="88" rx="3" fill="#8ef0d1" />
+              <text x="607" y="188" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">11%</text>
+              <text x="594" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">14:00</text>
+              <text x="594" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">14:30</text>
+
+              <rect x="646" y="182" width="22" height="100" rx="3" fill="#6ac3ff" fill-opacity="0.72" />
+              <rect x="672" y="114" width="22" height="168" rx="3" fill="#8ef0d1" />
+              <text x="683" y="108" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">21%</text>
+              <text x="670" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">14:30</text>
+              <text x="670" y="313" text-anchor="middle" fill="#8499bd" font-size="9.5">15:00</text>
+
+              <path d="M 119 106 C 148 148, 170 170, 195 178 C 228 194, 248 205, 271 210 C 304 218, 325 224, 347 226 C 388 228, 418 214, 455 210 C 484 212, 504 218, 531 218 C 562 214, 582 202, 607 194 C 638 170, 660 144, 683 114" fill="none" stroke="#f0c96a" stroke-width="2.6" />
+              <circle cx="119" cy="106" r="3.8" fill="#f0c96a" />
+              <circle cx="195" cy="178" r="3.5" fill="#f0c96a" />
+              <circle cx="271" cy="210" r="3.5" fill="#f0c96a" />
+              <circle cx="347" cy="226" r="3.8" fill="#f0c96a" />
+              <circle cx="455" cy="210" r="3.5" fill="#f0c96a" />
+              <circle cx="531" cy="218" r="3.5" fill="#f0c96a" />
+              <circle cx="607" cy="194" r="3.5" fill="#f0c96a" />
+              <circle cx="683" cy="114" r="3.8" fill="#f0c96a" />
+
+              <text x="150" y="84" fill="#f0c96a" font-size="11" font-weight="700">早盘放量峰（~22%）</text>
+              <text x="646" y="84" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">尾盘放量峰（~21%）</text>
+
+              <rect x="266" y="100" width="248" height="44" rx="8" fill="#211528" stroke="#ff8fa3" stroke-opacity="0.7" stroke-width="1.2" />
+              <text x="390" y="119" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">午间缩量低谷（7%–8%）</text>
+              <text x="390" y="135" text-anchor="middle" fill="#b6c5e1" font-size="10">TWAP 仍强塞 12.5%，易吃穿盘口推高滑点！</text>
+              <line x1="340" y1="144" x2="322" y2="177" stroke="#ff8fa3" stroke-width="1.5" marker-end="url(#exec-r)" />
+
+              <!-- TWAP 基准线标注置于 DOM 顶层干净空位，彻底避免柱体遮挡 -->
+              <rect x="441" y="159" width="78" height="18" rx="4" fill="rgba(13, 24, 43, 0.9)" stroke="#6ac3ff" stroke-opacity="0.55" stroke-width="0.9" />
+              <text x="480" y="172" text-anchor="middle" fill="#6ac3ff" font-size="10" font-weight="700">TWAP 12.5%</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 19-2：A 股日内 U 形盘口成交量结构（八段合计 100%）与拆单节奏对照。VWAP 顺应早尾盘放量峰并避开午间清淡区，TWAP 则在 11:00–14:00 容易占满局部盘口推高冲击。</p>
+        </div>
+
+        <h2>6. 事前、盘中、事后三道风控硬闸门</h2>
+        <p>
+          哪怕你拥有顶尖的因子库、精密的 Barra 风险模型与丝滑的 VWAP 拆单算法，只要发单链路里少了一道无法被策略绕过的独立硬风控，一次微小的运维失误就足以让百亿机构在一小时内灰飞烟灭。金融史上最令人警醒的血泪案例，发生在 2012 年 8 月 1 日上午的华尔街。
+        </p>
+        <p>
+          当天美股开盘前，全美最大电子做市商之一<strong>骑士资本（Knight Capital）</strong>正在给 8 台股票订单路由服务器升级新业务代码，运维手工部署了 7 台，偏偏<strong>漏掉了第 8 台</strong>！而新上线消息恰巧复用了 2003 年早已废弃的旧测试旗标 <strong>“Power Peg”</strong>——且旧程序原本的累计成交量刹车计数器早被挪作他用。9 点 30 分开盘钟响，仅 212 笔常规客户母单落进第 8 号服务器，瞬间激活了失控的 Power Peg 死循环！由于出口网关缺乏独立于路由引擎之外的累计上限与速率拦截，系统像脱缰加特林机枪狂轰足足 <strong>45 分钟</strong>，在 154 只股票上打出超过 <strong>400 万笔错误成交</strong>、堆出约 <strong>70 亿美元</strong>的失控多空敞口；次日被迫平仓出清后净亏高达 <strong>4.4 亿美元</strong>，几乎抹光集团全部净资产，这家老牌巨头在几天内濒临破产并被收购。
+        </p>
+        <p>
+          这场 45 分钟烧掉 4.4 亿美元的惨案，铸成了现代量化交易系统的第一铁律：<strong>风控闸门必须物理或进程独立于策略代码与执行算法之外，硬编码焊死在发单路由通往交易所前的最后一道出口！</strong>无论策略写出死循环、算错小数点还是读到乱码行情，每一笔委托都必须经过独立风控网关的微秒级安检，越红线一律无条件拒单。成熟交易体系依靠<strong>事前、盘中、事后</strong>三道硬闸门层层锁死：
+        </p>
+        <ol>
+          <li><strong>第一道：事前风控（Pre-Trade Risk，发单前微秒级硬拦截）</strong>：
+            <ul>
+              <li><strong>胖手指上限（Fat-Finger Limit）</strong>：写死单笔委托最大股数与金额上限（如单笔子单不得超过 50 万元或净值 1%），防止手抖多敲零或变量单位写错把千万资金瞬间打飞；</li>
+              <li><strong>价格笼子与黑名单校验</strong>：限价委托偏离当前买一/卖一价超过规定笼子幅度（如 ±2%，参考 A 股交易所现行有效申报价格范围）直接拒单；自动拦截已封死涨停的买单、跌停的卖单以及 ST / 退市整理 / 监管黑名单股票；</li>
+              <li><strong>自成交防范（Self-Trade Prevention）</strong>：同一产品或同实控账户组内，若新发买单价格高于等于自己挂在盘口上的未成交卖单，网关直接拦截或先撤旧单，坚决杜绝触碰监管严打的“对倒自成交”红线（衔接<a class="xref" href="chapter-11.html">第 11 章</a>与<a class="xref" href="chapter-23.html">第 23 章</a>）；</li>
+              <li><strong>集中度与可用资金券源核验</strong>：实时核算单股仓位上限（如 5%）、行业净敞口及可用现金与券源，超标即驳回。</li>
+            </ul>
+          </li>
+          <li><strong>第二道：盘中监控与自动熔断（Intra-Day Risk &amp; Kill Switch，秒级急停）</strong>：
+            <ul>
+              <li><strong>发单速率限流（Order Throttle）与母单超买锁死</strong>：写死每秒/每分钟最大报单笔数与单股当日累计成交硬封顶（直接封死骑士资本式死循环！），同步紧盯报撤比，防止高频反复撤单触发交易所异常交易监管；</li>
+              <li><strong>日内最大亏损自动熔断按钮（Kill Switch）</strong>：独立风控进程秒级盯市核算实时浮盈与已实现盈亏。一旦单日亏损触及硬红线（例如日内超额回撤超 1.5%）或行情/柜台回报心跳断联超数秒，自动触发 <strong>Kill Switch</strong>——瞬间切断策略发单权、按序撤回全部在途挂单并拉响电话强告警，必须由人工查清根因后方可复位。</li>
+            </ul>
+          </li>
+          <li><strong>第三道：事后审计与日终对账（Post-Trade Audit，闭环留痕）</strong>：
+            <ul>
+              <li><strong>三方日终对账</strong>：收盘清算后将本地策略账本、交易网关回报与券商柜台交割单逐股逐分核对（<a class="xref" href="chapter-11.html">第 11 章</a>），差 1 股或 1 分钱都禁止次日自动启动；</li>
+              <li><strong>交易成本分析（TCA）与合规审计</strong>：逐笔评估成交均价相对市场 VWAP 及到达价的滑点偏差，反向校准优化器成本参数 <var>c</var>，同时每日归档 Barra 风格暴露与全链路风控拦截日志，做到每一笔单都可回溯、可追责。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">写给个人与小实盘的三条“保命最低配”</span>
+          <p>
+            哪怕将来按<a class="xref" href="chapter-26.html">第 26 章</a>只用十万元跑个人自动小实盘，连实盘接口前也必在独立发单层写死这三条不足 30 行代码的硬护栏：<strong>① 单笔与当日总成交额硬上限</strong>；<strong>② 每分钟发单频率限流</strong>；<strong>③ 一键全撤并停机开关（Kill Switch）</strong>。宁可误报少赚一天，绝不给代码 Bug 一次清空本金的机会。
+          </p>
+        </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>有效市场不是说价格永远正确,而是说公开信息很难被低成本反复利用。</li>
-            <li>随机游走强调新信息难预测,事后解释不等于事前可交易信号。</li>
-            <li>损失厌恶:亏 100 的痛 ≈ 赚 200-250 的爽;所有交易里的不对称都从这里长出来。</li>
-            <li>苦乐看参照点不看总资产;亏 -30% 时的“回本就卖”是把锚当敌我识别。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.1.</strong> 有效市场到底在说什么</li>
-            <li><strong>1.2.</strong> 弱式、半强式和强式</li>
-            <li><strong>1.3.</strong> 随机游走不是说价格没有原因</li>
-            <li><strong>1.4.</strong> 市场不完美,但不完美不等于好赚钱</li>
-            <li><strong>1.5.</strong> 人不是理性机器</li>
-            <li><strong>1.6.</strong> 异常收益为什么会消失</li>
-            <li><strong>1.7.</strong> 信息优势、分析优势和执行优势</li>
-            <li><strong>1.8.</strong> 套利和无风险套利不是一回事</li>
-            <li><strong>1.9.</strong> 市场有效性怎样指导个人学习</li>
-            <li><strong>1.10.</strong> 怀疑,验证,再怀疑</li>
-            <li><strong>2.1.</strong> 两个诺贝尔奖得主,为什么亏掉 46 亿美元</li>
-            <li><strong>2.2.</strong> 电影已经难看到想走,那张票还值不值得坐满两小时</li>
-            <li><strong>2.3.</strong> 年终奖敢拿去旅行,工资为什么只舍得交房租</li>
-            <li><strong>2.4.</strong> 这个赌注你接不接</li>
-            <li><strong>2.5.</strong> 所有苦乐都看参照点</li>
-            <li><strong>2.6.</strong> 为什么你总把赚钱的卖了</li>
-            <li><strong>2.7.</strong> 你以为在分析,其实在看一个数</li>
-            <li><strong>2.8.</strong> 九成司机自认为中上水平</li>
-            <li><strong>2.9.</strong> 害怕孤独是一种系统属性</li>
-            <li><strong>2.10.</strong> 脑子是个懒惰的搜索引擎</li>
-            <li><strong>2.11.</strong> 同一个事实换个说法,你就改决定</li>
-            <li><strong>2.12.</strong> 用规则替代意志力</li>
+            <li>预测打分不等于最终仓位：简单等权买 Top-K 易踩行业扎堆、小盘流动性撞墙与边界噪声换手三大坑；组合优化负责在风险、约束与成本护栏下把 Alpha 变现为权重。</li>
+            <li>带成本 MVO 目标 <code>max<sub>w</sub> w<sup>⊤</sup>α − (λ/2) w<sup>⊤</sup>Σw − c‖w − w<sub>0</sub>‖<sub>1</sub></code> 靠 L1 范数构造“不交易缓冲区”；但 3,000 股全样本协方差需估 <strong>4,501,500</strong> 个参数，远超历史天数致矩阵奇异、沦为“误差最大化机器”。</li>
+            <li><strong>Barra 模型 <code>Σ = X F X<sup>⊤</sup> + Δ</code></strong> 以 40 个行业风格因子将 3,000 股协方差参数压缩超 1,178 倍至 <strong>3,820 个</strong>，保证严格正定并支撑风格与特质风险归因。</li>
+            <li>欧拉分解 <code>σ<sub>p</sub> = ∑ RC<sub>i</sub></code> 与 <code>examples/ex05_portfolio_opt.py</code> 实跑证明：等权中两类股票吞掉 <strong>93.2%</strong> 风险（回撤 −14.3%），逆波动率股票仍占 <strong>66.5%</strong>，唯完整协方差求解的风险平价（ERC）实现四资产严格均分 <strong>25.0%</strong>（波动 4.6%、回撤 −5.7%）。</li>
+            <li>执行算法在冲击成本与时间风险（Almgren–Chriss）间权衡：<strong>TWAP</strong> 匀速极简但午间易砸盘口，<strong>VWAP</strong> 贴合 A 股 U 形放量曲线是调仓主力，<strong>POV</strong> 动态跟随真实成交比例。</li>
+            <li>骑士资本 45 分钟亏 4.4 亿美元证明：<strong>风控必独立于策略焊死在发单出口前</strong>，由事前胖手指/价格笼子/自成交拦截、盘中限流与 <strong>Kill Switch</strong> 熔断、事后三方对账与 TCA 筑牢三道硬闸门。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
-          <details class="quiz__item">
-            <summary>有效市场假说为什么不等于市场永远正确?</summary>
-            <p>它说的是信息会快速进入价格,而不是价格永远等于价值——价格仍会因为情绪、交易限制和新信息的变化而偏离。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>随机游走想提醒投资者什么?</summary>
-            <p>如果当前信息已经进了价格,未来的价格变化主要来自难以预测的新信息,所以事前预测远比事后解释困难。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>为什么我说“回本就卖”不靠谱?</summary>
-            <p>因为市场不知道你的买入价,你的“本”只是你的心理参照点,不是基本面的锚。判断要从“现在值多少”出发而不是“离我的本多远”。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>散户“卖盈留亏”背后的机制是什么?</summary>
-            <p>前景理论的 S 形曲线:盈利区对确定性有偏好(怕回吐→赶紧收割),亏损区反转成风险偏好(不愿把浮亏坐实)→ 死扛。</p>
-          </details>
-        </section>
 
-        <section class="chapter-handoff">
-          <span class="chapter-handoff__label">下一步</span>
-          <h2>进入第四部分 · 宏观环境如何改变资产</h2>
-          <p>增长、通胀、央行、美元和金融危机怎样穿过市场,改变资产的现金流与折现率?</p>
-        </section>
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：N = 3,000 只股票，直估全样本协方差 Σ 需多少独立参数？改用 K = 40 个因子的 Barra 模型 Σ = X F X⊤ + Δ 后需估多少参数？压缩多少倍？</summary>
+            <div class="quiz__a">
+              <p>全样本对称协方差需 <code>3,000 × 3,001 / 2 = 4,501,500</code> 个参数。Barra 模型中暴露矩阵 <var>X</var> 当日直接观测，仅需估 40 × 40 对称阵 <var>F</var> 的 <code>40 × 41 / 2 = 820</code> 个参数 + 对角阵 <var>Δ</var> 的 <code>3,000</code> 个特质方差 = <strong>3,820 个参数</strong>，参数量压缩 <code>4,501,500 ÷ 3,820 ≈ 1,178.4 倍</code>，彻底消除矩阵奇异与估计噪声灾难。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：对照 examples/ex05_portfolio_opt.py 实跑数据，等权组合四类资产各放 25% 资金，为何股票竟吃掉 93.2% 风险、国债甚至是 −1.4%？为何逆波动率仍让股票占 66.5%？</summary>
+            <div class="quiz__a">
+              <p>由 <code>RC<sub>i</sub> = w<sub>i</sub>(Σw)<sub>i</sub> / σ<sub>p</sub></code>，风险贡献取决于自身波动及与组合的协方差。等权里大盘（17.9%）与小盘（24.0%）波动远超国债（4.6%）且两股 +0.78 高度正相关，合力吃掉 39.2% + 54.0% = <strong>93.2%</strong> 风险；国债与主导股市呈 −0.24 / −0.22 负相关，令 <code>(Σw)<sub>国债</sub> &lt; 0</code> 起到轻微对冲降波作用，故呈 <strong>−1.4%</strong>。逆波动率仅用对角线 <code>1/σ</code>，忽略大盘小盘 +0.78 非对角强正相关，股票依然占据 66.5% 风险。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：需买入某 A 股当日总成交额的 8%。对照 U 形日内盘口（早盘半小时占 22%、午间 11:00–11:30 占 7%），计算 TWAP 与 VWAP 在两时段的真实市场参与率差异。</summary>
+            <div class="quiz__a">
+              <p>用 <strong>TWAP</strong>（每半小时买总单 12.5% = 全天市场成交的 1.0%）：早盘参与率仅 <code>1.0% ÷ 22% ≈ 4.5%</code>，可午间缩量期骤飙至 <code>1.0% ÷ 7% ≈ 14.3%</code>（翻三倍多！），极易扫穿薄弱卖盘推高滑点。改用 <strong>VWAP</strong>：早盘买全天市场 <code>8% × 22% = 1.76%</code>、午间缩至 <code>0.56%</code>，两时段参与率平稳锁定在 <strong>8.0%</strong>，冲击均匀可控。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：吸取骑士资本 45 分钟亏 4.4 亿美元的惨痛教训，为独立发单风控网关设计 3 条策略绝不能绕过的硬性拦截规则（写明触发条件与动作）。</summary>
+            <div class="quiz__a">
+              <p><strong>规则一（胖手指 + 价格笼子）</strong>：单笔子单金额 &gt; 净值 1% 或限价偏离买一/卖一 ±2%，微秒级直接拒单并高优告警。</p>
+              <p><strong>规则二（发单限流 + 母单超买锁死）</strong>：单标的 10 秒报单超 5 笔（或全账户每分钟超 60 笔），或当日累计买单（已成 + 在途）超母单目标 100%，立即拒单并暂停策略通道，扼杀死循环。</p>
+              <p><strong>规则三（日内亏损与断联自动 Kill Switch）</strong>：盘中实时盯市单日亏损破净值 1.5% 或行情/回报心跳中断超 5 秒，强制熔断——禁开新仓、按序撤回全部挂单并电话告警待人工核查解锁。</p>
+            </div>
+          </details>
+        </div>
 
+        <p class="muted">
+          至此，第四部分“量化核心：因子、数据与回测”圆满收官——从有效市场、因子、点时数据、回测、机器学习到组合优化、风控与交易执行，现代量化流水线已全线贯通。下一章正式踏入第五部分“量化策略谱系”：<a class="xref" href="chapter-20.html">第 20 章 · 指数增强策略：跟踪误差与风格约束</a>。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

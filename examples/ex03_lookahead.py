@@ -14,6 +14,7 @@ WARMUP = 25
 
 
 def _nav(honest, stocks):
+    by_code = {s.code: s for s in stocks}
     holdings = {}
     nav = [1.0]
     n_days = len(stocks[0].prices) - 1
@@ -21,7 +22,7 @@ def _nav(honest, stocks):
         day_ret = 0.0
         if holdings:
             for code, w in holdings.items():
-                s = next(x for x in stocks if x.code == code)
+                s = by_code[code]
                 day_ret += w * (s.prices[t] / s.prices[t - 1] - 1)
         nav.append(nav[-1] * (1 + day_ret))
 

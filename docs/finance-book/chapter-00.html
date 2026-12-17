@@ -3,173 +3,699 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 0 章 · 钱不是财富: 从一座只有鱼的小岛讲起 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="从真实财富、储蓄、资本和金融的起点讲起。" />
+    <title>第 0 章 · 导论：这本书到底在讲什么 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从一座只有鱼的小岛出发，分清真实财富与货币，看懂跨期借贷、资产定价四层驱动，以及从金融零基础走向可信量化研究的全书路线图。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 0 章 · 导论：这本书到底在讲什么" />
+    <meta
+      property="og:description"
+      content="从一座只有鱼的小岛出发，分清真实财富与货币，看懂跨期借贷、资产定价四层驱动，以及从金融零基础走向可信量化研究的全书路线图。"
+    />
+    <meta property="og:url" content="https://books.androidftp.top/finance/chapter-00.html" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="0">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第一部分 · 金融为什么存在 · 第 0 章</p>
-        <h1>钱不是财富: 从一座只有鱼的小岛讲起</h1>
-        <p class="lead">这一章先不谈K线,不谈基金,更不谈量化模型。我们只回答一个最底层的问题:钱到底是不是财富?答案是否定的——钱只是调动财富的工具,真正的财富是能吃、能住、能治病、能提高效率的真实东西。这个地基不打牢,后面每个金融术语都会变成背下来的咒语。我们借一座只有三个人的小岛,把这件事彻底想透。你会看到,同一个借鱼的小场景,能一路长出储蓄、资本、利息、货币这一串概念——它们不是背出来的,是推出来的。</p>
+        <p class="chapter__eyebrow">第 0 章 · 第一部分 · 金融底层：钱、信用与银行</p>
+        <h1>导论：这本书到底在讲什么</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线一</span>
-            <span>本部分第 1 / 5 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>真实财富有限,为什么人类还需要货币、信用、银行和市场?</p>
-          <p class="chapter-context__outcome">读完后,你能沿着资源、时间和风险解释金融系统,不再把金融理解成一堆产品名词。 </p>
-        </section>
+        <p class="lead">
+          打开行情软件，屏幕上是跳动的红绿数字、层层叠叠的买卖盘口与起伏不定的收益率曲线。
+          许多计算机或理工科背景的读者初入量化，习惯把这些价格序列直接当作普通的时间序列信号，
+          套上特征工程与深度学习模型就开始拟合。然而，金融价格从来只是真实世界的投影：
+          每一根 K 线背后，都站着生产工具、契约权利、资金成本与交易制度。
+          在写下第一行因子代码之前，本章用一座孤岛上的几条鱼，把整套金融与量化体系的物理起点立稳。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>钱不是财富本身,真实产出和生产能力才是财富。</li>
-            <li>储蓄不是抠门,而是给未来投资留出资源。</li>
+            <li><strong>真实财富与货币的边界</strong>：为什么全社会账户同时多加三个零不会让任何人更富裕，以及储蓄如何经由资本抬升生产率；</li>
+            <li><strong>金融系统的物理起点</strong>：为什么“借一条鱼”在签约瞬间零产出，却能通过跨期配置与风险转移扩大整个社会的产出边界；</li>
+            <li><strong>价格曲线的四层驱动</strong>：一条股价走势如何拆解为现金流、折现率、风险溢价与市场微结构噪声；</li>
+            <li><strong>程序员学量化的典型盲区</strong>：脱离底层资产权利、公司行动与交易规则，直接对价格序列做机器学习为何容易在实盘失灵；</li>
+            <li><strong>全书七部分知识架构</strong>：从第 0 章到第 27 章的逻辑依赖，以及正文、12 个交互实验台与 6 份零依赖 Python 源码的协同用法。</li>
           </ul>
         </section>
 
+        <h2>1. 真实财富与货币：如果今晚所有人账户多三个零</h2>
+        <p>
+          设想一个思想实验。今晚零点，中央清结算系统执行一条全局指令：全国每个人的银行存款、纸币面额、
+          工资合同、房贷本金以及所有商品标价，在同一毫秒全部乘以 1,000——所有账本数字末尾统一补上三个零。
+          你睡前存款 5 万元，醒来变成 5,000 万元；5 元的豆浆变成 5,000 元，300 万元的公寓变成 30 亿元。
+        </p>
+        <p>
+          天亮之后，社会变富了一千倍吗？清点物理世界即可给出答案：可居住的房屋面积、电网每小时的发电量、
+          田里的小麦、机房里的服务器、值班医生的人数以及每个人每天的 24 小时，通通维持原样。
+          账面数字放大了一千倍，社会满足人类衣食住行与医疗娱乐的能力纹丝未动。
+        </p>
+        <p>
+          这个实验把两个常被混为一谈的概念彻底切开：账面上流动的数字叫<strong>货币</strong>，它是记账凭证与索取权；
+          真正能改善生活或继续生产物品的实物与服务能力——食物、住房、电力、芯片、算法与协作效率——才叫<span class="term">真实财富（real wealth）</span>。
+          握住这把尺子，以后看到央行扩表、资产泡沫或名义收益翻倍时，你总能穿透数字追问一句“实物产出到底增加了没有”。
+        </p>
 
-        <h2 class="case-heading reveal"><span class="case-study__label">概念现场</span> 1. 沙漠里的第一瓶水,为什么比第十盘自助餐值钱</h2>
-<p>一个人在沙漠里走了半天,第一瓶水能救命;喝完九瓶以后,第十瓶水大概只配拿来洗脸。同样是一瓶水,给人的满足却一路往下掉。经济学给这种感觉起了一个听起来很正经的名字:边际效用递减。翻成人话就是,同一种东西越多,下一份通常越没那么香。</p><p>它解释了很多看似矛盾的价格。水对生命比钻石重要,日常却比钻石便宜,因为城市里下一杯水很容易得到,下一颗钻石却难得多。人做选择时,比较的不是<span class="hl">“水这个物种”</span>和<span class="hl">“钻石这个物种”</span>谁伟大,而是眼前再多一单位,能给自己增加多少好处。</p><p>把它接回家庭配置,应急金的前几万元效用极高,因为它能挡住失业、住院和临时开支;现金堆到远超需要以后,下一万元的安全感就会变薄,长期收益的机会成本反而变重。资产配置不是给每一块钱同一份工作,而是按它在组合里的边际作用分工。</p>
+        <h3>水与钻石：为什么价格永远在“边际”上形成</h3>
+        <p>
+          如果价格取决于“总用处”，维系生命的水理应远贵于不能吃喝的钻石；现实恰恰相反。
+          解开这个悖论的钥匙是<span class="term">边际效用（marginal utility）</span>。
+          市场交易面对的极少是“拥有全部的水还是彻底断水”，而是“<strong>多要一单位还是少要一单位</strong>”。
+          在供水充沛的城市，喝足水后额外一升水的新增满足感极低；钻石供给极度稀缺，额外一克拉带来的稀缺效用依然高昂。
+          成交价由最后一笔愿意成交的买卖双方在边际上敲定。这一规律将在<a class="xref" href="chapter-10.html">第 10 章</a>的订单簿撮合中以最直观的形式重现。
+        </p>
 
-        <h2>2. 先把世界缩小成一座岛</h2>
-<p>先做一个思想实验。假设今晚央行行行好,给全国每个人的银行卡里都打进一百万,明早醒来人人账户七位数。问题来了:明天全国人民是不是都变富了?十有八九你的第一反应是<span class="hl">“那还用说”</span>。但正确答案是:不会。一毛钱的<a class="term term-link" href="glossary.html#g-真实财富" title="查看术语：真实财富">真实财富</a>都没有多出来。想清楚为什么不会,你就已经摸到了金融世界的大门把手。</p><p>我们把这一步推演走完,别停在结论上。钱发下去的头几天,大家冲进商店抢购,商家乐坏了;货架很快见底,进货补不上,商家只剩一个动作:涨价。鱼、米、房、药的产量没多一件,想抢的人却多了一倍,结局只能是标价跟着账户数字一起翻倍,两头一抵消,谁也没真富。</p><div class="callout callout--note reveal"><span class="callout__title">先想清楚再发钱</span><p>发钱这个念头真正要看的不是屏幕上的数字变大,是仓库里的实物有没有变多。盯住<span class="hl">“真实商品有没有多生产一件”</span>这件事,就不会被任何<span class="hl">“发钱刺激”</span>的故事晃花眼。这条直觉,在后面章节的<a class="term term-link" href="glossary.html#g-通胀" title="查看术语：通胀">通胀</a>、量化宽松的讨论里,每次都会再回来。</p></div><p>为了把这扇门推开,我们把复杂世界压缩成一座小岛。岛上只有三个人:阿岛、小渔和老仓。没有纸币,没有银行,没有交易软件,没有央行。每个人每天要吃饭,饭只有一种:鱼。一条鱼刚好够一个人吃一天。捕鱼的方式也原始得可爱:挽起裤脚下海,徒手抓。运气好,抓一条,今天有饭吃;运气差,颗粒无收,饿着。</p><div class="callout callout--warn reveal"><span class="callout__title">注意</span><p>注意,这座岛上已经有经济问题了,而且是最根本的那个:不是“钱不够”,而是“每天能生产出来的东西太少”。三个人一天最多抓三条鱼,全岛一天最多消费三条鱼。这时候你就算连夜给每人发一万张印得漂漂亮亮的纸票,只要鱼没多,他们的生活不会有一丝一毫的真实改善——纸票又不能烤着吃。</p></div><p>这就是整本书的第一块地基:真实财富不是账户里的数字,而是能满足生活、提高效率、解决问题的真实东西。鱼是财富,房子、药、机器是财富;放到今天,一台稳定运行的服务器、一套少出 bug 的部署系统,也是财富。钱是好用的工具,但钱不是这些东西本身。把工具和东西搞混,是后来一切金融误解的总源头。</p><p>顺手拆掉第一个误区:一个人变富和全社会变富,不是同一回事。只给你一个人打一百万,别人没有,你确实能买走更多真实东西;可人手一百万时,大家抢的还是原来那批货。这就像在程序里给每个用户的积分统一加两个零——排行榜顺序纹丝不动,库存一件没多,变长的只是显示位数。盯住<span class="hl">“真实东西有没有变多”</span>,就不会被数字游戏晃花眼。</p><div class="callout callout--tip reveal"><span class="callout__title">看完后应该记住什么</span><p>一个社会真正变富,不在于票据变多,而在能生产、保存、交换、使用的真实东西变多。
-带着这句话往后读:每一章再讲一个概念时,先问它最终落在哪一件真实东西上——是生产率,是风险转移,还是只是数字在屏幕上换位。</p></div>
+        <h3>孤岛上的渔网：储蓄、资本与生产率闭环</h3>
+        <p>
+          账本加零造不出真实财富，真实财富究竟如何增长？我们借用《小岛经济学》的极简设定，把现代经济压缩成一座只有三名居民（Able、Baker、Charlie）的荒岛：没有纸币，没有银行，唯一食物是浅海里的鱼。
+        </p>
+        <p>
+          起初三人全部徒手捕鱼：每人每天拼尽全力捕 1 条、吃 1 条。全岛物理账本是：<strong>日总产出 3 条，日总消费 3 条，日结余 0 条</strong>。
+          每个人都被锁死在温饱线上，腾不出时间建房、制陶或造船，经济停在零增长。
+        </p>
+        <p>
+          打破僵局始于一个克制的决定：Able 连续两天每天只吃半条鱼，省下 1 条鱼的口粮。
+          这种“今天少消费、把实物留给明天”的行为叫<span class="term">储蓄（saving）</span>，物理本质是<span class="term">延期消费（deferred consumption）</span>。
+          第三天，Able 吃着攒下的口粮，脱产一天把藤蔓编成渔网。渔网本身不能吃，却改写了生产函数——
+          从第四天起，Able 带着渔网每天稳捞 <strong>2 条鱼</strong>（生产率提升 100%）。
+          由延期消费转化而来、专门放大未来产出的工具、机器、厂房、软件与知识，统称为<span class="term">资本（capital）</span>。
+        </p>
+        <p>
+          当三人进一步集中余粮，腾出 5 天脱产联合造出一艘木筏与大拖网，日捕鱼能力便跃升至 <strong>10 条/天</strong>（相比三人徒手 3 条/天提升 +233%）。
+          全岛每天吃 3 条、净剩 7 条余粮，岛民由此得以分工建房、制陶、采药。
+          社会变富的唯一物理路径由此闭环：<strong>克制消费（储蓄） → 制造工具（资本） → 放大产出（<span class="term">生产率（productivity）</span>跃升） → 产生更大盈余</strong>。
+        </p>
 
-        <h2>3. 储蓄不是抠门,是给未来留出空间</h2>
-<p>岛上日子一天天过,阿岛某天夜里睡不着,琢磨一件事:每天抓一条吃一条,看似安稳,其实是个死循环——只要这套<span class="hl">“日出而渔、日落而饱”</span>的节奏不变,十年后他还是那个挽着裤脚在海里扑腾的人。改变只有一个入口:他得腾出一天不下海,去干一件眼下不赚钱的事。</p><p>为什么必须是<span class="hl">“腾出一天”</span>?因为一天只有二十四个小时,下海,时间就被当日的口粮占满;不下海,就得拿存货顶住。想打破循环,既不是<span class="hl">“更用力抓鱼”</span>,也不是<span class="hl">“等有空再说”</span>——每天都有鱼要抓,永远没空。唯一的活路,是从今天的口粮里切出一小块,买下一整天属于自己的时间。</p><p>但不下海就没鱼吃。怎么办?他今天少吃一点,硬省下一条鱼;明天靠这条存货顶住饥饿,空出整整一天,坐在沙滩上编出一张网。网一成,他每天能抓三条鱼,圈子就此打破。用程序员的话说,他给自己争取到了一天<span class="hl">“不计入当日报表”</span>的开发时间,然后用这一天写了个让自己效率翻三倍的工具。</p><p>来算一笔小账。<a class="term term-link" href="glossary.html#g-储蓄" title="查看术语：储蓄">储蓄</a>的成本是确定的、一次性的:一天少吃一条鱼。投资的回报是摊在未来的、持续的:网成之后每天多抓两条,十天就是二十条,二十倍的回报。拿一天确定的难受,换一串持续的增量,这笔交换就是全部投资的原型。以后评估任何投资,都可以回到这组数字上:今天的代价是多少,未来的增量从哪来、能持续多久。</p><div class="callout callout--tip reveal"><span class="callout__title">拿一天换一张网</span><p>你现在手里少一条鱼,明天网成之后每天多抓两条。短期的难受,换来的是长期能自由支配的产出曲线——这就是储蓄到投资到回报的最小闭环。下次你看任何<span class="hl">“项目”</span>,都把这条线再摆一遍:今天的代价是什、明天的增量是多少、能持续多久。三个格子里空格,就不该投。</p></div><p>这个过程里的每一步,在金融里都有名字。昨天少吃的那条鱼,叫储蓄;腾出来编网的那一天,叫投资;编好的那张网,叫<a class="term term-link" href="glossary.html#g-资本" title="查看术语：资本">资本</a>;每天从抓一条变抓三条,叫生产率提高。整条链条没有一步是金融术语炫技,全都是物理世界里的真事。</p><p>所以别再把储蓄理解成<span class="hl">“抠门”</span>或<span class="hl">“舍不得花钱”</span>。储蓄的本质是:今天不把资源消耗光,给明天留一块可以做大事的空间。这件事在你们团队里天天上演:一个从不留时间写测试、做自动化的项目组,每天都在<span class="hl">“抓一条吃一条”</span>,短期热火朝天、长期原地踏步——技术债就是这么欠出来的,小岛上的死循环也是这么来的。</p><p>这里还有个反直觉点:储蓄不是越多越骄傲。阿岛要是三百六十五天全在攒鱼,从不下海,他不是变强了,是先饿死了。储蓄是给未来留空间,不是把现在掐死——团队把全部人力砍去搞重构、停掉所有需求,结局一样难看。真正要练的,是找到那块<span class="hl">“不至于饿死、又够做大事”</span>的余地。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 400" role="img" aria-label="生产力复利阶梯:徒手一天 1 条鱼;饿一天省下 1 条当本钱;腾出一天编出渔网;网成后一天 3 条,十天多 20 条;阶梯尽头一面小旗写着财富上限等于生产率垫层">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">生产力的复利阶梯:从一天 1 条鱼到一天 3 条鱼</text>
-            <text x="450" y="56" text-anchor="middle" fill="#8499bd" font-size="12.5">每一级都要先垫一层:省一条鱼、腾一天工,产出才上一个台阶——垫层决定上限</text>
-            <rect x="40" y="284" width="170" height="56" rx="10" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="125" y="308" text-anchor="middle" fill="#bcc9dd" font-size="13" font-weight="800"><tspan x="125" y="308">①徒手抓鱼</tspan></text>
-            <text x="125" y="334" text-anchor="middle" fill="#f0c96a" font-size="17" font-weight="800">1 条/天</text>
-            <text x="125" y="270" text-anchor="middle" fill="#8499bd" font-size="11.5">吃 1 条,存下 0 条</text>
-            <rect x="240" y="240" width="170" height="100" rx="10" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="325" y="264" text-anchor="middle" fill="#bcc9dd" font-size="13" font-weight="800"><tspan x="325" y="264">②储蓄:饿1天</tspan></text>
-            <text x="325" y="290" text-anchor="middle" fill="#f0c96a" font-size="17" font-weight="800">省出 1 条鱼</text>
-            <text x="325" y="314" text-anchor="middle" fill="#8499bd" font-size="11.5">成本:1 条鱼 + 1 整天</text>
-            <text x="325" y="336" text-anchor="middle" fill="#8499bd" font-size="11.5">这两天产出是 0</text>
-            <rect x="440" y="195" width="170" height="145" rx="10" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="525" y="219" text-anchor="middle" fill="#bcc9dd" font-size="13" font-weight="800"><tspan x="525" y="219">③投资:编网1天</tspan></text>
-            <text x="525" y="245" text-anchor="middle" fill="#f0c96a" font-size="17" font-weight="800">织出 1 张网</text>
-            <text x="525" y="269" text-anchor="middle" fill="#8499bd" font-size="11.5">钱变资本:效率 ×3</text>
-            <text x="525" y="291" text-anchor="middle" fill="#8499bd" font-size="11.5">工具会磨损,要补要修</text>
-            <rect x="640" y="130" width="170" height="210" rx="10" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="725" y="154" text-anchor="middle" fill="#bcc9dd" font-size="13" font-weight="800"><tspan x="725" y="154">④渔网上岗</tspan></text>
-            <text x="725" y="180" text-anchor="middle" fill="#f0c96a" font-size="17" font-weight="800">3 条/天</text>
-            <text x="725" y="204" text-anchor="middle" fill="#8499bd" font-size="11.5">徒手 ×3,每天多 2 条</text>
-            <text x="725" y="226" text-anchor="middle" fill="#8499bd" font-size="11.5">10 天多 20 条</text>
-            <text x="725" y="248" text-anchor="middle" fill="#8499bd" font-size="11.5">回报 20 倍于那条鱼</text>
-            <path d="M 214 296 L 214 268 L 238 268" stroke="#f0c96a" stroke-width="2" fill="none"/>
-            <path d="M 414 246 L 414 218 L 438 218" stroke="#f0c96a" stroke-width="2" fill="none"/>
-            <path d="M 614 196 L 614 168 L 638 168" stroke="#f0c96a" stroke-width="2" fill="none"/>
-            <line x1="830" y1="50" x2="830" y2="130" stroke="#f0c96a" stroke-width="2.5"/>
-            <path d="M 830 54 L 868 64 L 830 74 Z" fill="rgba(240,201,106,0.85)"/>
-            <text x="830" y="98" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="800">财富上限</text>
-            <text x="830" y="116" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="800">= 生产率垫层</text>
-            <text x="450" y="376" text-anchor="middle" fill="#c9d4e8" font-size="13">一天 −1 条,换每天 +2 条:财富的上限不看票有多少,看生产率垫了多高——垫层以下的钱,只是账面数字</text>
-          </svg>
-          <p class="figure__cap">阿岛的账:储蓄省下 1 条鱼、腾出 1 天编网,产出从 1 条/天翻到 3 条/天,十天多抓 20 条——一天 −1 条换每天 +2 条。财富上限从来不看票加几个零,看生产率垫了多高。</p>
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">给工程师的对应视角：基础设施就是代码世界里的“渔网”</span>
+          <p>
+            软件团队若把 100% 工时全投向临时需求（徒手捕鱼），测试与发布全靠手工，交付上限很快锁死。
+            主动腾出一周迭代产能（储蓄），停止上线新功能去搭建自动化测试与 CI/CD 流水线（资本），后续每个迭代的可靠产出便能成倍放大（生产率跃升）。
+            量化里的点时数据管道与标准化回测引擎（<a class="xref" href="chapter-16.html">第 16 章</a>、<a class="xref" href="chapter-17.html">第 17 章</a>），扮演的正是同一角色。
+          </p>
         </div>
-        <h2>4. 资本不是一个骂人的词</h2>
-<p><span class="hl">“资本”</span>这个词,日常聊天里常常自带情绪。但在金融和经济的语境里,先把它还原成一句朴素的大白话:资本就是能帮你在未来生产更多东西的工具。渔网是资本,船、仓库、机器是资本,你手边的电脑、写得顺手的框架、一套能拦住低级错误的 CI 流水线,统统是资本。资本不等于坏,也不等于剥削,它先是个工具概念。</p><div class="callout callout--warn reveal"><span class="callout__title">注意</span><p>再注意一个容易被忽略的事实:资本从来不是从天上掉下来的。它几乎总是“先有人放弃一部分当前消费,再把省出来的资源投向未来”。回到岛上:没有阿岛饿着省下的那条鱼,就腾不出编网的那天;没有编网的那天,就没有后来的三倍产出。链条的起点,永远是一次“推迟享受”。这也是为什么说储蓄既是个人选择,也是整个经济的燃料——没有储蓄打底,投资就是无米之炊。</p></div><p>资本还有第二个常被漏看的特性:它会用旧。渔网泡在海水里,三天两头破洞,得花工夫补;船要修,服务器三年一换,框架两年就过时。一份投资值不值,看的是新增产出扣掉维护成本之后还剩多少——技术选型同理:一个框架省下的功夫,如果抵不过学它和伺候它的功夫,它就是负资产。</p><p>顺带分清一对经常被混用的词:钱不是资本。钱是调动资源的票,资本是真能干活的工具。多印一沓票,岛上不会多一张网;融资新闻刷屏,也不等于新工具真被造出来。判断资本有没有变多,别数钱,数网、数船、数流水线。</p><p>这正是《小岛经济学》这类讲法值得借鉴的地方:它不甩公式,而是先把经济增长的来路摆给你看——增长不是喊消费喊出来的,是储蓄、投资、工具、分工和生产率,一层一层堆出来的。以后你听到任何关于<span class="hl">“拉动经济”</span>的宏大口号,都可以先拿小岛这把尺子量一量:真实生产工具有没有变多?生产率有没有变高?</p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 390" role="img" aria-label="消费钱与资本钱对比图:花完就结束消费路径,投入工具开启复利路径">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">同样的 100 元是该消费,还是去买一张渔网?</text>
-            <rect x="70" y="90" width="350" height="200" rx="10" fill="rgba(122,167,240,0.18)" stroke="#7aa7f0"/>
-            <text x="245" y="118" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">消费钱:花完就没了</text>
-            <text x="245" y="146" text-anchor="middle" fill="#bcc9dd" font-size="12">换鱼、换面包,换一顿丰足</text>
-            <text x="245" y="168" text-anchor="middle" fill="#bcc9dd" font-size="12">今天多 100 元 → 今天多 100 元的食物</text>
-            <text x="245" y="196" text-anchor="middle" fill="#bcc9dd" font-size="12">它不再参与明天</text>
-            <text x="245" y="224" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">资产路径到这截断</text>
-            <text x="245" y="254" text-anchor="middle" fill="#8499bd" font-size="12">必要消费没错,只是别误会这笔钱还能回来</text>
-            <rect x="470" y="90" width="350" height="200" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="645" y="118" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800">资本钱:花出去转一圈还能回来</text>
-            <text x="645" y="146" text-anchor="middle" fill="#bcc9dd" font-size="12">拿去买渔网、买学费、买一台机器</text>
-            <text x="645" y="168" text-anchor="middle" fill="#bcc9dd" font-size="12">今天少 100 元 → 之后每天多打 3-7 条鱼</text>
-            <text x="645" y="196" text-anchor="middle" fill="#bcc9dd" font-size="12">钱换了形状,进入了生产工具</text>
-            <text x="645" y="224" text-anchor="middle" fill="#8fb37a" font-size="13" font-weight="800">这条路径会利滚利</text>
-            <text x="645" y="254" text-anchor="middle" fill="#8499bd" font-size="12">复利故事从这里开始</text>
-            <text x="450" y="332" text-anchor="middle" fill="#bcc9dd" font-size="12.5">区分不在于金额大小,在于这笔钱是今天花掉,还是换一个能持续为你生钱的形态</text>
-            <text x="450" y="356" text-anchor="middle" fill="#bcc9dd" font-size="12.5">接下来全书的信用、股票、债券、衍生品,本质都是在为这“资本钱”再造出来的循环做工具</text>
-          </svg>
-          <p class="figure__cap">资本不是一个骂人的词,它是“克制今天、投向将来”的代名词。只要同一块钱能转去当渔网,复利就有了生根的地方。</p>
+        <h2>2. 借一条鱼如何长出金融：跨期配置与风险转移</h2>
+        <p>
+          Able 有了渔网之后，一个新问题冒了出来：他每天捕 2 条鱼、吃 1 条，多余的 1 条鱼如果留在沙滩上，
+          烈日一晒两天就臭了。与此同时，岛上另外两人各怀想法：
+        </p>
+        <ul>
+          <li><strong>Baker 的诉求</strong>：他亲眼见识了渔网的威力，也想脱产两天编织一张新网。他缺少的正是那两天不下海时的 2 条口粮。</li>
+          <li><strong>Charlie 的诉求</strong>：他观察到远海鱼群更密，想脱产 6 天造一艘深海木筏。但远海风浪莫测——如果成功，出海一次能捕回 20 条鱼（假设概率 70%）；如果遇上礁石翻船，木筏损毁且颗粒无收（假设概率 30%）。</li>
+        </ul>
+        <p>
+          如果没有交易安排，Able 的余鱼只能白白烂掉，Baker 永远停留在徒手抓鱼，Charlie 的远海计划也无从启动。
+          此时，Able 与 Baker 坐下来签了一份最古老的口头契约：<strong>Able 今天借给 Baker 2 条新鲜鱼；Baker 承诺第 6 天结束前归还 3 条鱼</strong>（2 条本金 + 1 条利息）。
+          就在这份约定达成的瞬间，<span class="term">金融（finance）</span>诞生了。
+        </p>
+        <p>
+          请盯紧物理守恒定律：在签约的那一秒，岛上依然只有那几条鱼，<strong>金融契约本身没有凭空变出半条新鱼</strong>。
+          它完成的是两项纯靠个体自给自足无法做到的资源调度：
+        </p>
+        <ol>
+          <li><strong>跨期资源配置（intertemporal resource allocation）</strong>：把 Able“今天用不完、留着会腐烂的余粮”，精准转移到 Baker“今天急需、投入资本品后能产生高回报的工期”上，让整个社会提前拥有第二张渔网。</li>
+          <li><strong>风险转移与分担（risk transfer）</strong>：如果 Able 愿意拿出 6 条余鱼资助 Charlie 造深海木筏，约定“翻船算我亏，捕到鱼按五五分成”，那么 Able 就替资金薄弱的 Charlie 扛起了 30% 的失败风险，换取成功时 10 条鱼的高额分成。</li>
+        </ol>
+        <p>
+          注意这两份契约的结构差异：借给 Baker 的那份约定无论捕鱼多寡都固定归还 3 条，这是<span class="term">债权（debt）</span>的雏形（<a class="xref" href="chapter-02.html">第 2 章</a>、<a class="xref" href="chapter-05.html">第 5 章</a>）；
+          投入 Charlie 木筏、共担成败按比例分鱼的那份，则是<span class="term">股权（equity）</span>的雏形（<a class="xref" href="chapter-04.html">第 4 章</a>）。
+          现实世界里万亿规模的债券市场、股票市场与风险投资，全部是从这两张契约演化出来的变体。
+        </p>
+
+        <h3>两种结局的六日账本：金融放大产出，也界定谁来扛亏</h3>
+        <p>
+          为了看清借鱼契约在成功与失败时各自如何结算，我们逐日核对 Able 借出 2 条鱼给 Baker 后，
+          第 1 天到第 6 天的实物与权利账本。约定如下：第 1—2 天 Baker 脱产织网（捕 0 条，吃借来的 2 条）；
+          第 3—6 天（共 4 天）Baker 下海捕鱼，每天仍需吃掉 1 条维持体力（4 天共消耗 4 条）。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>情境</th>
+                <th>Baker 第 3—6 天总产出</th>
+                <th>到期偿付结算</th>
+                <th>Able 净结果（对比借出 2 条）</th>
+                <th>Baker 净结果</th>
+                <th>全岛真实财富净变化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>基准：不发生借贷</strong></td>
+                <td>4 天徒手捕 4 条（前 2 天捕 2 条，6 天合计 6 条）</td>
+                <td>无借贷往来</td>
+                <td class="is-cold">2 条余鱼腐烂（实得 0 条）</td>
+                <td>收支相抵，无渔网</td>
+                <td>0 张新渔网，日产能停留在 4 条</td>
+              </tr>
+              <tr>
+                <td><strong>结局 A：织网顺利履约</strong></td>
+                <td>持网每天 2 条，4 天共捕 <strong>8 条</strong>（吃 4 条，余 4 条）</td>
+                <td>按约归还 Able <strong>3 条</strong></td>
+                <td class="is-pos">收回 3 条（净赚 +1 条利息）</td>
+                <td class="is-pos">留存 +1 条余鱼 + 永久拥有 1 张渔网</td>
+                <td class="is-pos">多出 1 张渔网 + 额外 2 条净余鱼，全岛日产能永久升至 5 条</td>
+              </tr>
+              <tr>
+                <td><strong>结局 B：风暴断网违约</strong></td>
+                <td>第 3 天网毁，只能徒手捕 <strong>4 条</strong>（全部吃掉维生）</td>
+                <td>无力履约，归还 <strong>0 条</strong></td>
+                <td class="is-neg">损失 2 条储蓄（净亏 −2 条）</td>
+                <td class="is-cold">6 天勉强温饱，无网无结余</td>
+                <td class="is-neg">2 天织网劳动与 2 条余鱼沉没，日产能未提升</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 0-1：同一笔“借 2 还 3”跨期契约在履约与违约两种物理结果下的账本归宿。</p>
         </div>
-        <h2>5. 金融从借一条鱼开始</h2>
-<p>现在小渔眼红了,也想编网。问题来了:他没有存鱼。按老剧本,他只要明天不下海就饿死,网永远是个梦。这时候阿岛出场了——他有网,每天抓三条,吃一条、存两条,是个<span class="hl">“有产阶级”</span>。阿岛想了想,借给小渔一条鱼:你今天别下海了,拿这条鱼顶一天,去编网;编好之后,你不仅还我一条,再多还我一条,算是谢礼。</p><p>把这笔账的数字摆出来,看看双方到底图什么。小渔借一条、还两条,利息相当于一条,听着吓人;可网编成后他每天多抓两条,渔网开工第一天就能连本带息还清,从第二天起每天净多两条落进自己兜里。阿岛收回两条,也比让存鱼躺在架子上发臭强。一方出资源,一方出计划,多出来的产出两家分——合理的利息不是零和,是蛋糕做大之后的分成。</p><p>恭喜,你刚刚目睹了人类历史上第一笔贷款。拿掉鱼和海,它和今天银行里发生的任何事,结构一模一样:一个人手里有多余的资源,另一个人手里有能提高未来产出的计划,金融把这两头接上。再划两个重点:第一,借出去的那条鱼不是凭空变出来的,它来自阿岛前一天真实的储蓄;第二,<span class="hl">“还两条”</span>不能只是口头客气,它最终要靠小渔的网真的捕到更多鱼才兑现得了。</p><p>再把失败那条支线也看完。假设小渔网没编成:鱼被吃掉了,欠的两条还不上,全岛总财富反而少了一条——消费发生了,资本没长出来。这笔坏账提醒我们:<a class="term term-link" href="glossary.html#g-信用" title="查看术语：信用">信用</a>放大的是<span class="hl">“计划的后果”</span>,计划成了皆大欢喜,计划砸了损失同样被放大。金融本身不创造价值,它放大真实世界里已经在发生的事。</p><div class="callout callout--note reveal"><span class="callout__title">金融只是在放大已经在发生的事</span><p>金融不造鱼,金融放大鱼。给编网的人资源,网就多织几副;给吹牛的人资源,吹牛就被放大成全岛的亏损。所以金融的好坏不取决于金融本身,取决于它把钱递给了谁的计划。</p></div><p>于是<span class="hl">“信用”</span>这个词也褪去了神秘感:信用不是魔法,就是<span class="hl">“今天拿到资源,未来按承诺兑现”</span>。而利息也不是凭空伸出来的黑手,它至少要补偿出借人三样东西:等待——这一条鱼阿岛自己晚吃了很久;风险——万一小渔网没编成,或者编成后赖账呢;不方便——这段日子里阿岛自己要是急用鱼,也拿不回来。等待、风险、不方便,这三样在几千年后的今天,依然是<a class="term term-link" href="glossary.html#g-利率" title="查看术语：利率">利率</a>最底层的组成部分。</p>
 
-        <h2>6. 钱出现以后,事情更方便,也更容易误解</h2>
-<p>小岛慢慢热闹起来:有人专捕鱼,有人专编网,有人修船,有人管仓库,还有人开课教新手。要在这样的分工社会里一直坚持<span class="hl">“以鱼换一切”</span>,谁都受不了——修船师傅总不能把工钱全换成一堆两天就臭的鱼抱回家吧。大家的出路是:仓库出面收鱼、保管鱼,存鱼的人拿到一张<span class="hl">“鱼票”</span>,凭票随时回仓库领鱼。鱼票本身不能吃,但人人信它能换到鱼,于是它开始在岛上流通,钱就这么诞生了。</p><p><span class="hl">“以鱼换一切”</span>到底卡在哪?卡在匹配。修船师傅想要鱼,可教课的想要木柴——你有的恰是对方要的、对方有的恰是你要的,两个条件得同时成立,交易才成。这就像没有统一接口的微服务群:N 个服务两两直连,连接线有 N(N-1)/2 条;引入统一接口后,每个服务只接一次,复杂度瞬间降维。鱼票就是那个统一接口。</p><p>鱼票一上岗,效率立竿见影:修船的收票不用收鱼,教课的先把票攒着,想吃时再去换。但注意,方便的另一面诞生了一个全新风险:票和鱼可以脱离关系了。假如仓库里明明只有一百条鱼,外面却流通着两百张票,会发生什么?大家拿着票蜂拥到仓库,一张票自然就换不到一条鱼了——票毛了。这是全书反复要用的直觉,先在这儿埋个种子,下一章专门把它讲透。</p><p>这里藏着第二个反直觉点:票毛了的时候,并不是人人一起受损。欠着票债的人反而偷着乐——债务按票面算,票毛了债就轻了。最受伤的是攥着大把票攒钱的人和拿固定票薪的人。钱的缩水表面是<span class="hl">“大家都不值钱”</span>,骨子里是一场从攒钱人向欠债人的悄悄转移。</p><p>现代货币就是放大版鱼票。它让交换高效、让价格可比、让储蓄能穿越时间保存——这些都是真本事。但它值不值钱,最终仍取决于背后能换到多少真实商品和服务。所以你银行卡余额变多,不等于购买力变强;就像岛民手里的票变多,不等于盘子里的鱼变多。两句话放一起背下来,能帮你避开市面上大半关于“钱”的胡说八道。</p>
+        <p>
+          把结局 A 与结局 B 放在一起看，金融的双面性一目了然：在结局 A 里，借贷让原本要腐烂的 2 条鱼撬动了一张新渔网，
+          债权人、债务人与整个社会三方共赢；而在结局 B 里，物理世界的损失是实打实发生的（2 天造网劳动与 2 条口粮打了水漂），
+          金融契约没有消灭这项风险，它的作用是<strong>提前写明损失由谁兜底</strong>——因为 Baker 拿不出多余的鱼，
+          坏账损失最终由提供储蓄的 Able 承担。正是因为结局 B 永远存在，Able 才会在下一笔贷款中要求更高的利息补偿，
+          或者要求审核借款人的品行与抵押物。这便是<a class="xref" href="chapter-02.html">第 2 章</a>信用利差与违约风险定价的起点。
+        </p>
 
-        <h2>7. 从小岛直觉走向量化</h2>
-<p>讲到这里你可能会不耐烦:鱼啊网啊仓库啊,跟我要学的量化到底什么关系?关系比你想象的大得多。量化不是脱离真实世界的数字游戏——你在屏幕上看到的每个价格、每个收益率、每个<a class="term term-link" href="glossary.html#g-因子" title="查看术语：因子">因子</a>值,追到最后都必须对应真实世界里的某种现金流、某种风险、某种成本、某种约束。少了这层对应,模型再漂亮也是空中楼阁。</p><p>举个每个研究员都会撞上的场景:模型告诉你某只资产<span class="hl">“会涨”</span>。先别急着兴奋,马上追问一句:它凭什么涨?是未来真会赚更多钱(现金流变好)?是大家知道它风险大、要求更高回报(风险补偿变化)?是突然变好买卖了(<a class="term term-link" href="glossary.html#g-流动性" title="查看术语：流动性">流动性</a>变化)?还是——只是你在历史数据的噪声里看花了眼?如果这个问题答不上来,模型输出的那个精致分数,和算命先生的表情没有本质区别。</p><div class="callout callout--tip reveal"><span class="callout__title">模型分数第一关:它是从哪来的</span><p>任何策略里那个精致的<span class="hl">“上涨概率”</span>,先别问高不高,先问它从哪里来——是盈利变化、风险补偿变化、流动性变化,还是纯粹的历史噪声。如果说不出来源,就把它当成噪声对待。这是后面所有章节里,判断任何模型输出时的同一个起点。</p></div><p>这四个问号,就是以后每个模型信号的排查清单:现金流、风险补偿、流动性、数据噪声,逐项打勾。前三个都答得上来,信号才可能是真的;全答不上来,只剩噪声,那多半是它在冲你眨眼。</p><p>所以这本书的讲法是先金融、再市场、最后量化,顺序刻意不能反。岛上的直觉——财富是真实产出、储蓄给未来留空间、信用连着今天和明天、钱只是工具——会在后面每一章反复登场。没有这层直觉就冲进量化,结局通常是在旧数据里找星座图案:看着头头是道,一上实盘就现原形。</p>
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 370" role="img" aria-label="小岛生产率阶梯与跨期借贷闭环机制图">
+              <defs>
+                <marker id="ch0-arr-blue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#6ac3ff" />
+                </marker>
+                <marker id="ch0-arr-mint" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch0-arr-pink" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ff8fa3" />
+                </marker>
+                <marker id="ch0-arr-gold" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ffcf72" />
+                </marker>
+              </defs>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 460" role="img" aria-label="七级知识金字塔:底座是真实财富和信用,塔尖是人的纪律">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">小岛到量化的七级阶梯:底下不牢,上面一片乱</text>
-            <path d="M 60 400 L 840 400 L 790 340 L 110 340 Z" fill="rgba(122,167,240,0.12)" stroke="rgba(122,167,240,0.4)"/>
-            <text x="450" y="378" text-anchor="middle" fill="#bcc9dd" font-size="13">① 真实财富 · ② 信用与时间 · ③ 权利与资产</text>
-            <path d="M 110 340 L 790 340 L 740 280 L 160 280 Z" fill="rgba(122,167,240,0.2)" stroke="rgba(122,167,240,0.45)"/>
-            <text x="450" y="318" text-anchor="middle" fill="#bcc9dd" font-size="13">④ 市场制度 · ⑤ 数据与可见性</text>
-            <path d="M 160 280 L 740 280 L 690 220 L 210 220 Z" fill="rgba(240,201,106,0.15)" stroke="rgba(240,201,106,0.5)"/>
-            <text x="450" y="258" text-anchor="middle" fill="#bcc9dd" font-size="13">⑥ 因子与模型 · ⑦ 回测与实盘</text>
-            <path d="M 210 220 L 690 220 L 640 160 L 260 160 Z" fill="rgba(238,136,119,0.15)" stroke="rgba(238,136,119,0.5)"/>
-            <text x="450" y="198" text-anchor="middle" fill="#bcc9dd" font-size="13">⑧ 组合与风险控制</text>
-            <path d="M 260 160 L 640 160 L 590 100 L 310 100 Z" fill="rgba(240,201,106,0.25)" stroke="#f0c96a"/>
-            <text x="450" y="138" text-anchor="middle" fill="#bcc9dd" font-size="13">⑨ 你自己的判断与纪律</text>
-            <path d="M 310 100 L 590 100 L 450 40 Z" fill="rgba(240,201,106,0.35)" stroke="#f0c96a"/>
-            <text x="450" y="76" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">阅读者本人</text>
-            <text x="450" y="438" text-anchor="middle" fill="#bcc9dd" font-size="12.5">塔尖的问题常常是地基问题:数据错了不是回测的事,是制度、时间、资产理解都还没到位。这本书的每一章,都在帮你修某一级台阶</text>
-          </svg>
-          <p class="figure__cap">准备好读这本书的读者,这张图先记住:回测感受不到市场为什么乱,是因为你在用第七八层的工具,而第一、二层都还没锁住。</p>
+              <!-- 左侧面板: 生产率阶梯柱状对比 -->
+              <rect x="16" y="16" width="328" height="338" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="180" y="42" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">物理基础：储蓄与资本拉升生产率</text>
+
+              <!-- 坐标轴与网格线 -->
+              <line x1="62" y1="286" x2="324" y2="286" stroke="#46587a" stroke-width="1.4" />
+              <line x1="62" y1="74" x2="62" y2="286" stroke="#46587a" stroke-width="1.4" />
+              <line x1="62" y1="246" x2="324" y2="246" stroke="#46587a" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.55" />
+              <line x1="62" y1="186" x2="324" y2="186" stroke="#46587a" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.55" />
+              <line x1="62" y1="86" x2="324" y2="86" stroke="#46587a" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.55" />
+
+              <!-- Y轴刻度 (20px = 1条鱼, 基线 y=286) -->
+              <text x="54" y="290" text-anchor="end" fill="#8499bd" font-size="11">0</text>
+              <text x="54" y="270" text-anchor="end" fill="#ff8fa3" font-size="11">1</text>
+              <text x="54" y="250" text-anchor="end" fill="#8499bd" font-size="11">2</text>
+              <text x="54" y="190" text-anchor="end" fill="#8499bd" font-size="11">5</text>
+              <text x="54" y="90" text-anchor="end" fill="#8499bd" font-size="11">10</text>
+              <text x="34" y="68" fill="#8499bd" font-size="11">条/天</text>
+
+              <!-- 柱 1: 徒手捕鱼 = 1条 (全部用于生存消费) -->
+              <rect x="86" y="266" width="48" height="20" rx="3" fill="#46587a" />
+              <text x="110" y="258" text-anchor="middle" fill="#b6c5e1" font-size="12" font-weight="700">1 条</text>
+              <text x="110" y="305" text-anchor="middle" fill="#b6c5e1" font-size="11">徒手捕鱼</text>
+              <text x="110" y="320" text-anchor="middle" fill="#8499bd" font-size="10">结余 0</text>
+
+              <!-- 柱 2: 单人渔网 = 2条 (1消费 + 1余粮) -->
+              <rect x="168" y="266" width="48" height="20" rx="2" fill="#46587a" />
+              <rect x="168" y="246" width="48" height="20" rx="3" fill="#8ef0d1" />
+              <text x="192" y="238" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">2 条</text>
+              <text x="192" y="305" text-anchor="middle" fill="#eef4ff" font-size="11">单人渔网</text>
+              <text x="192" y="320" text-anchor="middle" fill="#8ef0d1" font-size="10">+100% 产能</text>
+
+              <!-- 柱 3: 三人木筏 = 10条 (3消费 + 7余粮) -->
+              <rect x="250" y="226" width="48" height="60" rx="2" fill="#46587a" />
+              <rect x="250" y="86" width="48" height="140" rx="3" fill="#6ac3ff" opacity="0.88" />
+              <text x="274" y="160" text-anchor="middle" fill="#08111f" font-size="10.5" font-weight="700">7 条</text>
+              <text x="274" y="254" text-anchor="middle" fill="#eef4ff" font-size="10" font-weight="700">3 条</text>
+              <text x="274" y="78" text-anchor="middle" fill="#6ac3ff" font-size="12" font-weight="700">10 条</text>
+              <text x="274" y="305" text-anchor="middle" fill="#eef4ff" font-size="11">三人木筏</text>
+              <text x="274" y="320" text-anchor="middle" fill="#6ac3ff" font-size="10">+233% 产能</text>
+
+              <!-- 单人生存消费基准虚线 -->
+              <line x1="62" y1="266" x2="236" y2="266" stroke="#ff8fa3" stroke-width="1.3" stroke-dasharray="5 4" />
+
+              <!-- 跃迁弯箭头 -->
+              <path d="M114 240 Q 144 205 178 228" fill="none" stroke="#ffcf72" stroke-width="1.6" marker-end="url(#ch0-arr-gold)" />
+              <text x="142" y="204" text-anchor="middle" fill="#ffcf72" font-size="10">省粮织网</text>
+              <path d="M196 220 Q 214 146 244 134" fill="none" stroke="#ffcf72" stroke-width="1.6" marker-end="url(#ch0-arr-gold)" />
+              <text x="198" y="156" text-anchor="middle" fill="#ffcf72" font-size="10">聚储造筏</text>
+
+              <!-- 图例 -->
+              <rect x="52" y="334" width="10" height="10" rx="2" fill="#46587a" />
+              <text x="67" y="343" fill="#8499bd" font-size="10">生存消费（1条/人天）</text>
+              <rect x="186" y="334" width="10" height="10" rx="2" fill="#8ef0d1" />
+              <text x="201" y="343" fill="#8499bd" font-size="10">可配置余粮（资本来源）</text>
+
+              <!-- 右侧面板: 跨期借贷与风险分担闭环 -->
+              <rect x="358" y="16" width="386" height="338" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="551" y="42" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">金融机制：余粮跨期配置与风险归宿</text>
+
+              <!-- 顶部节点: 储蓄者 -->
+              <rect x="446" y="60" width="218" height="44" rx="10" fill="rgba(106, 195, 255, 0.14)" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="555" y="79" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">储蓄者 Able（有余粮）</text>
+              <text x="555" y="96" text-anchor="middle" fill="#b6c5e1" font-size="10.5">每日盈余 1 条，留置则腐烂</text>
+
+              <!-- 下行箭头 1 -->
+              <line x1="555" y1="104" x2="555" y2="132" stroke="#ffcf72" stroke-width="1.8" marker-end="url(#ch0-arr-gold)" />
+              <text x="566" y="122" fill="#ffcf72" font-size="10.5">让渡当下购买力</text>
+
+              <!-- 中间节点: 金融契约 -->
+              <rect x="446" y="136" width="218" height="46" rx="10" fill="rgba(255, 207, 114, 0.14)" stroke="#ffcf72" stroke-width="1.5" />
+              <text x="555" y="156" text-anchor="middle" fill="#ffcf72" font-size="12" font-weight="700">金融契约（借 2 还 3）</text>
+              <text x="555" y="173" text-anchor="middle" fill="#b6c5e1" font-size="10.5">签约瞬间实物零增加，仅重构权利</text>
+
+              <!-- 下行箭头 2 -->
+              <line x1="555" y1="182" x2="555" y2="208" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#ch0-arr-blue)" />
+
+              <!-- 借款人资本形成 -->
+              <rect x="446" y="212" width="218" height="42" rx="10" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="555" y="230" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">借款人 Baker：脱产 2 天织网</text>
+              <text x="555" y="246" text-anchor="middle" fill="#b6c5e1" font-size="10.5">余粮转化为新生产工具（资本）</text>
+
+              <!-- 分叉至两种结局 -->
+              <path d="M510 254 L 468 282" fill="none" stroke="#8ef0d1" stroke-width="1.8" marker-end="url(#ch0-arr-mint)" />
+              <path d="M600 254 L 642 282" fill="none" stroke="#ff8fa3" stroke-width="1.8" marker-end="url(#ch0-arr-pink)" />
+
+              <!-- 结局 A: 履约 -->
+              <rect x="392" y="286" width="154" height="54" rx="10" fill="rgba(142, 240, 209, 0.14)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="469" y="305" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">结局 A · 履约成功</text>
+              <text x="469" y="321" text-anchor="middle" fill="#eef4ff" font-size="10.5">还 3 条 + 留 1 条 + 得网</text>
+              <text x="469" y="335" text-anchor="middle" fill="#b6c5e1" font-size="10">全岛产能永久抬升</text>
+
+              <!-- 结局 B: 违约 -->
+              <rect x="564" y="286" width="164" height="54" rx="10" fill="rgba(255, 143, 163, 0.14)" stroke="#ff8fa3" stroke-width="1.4" />
+              <text x="646" y="305" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">结局 B · 风暴违约</text>
+              <text x="646" y="321" text-anchor="middle" fill="#eef4ff" font-size="10.5">还 0 条，核销坏账</text>
+              <text x="646" y="335" text-anchor="middle" fill="#b6c5e1" font-size="10">储蓄者吸收 2 条损失</text>
+
+              <!-- 本息回流闭环箭头 -->
+              <path d="M392 312 C 368 312, 368 82, 440 82" fill="none" stroke="#8ef0d1" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#ch0-arr-mint)" />
+              <text x="383" y="200" text-anchor="middle" fill="#8ef0d1" font-size="10.5" transform="rotate(-90 383 200)">本息 3 条回流再投资</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 0-1：左图展示真实财富增长的物理阶梯（储蓄 → 资本 → 生产率）；右图展示金融契约如何在不凭空制造实物的前提下，通过跨期借贷扩大全岛产能，并在失败时界定损失归属。</p>
+        </div>
+
+        <h2>3. 从真实世界到量化模型：一张价格曲线背后的四层驱动</h2>
+        <p>
+          把视角从小岛拉回现代金融市场。假设你正在研究一只 A 股上市公司股票，
+          过去三个月它的价格从 100 元一路波动到 111 元，又跌回 82 元。在屏幕上看，这只是数组 <code>prices = [100.0, ..., 111.1, ..., 81.7]</code> 里的一串浮点数；
+          但在金融定价的底层，任何一次价格变动都由<strong>四层完全不同的驱动机制</strong>叠加而成：
+        </p>
+        <ol>
+          <li><strong>第一层：现金流预期（Cash Flow Expectations）</strong>。公司卖出了更多产品、毛利率提高，或者核心专利被竞争对手击穿，市场随之修正对它未来能赚多少自由现金流的估计（<a class="xref" href="chapter-04.html">第 4 章</a>、<a class="xref" href="chapter-12.html">第 12 章</a>）。</li>
+          <li><strong>第二层：无风险折现率（Risk-Free Discount Rate）</strong>。公司经营一切如常，但央行降息或通胀预期回落，导致国债收益率下行，未来每一块钱折算到今天的现值同时抬高（<a class="xref" href="chapter-01.html">第 1 章</a>、<a class="xref" href="chapter-02.html">第 2 章</a>、<a class="xref" href="chapter-03.html">第 3 章</a>）。</li>
+          <li><strong>第三层：风险溢价与风格偏好（Risk Premium &amp; Factor Pricing）</strong>。宏观不确定性升温或机构资金风格切换，市场对承担股票波动索要的额外补偿（股权风险溢价）扩大，价值、动量、小盘、质量等共同风格因子发生轮动（<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-15.html">第 15 章</a>）。</li>
+          <li><strong>第四层：市场微结构与流动性噪声（Market Microstructure Noise）</strong>。盘口买卖价差、机构大额申赎被迫扫单、涨跌停排队、散户短期追涨杀跌，在分钟级到周度尺度上把成交价推离公允价值（<a class="xref" href="chapter-10.html">第 10 章</a>、<a class="xref" href="chapter-11.html">第 11 章</a>）。</li>
+        </ol>
+
+        <h3>用一笔简单算术拆解四层驱动</h3>
+        <p>
+          为了直观感受这四层力量如何各自拨动股价，借用<a class="xref" href="chapter-04.html">第 4 章</a>会推导的永续现金流定价简化式：
+          如果一家公司预期每年稳健产生每股自由现金流 <var>CF</var> = 10 元，市场无风险利率 <var>r</var><sub>f</sub> = 3%，
+          股票风险溢价 <var>ERP</var> = 7%，合计折现率 <var>r</var> = 3% + 7% = 10%，那么它今天的理论公允价格是：
+        </p>
+        <div class="mathblock reveal">
+          <var>P</var><sub>0</sub> = <span class="frac"><span><var>CF</var></span><span><var>r</var><sub>f</sub> + <var>ERP</var></span></span> = <span class="frac"><span>10</span><span>0.03 + 0.07</span></span> = 100.00 元
+          <span class="label">同一只股票的合理价格，同时取决于分子（赚钱能力）与分母（资金时间成本 + 风险定价）</span>
+        </div>
+        <p>
+          现在分别施加三种彼此独立的外部冲击，观察股价如何反应：
+        </p>
+        <ul>
+          <li><strong>冲击一（盈利超预期）</strong>：公司发布季报，预期永续现金流上调 10% 至 11 元，利率与风险偏好不变，则 <var>P</var><sub>A</sub> = 11 / 0.10 = <strong>110.00 元（+10.00%）</strong>。这是纯基本面分子驱动。</li>
+          <li><strong>冲击二（央行降息）</strong>：公司一分钱也没多赚（<var>CF</var> 仍是 10 元），但无风险利率 <var>r</var><sub>f</sub> 从 3% 降至 2%，分母变为 9%，则 <var>P</var><sub>B</sub> = 10 / 0.09 = <strong>111.11 元（+11.11%）</strong>。很多新手困惑“为什么公司业绩平平股价却大涨”，答案往往在分母。</li>
+          <li><strong>冲击三（恐慌叠加流动性冲击）</strong>：市场陷入抛售潮，风险溢价从 7% 跳升至 9%（分母升至 12%），理论价值先跌至 10 / 0.12 = 83.33 元；偏偏此时某只基金遭遇集中赎回，在流动性枯竭的盘口市价砸盘，又砸出 2% 的瞬时滑点，最终成交价落在 83.33 × 0.98 = <strong>81.67 元（−18.33%）</strong>。</li>
+        </ul>
+        <p>
+          看懂这笔算账，你就能理解不同流派的量化策略究竟在赚哪一层的钱：基本面多因子主要捕捉第一层与第三层的定价偏差，
+          宏观对冲与债券策略重仓第二层的利率周期，统计套利与高频做市则围绕第四层的短期流动性失衡做文章。
+        </p>
+
+        <h3>程序员初学量化最容易踩的坑：只看曲线，不看资产权利</h3>
+        <p>
+          算法与工程背景的读者进入量化，常把金融行情等同于图像像素或服务器监控序列，直接将历史开高低收成交量（OHLCV）喂给树模型或神经网络。
+          这类“纯曲线策略”即便在历史回测里跑出夏普比率 3.0，一上实盘仍极易溃败，因为金融数据与自然信号存在三项根本差异：
+        </p>
+        <ul>
+          <li><strong>合约权利与公司行动会制造“伪跳空”</strong>：昨日收盘 40 元、今日开盘 20 元，可能只是“10 转 10”除权，股东权益分毫未损。若不懂<a class="xref" href="chapter-12.html">第 12 章</a>的复权口径与期货主力换月，模型会把会计调整当成“暴跌抄底信号”。</li>
+          <li><strong>交易制度把“纸面价”与“可成交价”劈成两半</strong>：回测里用收盘价一键买入涨停股、当日买卖、忽略盘口深度轻而易举；但 A 股有 T+1、涨跌停排队与双边税费（<a class="xref" href="chapter-11.html">第 11 章</a>），高换手策略扣完真实滑点往往转亏。</li>
+          <li><strong>分布非平稳且存在对抗博弈</strong>：猫的照片十年后仍是猫；金融市场里却满是手握算力与资金的对手盘。显眼的价量规律一旦拥挤，套利资金会迅速抹平价差甚至反向收割。</li>
+        </ul>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">写第一行模型代码前的铁律</span>
+          <p>
+            在量化研究中，<strong>领域建模永远排在模型复杂度前面</strong>。调用 <code>fit()</code> 之前须先答清三问：
+            交易合约赋予什么现金流权利？每个历史价格在当时（Point-in-Time）是否可见且可成交？
+            如果策略持续赚钱，究竟是谁在长期稳定地承担对手盘？全书前半部分建金融底盘，后半部分建数据与回测工程，正是为了回答这三问。
+          </p>
+        </div>
+
+        <h2>4. 全书七部分学习地图：从真实财富到可信回测引擎</h2>
+        <p>
+          为了避免把金融学成一盘零散名词，也避免把量化写成缺乏经济含义的调包手册，
+          全书共 28 章（第 0 章至第 27 章），沿着一条严谨的依赖链拆分为七个部分。
+          每一部分都只向上一层交付经过验证的积木：
+        </p>
+        <ul>
+          <li><strong>第一部分 · 金融底层：钱、信用与银行（第 0—3 章）</strong>：从真实财富出发，依次厘清货币、通胀、复利折现（<a class="xref" href="chapter-01.html">第 1 章</a>）、信用风险与收益率曲线（<a class="xref" href="chapter-02.html">第 2 章</a>），以及商业银行派生存款与央行政策传导（<a class="xref" href="chapter-03.html">第 3 章</a>）。这一部分奠定所有资产定价的“分母”。</li>
+          <li><strong>第二部分 · 核心资产：现金流、权利与定价（第 4—9 章）</strong>：把现代金融市场最核心的五类工具——股票（<a class="xref" href="chapter-04.html">第 4 章</a>）、债券（<a class="xref" href="chapter-05.html">第 5 章</a>）、基金与 ETF 套利（<a class="xref" href="chapter-06.html">第 6 章</a>）、期货与保证金（<a class="xref" href="chapter-07.html">第 7 章</a>）、期权与波动率（<a class="xref" href="chapter-08.html">第 8 章</a>）——统一还原为现金流权利与无套利定价，并在<a class="xref" href="chapter-09.html">第 9 章</a>串起汇率、黄金与宏观周期传导。</li>
+          <li><strong>第三部分 · 市场机器：交易制度与数据（第 10—13 章）</strong>：掀开交易所机箱，看清限价订单簿、撮合机制与滑点成本（<a class="xref" href="chapter-10.html">第 10 章</a>）、A 股交易制度与账户清算账本（<a class="xref" href="chapter-11.html">第 11 章</a>）、复权行情与三大财务报表（<a class="xref" href="chapter-12.html">第 12 章</a>），随后引入收益风险度量、马科维茨组合分散与凯利公式（<a class="xref" href="chapter-13.html">第 13 章</a>）。</li>
+          <li><strong>第四部分 · 量化核心：因子、数据与回测（第 14—19 章）</strong>：全书的中枢引擎室。从有效市场与行为金融剖析超额收益来源（<a class="xref" href="chapter-14.html">第 14 章</a>），系统展开因子构建与 IC/分层检验（<a class="xref" href="chapter-15.html">第 15 章</a>）、点时数据工程与样本切分（<a class="xref" href="chapter-16.html">第 16 章</a>）、防过拟合回测引擎（<a class="xref" href="chapter-17.html">第 17 章</a>）、量化机器学习（<a class="xref" href="chapter-18.html">第 18 章</a>），直至组合优化、风险模型与交易执行（<a class="xref" href="chapter-19.html">第 19 章</a>）。</li>
+          <li><strong>第五部分 · 量化策略谱系（第 20—23 章）</strong>：把前面建立的工具装进真实策略产品，逐一解剖指数增强（<a class="xref" href="chapter-20.html">第 20 章</a>）、市场中性与 Beta 对冲（<a class="xref" href="chapter-21.html">第 21 章</a>）、CTA 趋势跟踪与套利（<a class="xref" href="chapter-22.html">第 22 章</a>），以及高频交易生态、产品费率结构与合规边界（<a class="xref" href="chapter-23.html">第 23 章</a>）。</li>
+          <li><strong>第六部分 · 从零代码实战（第 24—26 章）</strong>：三场完整的工程闭环演练——亲手写出严格防未来函数的指数增强回测引擎（<a class="xref" href="chapter-24.html">第 24 章</a>）、搭建市场中性模拟盘与每日对冲账本（<a class="xref" href="chapter-25.html">第 25 章</a>）、逐条核对从模拟盘跨入小实盘的风控与监控清单（<a class="xref" href="chapter-26.html">第 26 章</a>）。</li>
+          <li><strong>第七部分 · 番外（第 27 章）</strong>：跳出策略收益竞争，回到个人与家庭资产底盘（<a class="xref" href="chapter-27.html">第 27 章</a>），把保险、社保与家庭资金分桶算清楚——唯有生活安全垫稳固，你才能以平静心态做长期研究。</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 456" role="img" aria-label="全书七部分金融到量化知识传导架构图">
+              <defs>
+                <linearGradient id="ch0-flow-grad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#ffcf72" />
+                  <stop offset="50%" stop-color="#6ac3ff" />
+                  <stop offset="100%" stop-color="#8ef0d1" />
+                </linearGradient>
+                <marker id="ch0-left-arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto">
+                  <path d="M8,1 L1,4 L8,7 Z" fill="#ffcf72" />
+                </marker>
+              </defs>
+
+              <!-- 顶部总标题 -->
+              <text x="380" y="28" text-anchor="middle" fill="#eef4ff" font-size="14.5" font-weight="700">全书知识传导架构：从物理财富到可运行实盘系统</text>
+
+              <!-- 左侧主线推进导轨 -->
+              <line x1="48" y1="414" x2="48" y2="60" stroke="url(#ch0-flow-grad)" stroke-width="3.5" stroke-linecap="round" />
+              <polygon points="41,66 48,50 55,66" fill="#8ef0d1" />
+              <circle cx="48" cy="400" r="5" fill="#ffcf72" />
+              <circle cx="48" cy="336" r="5" fill="#8b7bff" />
+              <circle cx="48" cy="272" r="5" fill="#6ac3ff" />
+              <circle cx="48" cy="208" r="6" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <circle cx="48" cy="144" r="5" fill="#6ac3ff" />
+              <circle cx="48" cy="80" r="5" fill="#8ef0d1" />
+              <text x="26" y="240" text-anchor="middle" fill="#8499bd" font-size="11.5" transform="rotate(-90 26 240)">依赖推进方向（自底向上逐层抽象）</text>
+
+              <!-- 第 6 层 (顶层): 代码实战 -->
+              <rect x="76" y="54" width="504" height="52" rx="11" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.5" />
+              <rect x="86" y="65" width="96" height="30" rx="7" fill="rgba(142, 240, 209, 0.2)" />
+              <text x="134" y="79" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">第六部分</text>
+              <text x="134" y="91" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 24—26 章</text>
+              <text x="196" y="76" fill="#eef4ff" font-size="13" font-weight="700">从零代码实战：回测 → 模拟盘 → 小实盘</text>
+              <text x="196" y="95" fill="#b6c5e1" font-size="11">指数增强完整引擎 · 中性对冲账本 · 实盘上线核对清单</text>
+              <!-- 小图标: 播放/终端 -->
+              <rect x="530" y="66" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#8ef0d1" stroke-width="1" />
+              <polyline points="539,75 545,80 539,85" fill="none" stroke="#8ef0d1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="548" y1="85" x2="559" y2="85" stroke="#8ef0d1" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 层间连接符 -->
+              <polyline points="322,114 328,108 334,114" fill="none" stroke="#8ef0d1" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 第 5 层: 策略谱系 -->
+              <rect x="76" y="118" width="504" height="52" rx="11" fill="rgba(106, 195, 255, 0.1)" stroke="#6ac3ff" stroke-width="1.4" />
+              <rect x="86" y="129" width="96" height="30" rx="7" fill="rgba(106, 195, 255, 0.18)" />
+              <text x="134" y="143" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">第五部分</text>
+              <text x="134" y="155" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 20—23 章</text>
+              <text x="196" y="140" fill="#eef4ff" font-size="13" font-weight="700">量化策略谱系与合规产品</text>
+              <text x="196" y="159" fill="#b6c5e1" font-size="11">指数增强 · 市场中性 · CTA 趋势与套利 · 高频与合规边界</text>
+              <!-- 小图标: 四策略柱状 -->
+              <rect x="530" y="130" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#6ac3ff" stroke-width="1" />
+              <rect x="536" y="145" width="5" height="9" fill="#6ac3ff" />
+              <rect x="543" y="139" width="5" height="15" fill="#8ef0d1" />
+              <rect x="550" y="142" width="5" height="12" fill="#ffcf72" />
+              <rect x="557" y="136" width="5" height="18" fill="#6ac3ff" />
+
+              <polyline points="322,178 328,172 334,178" fill="none" stroke="#6ac3ff" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 第 4 层 (核心中枢): 量化核心 -->
+              <rect x="76" y="182" width="504" height="52" rx="11" fill="rgba(240, 201, 106, 0.14)" stroke="#f0c96a" stroke-width="1.8" />
+              <rect x="86" y="193" width="96" height="30" rx="7" fill="rgba(240, 201, 106, 0.24)" />
+              <text x="134" y="207" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">第四部分 ★</text>
+              <text x="134" y="219" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 14—19 章</text>
+              <text x="196" y="204" fill="#eef4ff" font-size="13" font-weight="700">量化核心引擎：因子、点时数据与回测风控</text>
+              <text x="196" y="223" fill="#b6c5e1" font-size="11">有效市场 · 因子 IC · 点时防泄漏 · 过拟合 · ML · 风险平价</text>
+              <!-- 小图标: 散点回归线 -->
+              <rect x="530" y="194" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#f0c96a" stroke-width="1" />
+              <line x1="535" y1="217" x2="563" y2="199" stroke="#f0c96a" stroke-width="1.5" />
+              <circle cx="539" cy="213" r="2" fill="#8ef0d1" />
+              <circle cx="546" cy="211" r="2" fill="#6ac3ff" />
+              <circle cx="552" cy="204" r="2" fill="#8ef0d1" />
+              <circle cx="559" cy="202" r="2" fill="#ffcf72" />
+
+              <polyline points="322,242 328,236 334,242" fill="none" stroke="#f0c96a" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 第 3 层: 市场机器 -->
+              <rect x="76" y="246" width="504" height="52" rx="11" fill="rgba(106, 195, 255, 0.08)" stroke="#6ac3ff" stroke-width="1.3" />
+              <rect x="86" y="257" width="96" height="30" rx="7" fill="rgba(106, 195, 255, 0.16)" />
+              <text x="134" y="271" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">第三部分</text>
+              <text x="134" y="283" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 10—13 章</text>
+              <text x="196" y="268" fill="#eef4ff" font-size="13" font-weight="700">市场机器：交易制度、订单簿与组合数学</text>
+              <text x="196" y="287" fill="#b6c5e1" font-size="11">盘口撮合与滑点 · A 股 T+1 账本 · 复权与三表 · 凯利公式</text>
+              <!-- 小图标: 买卖盘口 -->
+              <rect x="530" y="258" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#6ac3ff" stroke-width="1" />
+              <rect x="535" y="263" width="14" height="4" fill="#ff8fa3" />
+              <rect x="535" y="269" width="22" height="4" fill="#ff8fa3" opacity="0.7" />
+              <rect x="535" y="275" width="26" height="4" fill="#8ef0d1" opacity="0.7" />
+              <rect x="535" y="280" width="18" height="3.5" fill="#8ef0d1" />
+
+              <polyline points="322,306 328,300 334,306" fill="none" stroke="#6ac3ff" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 第 2 层: 核心资产 -->
+              <rect x="76" y="310" width="504" height="52" rx="11" fill="rgba(139, 123, 255, 0.1)" stroke="#8b7bff" stroke-width="1.4" />
+              <rect x="86" y="321" width="96" height="30" rx="7" fill="rgba(139, 123, 255, 0.2)" />
+              <text x="134" y="335" text-anchor="middle" fill="#b6aaff" font-size="11" font-weight="700">第二部分</text>
+              <text x="134" y="347" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 4—9 章</text>
+              <text x="196" y="332" fill="#eef4ff" font-size="13" font-weight="700">核心资产：现金流、权利结构与定价</text>
+              <text x="196" y="351" fill="#b6c5e1" font-size="11">股票估值 · 债券久期 · ETF 套利 · 期货保证金 · 期权 · 宏观传导</text>
+              <!-- 小图标: 期权折线 -->
+              <rect x="530" y="322" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#8b7bff" stroke-width="1" />
+              <polyline points="535,343 549,343 563,327" fill="none" stroke="#b6aaff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+              <polyline points="322,370 328,364 334,370" fill="none" stroke="#8b7bff" stroke-width="1.8" stroke-linecap="round" />
+
+              <!-- 第 1 层 (地基): 金融底层 -->
+              <rect x="76" y="374" width="504" height="52" rx="11" fill="rgba(255, 207, 114, 0.1)" stroke="#ffcf72" stroke-width="1.5" />
+              <rect x="86" y="385" width="96" height="30" rx="7" fill="rgba(255, 207, 114, 0.2)" />
+              <text x="134" y="399" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">第一部分</text>
+              <text x="134" y="411" text-anchor="middle" fill="#eef4ff" font-size="9.5">第 0—3 章</text>
+              <text x="196" y="396" fill="#eef4ff" font-size="13" font-weight="700">金融底层地基：钱、信用与银行</text>
+              <text x="196" y="415" fill="#b6c5e1" font-size="11">真实财富 · 货币与通胀 · 复利折现 · 利率曲线 · 商业银行与央行</text>
+              <!-- 小图标: 地基砖块 -->
+              <rect x="530" y="386" width="38" height="28" rx="6" fill="rgba(8, 17, 31, 0.7)" stroke="#ffcf72" stroke-width="1" />
+              <rect x="535" y="402" width="13" height="8" rx="1.5" fill="#ffcf72" opacity="0.8" />
+              <rect x="550" y="402" width="13" height="8" rx="1.5" fill="#ffcf72" opacity="0.8" />
+              <rect x="542" y="392" width="14" height="8" rx="1.5" fill="#ffcf72" />
+
+              <!-- 右侧并行守护栏: 第七部分 番外 -->
+              <rect x="606" y="54" width="138" height="372" rx="12" fill="rgba(142, 240, 209, 0.05)" stroke="#8ef0d1" stroke-width="1.3" stroke-dasharray="6 4" />
+              <text x="675" y="76" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">第七部分 · 番外</text>
+              <text x="675" y="93" text-anchor="middle" fill="#b6c5e1" font-size="10.5">第 27 章</text>
+              <text x="675" y="114" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">家庭四桶法底盘</text>
+
+              <!-- 家庭四桶法示意图 -->
+              <rect x="619" y="128" width="112" height="48" rx="9" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="675" y="148" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">① 应急活钱桶</text>
+              <text x="675" y="165" text-anchor="middle" fill="#b6c5e1" font-size="9.5">3—6 个月刚性开支</text>
+
+              <rect x="619" y="186" width="112" height="48" rx="9" fill="rgba(255, 143, 163, 0.12)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="675" y="206" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">② 保险兜底桶</text>
+              <text x="675" y="223" text-anchor="middle" fill="#b6c5e1" font-size="9.5">社保 + 医疗重疾寿险</text>
+
+              <rect x="619" y="244" width="112" height="48" rx="9" fill="rgba(255, 207, 114, 0.12)" stroke="#ffcf72" stroke-width="1.2" />
+              <text x="675" y="264" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">③ 中期稳健桶</text>
+              <text x="675" y="281" text-anchor="middle" fill="#b6c5e1" font-size="9.5">1—3 年确定支出</text>
+
+              <rect x="619" y="302" width="112" height="48" rx="9" fill="rgba(106, 195, 255, 0.12)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="675" y="322" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">④ 长期进取桶</text>
+              <text x="675" y="339" text-anchor="middle" fill="#b6c5e1" font-size="9.5">5 年以上风险资产</text>
+
+              <text x="675" y="380" text-anchor="middle" fill="#8499bd" font-size="10.5">先立家庭安全垫</text>
+              <text x="675" y="398" text-anchor="middle" fill="#8499bd" font-size="10.5">再进风险市场</text>
+
+              <!-- 横向虚线桥接 -->
+              <line x1="606" y1="326" x2="584" y2="326" stroke="#ffcf72" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ch0-left-arrow)" />
+              <text x="380" y="444" text-anchor="middle" fill="#8499bd" font-size="11">每一层都为上一层提供严格定义：无金融底层则定价失焦，无数据与制度约束则回测失真</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 0-2：全书 28 章按七部分逐层堆叠的知识传导架构。左侧主干从底层货币与定价走向可运行的量化实盘；右侧第 27 章作为贯穿全程的个人与家庭风控护栏。</p>
+        </div>
+
+        <h2>5. 这本书怎么读：正文、交互实验台与零依赖源码</h2>
+        <p>
+          真正掌握定量金融需要三个动作闭环：<strong>纸面手算 → 滑块调参观察拐点 → 在代码里打破并修复假设</strong>。
+          本书围绕这条闭环准备了三套互锁资源：
+        </p>
+        <ul>
+          <li><strong>带数字手算的正文</strong>：全书每个核心公式——费雪公式、债券久期、期权平价、信息比率与风险平价——均配可直接复核的手工算例。</li>
+          <li><strong>12 个零依赖交互实验台</strong>：嵌入关键章节的实时滑块沙盒（如<a class="xref" href="chapter-01.html">第 1 章</a>复利通胀剪刀差、后续章节的债券久期凸性曲线、期权盈亏、因子 IC 散点、成本敏感度与 Beta 对冲），拖拽即可感知非线性临界点。</li>
+          <li><strong><code>examples/</code> 6 份零第三方依赖 Python 源码</strong>：仅用 Python 3 标准库，无需 <code>pip install</code> 或联网；采用可控合成市场，并配全量 <code>unittest</code> 校验成交时点、成本扣除与防未来函数。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>脚本文件</th>
+                <th>对应章节</th>
+                <th>核心演示与校验内容</th>
+                <th>独立运行命令</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>examples/ex01_factors.py</code></td>
+                <td><a class="xref" href="chapter-15.html">第 15 章</a></td>
+                <td>价值、动量、低波、质量四因子截面 z-score 合成、五组分层回测与单因子 Spearman RankIC</td>
+                <td><code>python3 examples/ex01_factors.py</code></td>
+              </tr>
+              <tr>
+                <td><code>examples/ex02_index_enhance.py</code></td>
+                <td><a class="xref" href="chapter-20.html">第 20 章</a>、<a class="xref" href="chapter-24.html">第 24 章</a></td>
+                <td>T 日收盘出信号、T+1 开盘成交、股数与现金账本、双边万 13 费用与超额/跟踪误差/IR</td>
+                <td><code>python3 examples/ex02_index_enhance.py</code></td>
+              </tr>
+              <tr>
+                <td><code>examples/ex03_lookahead.py</code></td>
+                <td><a class="xref" href="chapter-17.html">第 17 章</a></td>
+                <td>同一动量策略“诚实版”与“偷看未来作弊版”净值对照，定量揭示未来函数幻觉</td>
+                <td><code>python3 examples/ex03_lookahead.py</code></td>
+              </tr>
+              <tr>
+                <td><code>examples/ex04_neutral.py</code></td>
+                <td><a class="xref" href="chapter-21.html">第 21 章</a>、<a class="xref" href="chapter-25.html">第 25 章</a></td>
+                <td>多头选股组合 + Beta 空头指数对冲账本、净暴露跟踪、保证金占用与波动压缩对比</td>
+                <td><code>python3 examples/ex04_neutral.py</code></td>
+              </tr>
+              <tr>
+                <td><code>examples/ex05_portfolio_opt.py</code></td>
+                <td><a class="xref" href="chapter-19.html">第 19 章</a></td>
+                <td>四类大类资产（大盘/小盘/长期国债/商品）对比等权 1/N、逆波动率与真实风险平价（ERC）</td>
+                <td><code>python3 examples/ex05_portfolio_opt.py</code></td>
+              </tr>
+              <tr>
+                <td><code>examples/ex06_cta_trend.py</code></td>
+                <td><a class="xref" href="chapter-22.html">第 22 章</a></td>
+                <td>三类低相关期货双均线多空趋势、20 日波动率反比定仓、T+1 开盘成交与主力换月展期成本</td>
+                <td><code>python3 examples/ex06_cta_trend.py</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 0-2：配套 <code>examples/</code> 目录 6 份零依赖 Python 教学脚本与新版 28 章目录对照表。</p>
+        </div>
+
+        <p>
+          在仓库根目录运行以下两条命令，可以一键执行全部六个示例并跑完所有单元测试（包括时间线隔夜跳空归属、欧拉风险分解与篡改未来行情不改变历史信号的防泄漏测试）：
+        </p>
+        <pre><code class="language-bash">python3 examples/run_all.py
+python3 -m unittest discover -s examples -p 'test_*.py' -v</code></pre>
+
+        <h3>三种读者的建议阅读路线</h3>
+        <ul>
+          <li><strong>金融零基础的程序员或理工科读者</strong>：按顺序从第 0 章读到第 26 章。把第一至第三部分视为“领域需求分析与业务建模”，把第四至第六部分视为“系统设计与工程落地”。不要跳过财务报表与交易制度章节——它们恰恰决定你的数据清洗会不会埋雷。</li>
+          <li><strong>已有基础金融知识、准备切入量化研究的读者</strong>：快速通读第一、二部分确认数学口径统一，重点精读<a class="xref" href="chapter-10.html">第 10 章</a>至<a class="xref" href="chapter-26.html">第 26 章</a>，并亲手改动 <code>examples/</code> 中的手续费、换手死区和相关性参数，观察结果如何剧烈漂移。</li>
+          <li><strong>更关注个人长期投资与避坑的读者</strong>：精读第一部分、第二部分（至<a class="xref" href="chapter-06.html">第 6 章</a>）、<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-14.html">第 14 章</a>以及<a class="xref" href="chapter-27.html">第 27 章</a>，先把通胀、复利折现、指数分散、有效市场边界与家庭分桶算明白。</li>
+        </ul>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">提升阅读效率的三个站内快捷键</span>
+          <p>
+            阅读这本交互电子书时，你可以随时按 <code>/</code> 或 <code>Ctrl+K</code>（macOS 为 <code>⌘K</code>）唤起全书模糊搜索；
+            正文中带虚线下划线的蓝色术语可直接点击，原地弹出术语释义卡而不打断阅读流；
+            习惯键盘浏览的读者还可以用 <code>j / k</code> 上下翻屏，用 <code>h / l</code> 或左右方向键切换相邻章节。
+            更推荐在旁边常开一个 Python 交互终端，把书中每一笔手算都敲一遍验证。
+          </p>
         </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>钱不是财富本身,真实产出和生产能力才是财富。</li>
-            <li>储蓄不是抠门,而是给未来投资留出资源。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.</strong> 沙漠里的第一瓶水,为什么比第十盘自助餐值钱</li>
-            <li><strong>2.</strong> 先把世界缩小成一座岛</li>
-            <li><strong>3.</strong> 储蓄不是抠门,是给未来留出空间</li>
-            <li><strong>4.</strong> 资本不是一个骂人的词</li>
-            <li><strong>5.</strong> 金融从借一条鱼开始</li>
-            <li><strong>6.</strong> 钱出现以后,事情更方便,也更容易误解</li>
-            <li><strong>7.</strong> 从小岛直觉走向量化</li>
+            <li>真实财富指社会生产商品与服务的能力，货币只是衡量与索取这份能力的账本凭证；全社会账户同步添零不增加半点实物财富。</li>
+            <li>市场价格由边际效用决定，社会真实财富增长依赖“延期消费（储蓄） → 制造工具（资本） → 生产率跃升”的物理闭环。</li>
+            <li>金融契约本身不凭空变出实物，但通过跨期配置闲置余粮、将风险匹配给愿意且有能力承担的一方，使整个经济的生产率边界向外扩张。</li>
+            <li>任何资产的价格曲线都是现金流预期、无风险折现率、风险溢价与市场微结构噪声四层力量的叠加，绝非孤立的数学波形。</li>
+            <li>量化研究必须先理清资产权利、公司行动与交易规则，再谈特征与机器学习模型，否则极易把数据噪声或制度假象误认为超额收益。</li>
+            <li>全书 28 章沿“金融底层 → 核心资产 → 市场机器 → 量化核心 → 策略谱系 → 代码实战”逐层搭建，并辅以 12 个交互实验台与 6 份零依赖 Python 源码。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
-          <details class="quiz__item">
-            <summary>为什么给小岛居民发很多鱼票,不一定让他们更富?</summary>
-            <p>因为鱼票只是交换工具,如果鱼、工具和生产能力没有变多,真实财富没有增加,只是每张票能换的鱼变少。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>储蓄和投资的关系是什么?</summary>
-            <p>储蓄是今天不把资源消耗完、给未来留出余地,投资是把留下的资源投向未来的生产能力——比如用省下的鱼换来编网的一天。</p>
-          </details>
-        </section>
 
-        <section class="chapter-handoff">
-          <span class="chapter-handoff__label">下一章为什么接在这里</span>
-          <h2>钱、价格和通胀: 鱼票为什么会缩水</h2>
-          <p>从小岛鱼票讲清货币、价格、购买力、通胀和实际收益。</p>
-        </section>
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：如果今晚零点“全社会所有账本同时乘以 1,000”，你没有变富；但如果“只有你一个人的银行卡余额乘以 1,000，其他人的存款和物价暂未变化”，你变富了吗？全社会的真实财富呢？</summary>
+            <div class="quiz__a">
+              <p>
+                <strong>对你个人而言，短期内真实购买力暴涨了一千倍</strong>，因为你手里持有的货币占全社会货币总量的比例瞬间扩大，可以把别人生产的房子、粮食与服务索取到自己名下。
+              </p>
+              <p>
+                <strong>但对全社会而言，真实财富依然是零增长</strong>。新增的货币只是重新分配了现有蛋糕的切分比例——你多拿走的实物，对应着其他所有人在价格逐步上涨后少分到的实物。这正是<a class="xref" href="chapter-01.html">第 1 章</a>“货币超发引发财富再分配”的微观直觉。
+              </p>
+            </div>
+          </details>
 
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：假设 Able 把 20 条余鱼分散借给 10 名岛民造网（每人借 2 条）。事后 8 人成功造网并按约履约，2 人遇风暴断网彻底违约（还 0 条）。要让 Able 整体刚好保本，那 8 名履约者每人至少要归还多少条鱼？对应的名义借贷利率是多少？</summary>
+            <div class="quiz__a">
+              <p>
+                Able 总计投出 20 条鱼的本金，2 人违约归还 0 条，因此全部 20 条鱼必须从剩下的 8 名履约者身上收回：
+              </p>
+              <p>
+                每人至少归还 = 20 ÷ 8 = <strong>2.5 条鱼</strong>（其中 2 条是本金，0.5 条是利息）。
+              </p>
+              <p>
+                对应的保本名义利率 = 0.5 ÷ 2 = <strong>25%</strong>。如果 Able 还要额外要求时间补偿或盈利，合同利率必须高于 25%。这个简单算术直接解释了为什么信用资质越差的借款人，市场给出的债券收益率（信用利差）越高（详见<a class="xref" href="chapter-02.html">第 2 章</a>）。
+              </p>
+            </div>
+          </details>
+
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：某家水电公司未来十年的发电量、电价和盈利预期纹丝未动，但过去一个季度它的股价上涨了 15%。结合本章的“四层驱动”框架，最可能发生了哪类变化？请用永续现金流公式给出一组自洽的数值例子。</summary>
+            <div class="quiz__a">
+              <p>
+                既然分子（现金流预期）没有变化，推动股价上涨的必然是<strong>分母下降</strong>（无风险利率下行，或市场对该类稳健资产要求的风险溢价收窄），或者短期内叠加了资金集中流入带来的流动性溢价。
+              </p>
+              <p>
+                数值例子：假设每股永续现金流 <var>CF</var> = 10 元，原先无风险利率 3% + 风险溢价 5% = 8%，公允价 = 10 / 0.08 = <strong>125.00 元</strong>。若央行降息叠加避险资金涌入，合计折现率从 8% 降至 6.96%（约下降 1.04 个百分点），新公允价 = 10 / 0.0696 ≈ <strong>143.68 元</strong>，恰好上涨约 15%。
+              </p>
+            </div>
+          </details>
+
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：一名工程师下载了今天沪深 300 指数的 300 只成分股，拉取它们过去十年的原始未复权收盘价，用神经网络跑出了年化 45% 的回测成绩。从资产权利与市场现实角度看，这项实验至少踩中了哪两颗致命地雷？</summary>
+            <div class="quiz__a">
+              <p>
+                至少踩中三类经典地雷中的前两类（将在<a class="xref" href="chapter-12.html">第 12 章</a>和<a class="xref" href="chapter-16.html">第 16 章</a>详拆）：
+              </p>
+              <ol>
+                <li><strong>幸存者偏差（未来名单泄漏）</strong>：十年前的投资者根本不知道十年后哪 300 只股票能活下来并留在指数里。用今天的成分股倒推十年，等于提前把后来经营恶化、退市或被剔除的大跌股票全删掉了，直接抬高了历史胜率。</li>
+                <li><strong>未复权价格扭曲收益</strong>：上市十年间公司多次分红、送股、转增。未复权价格在除权除息日会出现人为断崖式下跌，模型要么把真实分红收益算丢，要么把除权缺口误判为“暴跌反转”信号，整个特征空间已被污染。</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此我们已经把“真实财富”与“金融契约”两块地基打牢。但岛上的交易很快会撞上一堵墙：
+          当职业从捕鱼扩展到木匠、织布、铁匠和采药，纯靠以物易物根本转不动。
+          <a class="xref" href="chapter-01.html">第 1 章</a>将引入货币，拆解通货膨胀、精确实际利率，以及统领一切金融定价的复利与折现公式。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

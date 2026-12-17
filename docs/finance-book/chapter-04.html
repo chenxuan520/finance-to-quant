@@ -3,246 +3,658 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 4 章 · 金融系统与市场: 钱、风险和证券如何流动 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="把金融系统的参与者、资金与风险流向,和证券发行、交易、清算、交收放进同一张地图。" />
+    <title>第 4 章 · 股票与公司估值 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从剩余索取权与融资稀释讲起，拆解相对估值倍数、杜邦 ROE、戴维斯双击与 DCF 现金流折现模型，看懂股票价格背后的数学锚。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 4 章 · 股票与公司估值" />
+    <meta
+      property="og:description"
+      content="从剩余索取权与融资稀释讲起，拆解相对估值倍数、杜邦 ROE、戴维斯双击与 DCF 现金流折现模型。"
+    />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="4">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第一部分 · 金融为什么存在 · 第 4 章</p>
-        <h1>金融系统与市场: 钱、风险和证券如何流动</h1>
-        <p class="lead">货币和信用解决了跨时间调动资源的问题,但现代金融不是两个人之间的一张借条,而是一张由居民、企业、银行、基金、交易所和监管者共同组成的网络。这一章先看钱和风险怎样在网络中流动,再看一项权利怎样从一级市场发行,进入二级市场交易。地图搭好以后,后面的股票、债券和衍生品才各有位置。</p>
+        <p class="chapter__eyebrow">第 4 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>股票与公司估值</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线一</span>
-            <span>本部分第 5 / 5 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>真实财富有限,为什么人类还需要货币、信用、银行和市场?</p>
-          <p class="chapter-context__outcome">读完后,你能沿着资源、时间和风险解释金融系统,不再把金融理解成一堆产品名词。 </p>
-        </section>
+        <p class="lead">
+          前三章我们搭完了金融系统的底层：货币、时间价值、利率信用与银行体系。从这一章开始，我们走进真实市场里的核心资产。排在第一位的，是波动最大、也最容易让人把“价格”和“价值”混为一谈的资产——<span class="term">股票</span>。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>金融系统是一张网络,不只是买方和卖方两个人。</li>
-            <li>风险不会凭空消失,只会被转移、拆分、延后或隐藏。</li>
-            <li>一级市场是证券发行融资,二级市场是存量证券换手交易。</li>
-            <li>成交之后还有清算、交收、登记和托管。</li>
+            <li>股票的本质是<strong>剩余索取权</strong>，为什么清偿顺位排在最后反而赋予了它“上不封顶、下可归零”的收益形态；</li>
+            <li>一级市场融资如何稀释持股比例，为什么老股比例降了总身价照涨，以及为何“十元股比百元股便宜”是价格幻觉；</li>
+            <li>分红除息、股票回购、定增与配股如何改变账户账本，以及为何量化回测必须做复权处理；</li>
+            <li>PE、PB、PS、EV/EBITDA 与股息率五大倍数的适用边界与经典盲区（含周期股“低 PE 见顶”之谜）；</li>
+            <li>杜邦分析如何把 ROE 拆成三种商业模式，以及“盈利 × 估值”如何制造戴维斯双击与双杀；</li>
+            <li>如何手算两阶段 DCF 自由现金流折现模型，看懂终值占比为何常超 70% 及加息 1% 对成长股的杀伤力。</li>
           </ul>
         </section>
 
+        <h2>1. 股票买了什么权利：从 1602 年到剩余索取权</h2>
+        <p>
+          脱离 K 线图回到法律本质：<strong>股票是公司所有权被标准化切分后的一小份凭证。</strong>现代股票诞生于 1602 年的<span class="term">荷兰东印度公司（VOC）</span>。远洋香料贸易造价极高、航程数年、随时可能沉船；传统合伙制下，只要一位合伙人中途要求退股，船队就得变卖清算。荷兰人想出了两个天才设计：第一，出资拆成标准份额永久留在公司，股东<strong>不能退股</strong>，但可以把股份在阿姆斯特丹交易所转卖给别人；第二，股东只以出资额为限承担亏损（有限责任）。这一制度把“企业需要的长期稳定资本”和“个人需要的随时退出流动性”彻底解耦。
+        </p>
+        <p>
+          今天你在券商软件里买入 100 股，买到的依然是这套权利包：按股比行使的<strong>投票表决权</strong>、<strong>财报知情权</strong>，以及定价上最核心的<strong><span class="term">剩余索取权（Residual Claim）</span></strong>。
+        </p>
 
-        <h2>1. 谁把钱给谁,谁承担风险</h2>
+        <h3>清偿顺位瀑布：排在最后，拿走全部超额弹性</h3>
+        <p>
+          公司每年收到营业收入，绝不会直接归股东所有，在持续经营利润分配中必须按法定<strong>清偿顺位</strong>逐级支付：① <strong>供应商与员工</strong>（原材料、算力账单、工资社保）；② <strong>债权人</strong>（银行贷款与债券利息，享受税前抵扣的税盾效应，详见<a class="xref" href="chapter-05.html">第 5 章</a>）；③ <strong>税务机关</strong>（按税前利润缴纳企业所得税）；④ <strong>优先股股东</strong>（若有固定股息约定）；⑤ <strong>普通股股东</strong>（拿走结清前四项后剩下的全部余额）。
+        </p>
+        <p>
+          普通股处在资金分配队列的最末位，造就了高度不对称的盈亏结构：经营陷入困境时，收入刚够付工资和部分债息，股东分到手的余额就是 0，万一破产清算则本金归零（有限责任挡住倒贴）；反过来，一旦公司踩中大周期、收入暴增，员工工资、法定税率和债券票息相对刚性，<strong>超出固定偿付的所有超额利润全部归普通股股东独享，上不封顶</strong>。从金融工程视角看，普通股等价于一份以公司债务总额为行权价的资产看涨期权，这一点我们将在<a class="xref" href="chapter-08.html">第 8 章</a>展开。
+        </p>
 
-        <h3 class="case-heading reveal"><span class="case-study__label">金融现场</span> 1.1. 1907 年,华尔街把钥匙交给了一个老人</h3>
-<p><span class="num">1907 年</span>秋天,纽约的信托公司接连遭到挤兑。储户在门外排队,银行彼此不肯拆借,交易所里的<a class="term term-link" href="glossary.html#g-股票" title="查看术语：股票">股票</a>被迫抛售。那时美国还没有今天意义上的<a class="term term-link" href="glossary.html#g-中央银行" title="查看术语：中央银行">中央银行</a>,整个金融系统只能等一个七十岁的银行家 J. P. Morgan 把各家掌柜叫进自己的图书室,逐家盘账、筹钱、决定先救谁。</p><p>最戏剧性的一幕是:传说 Morgan 把人关在屋里,没有凑够救市资金就不开门。这个故事真正重要的不是一个大亨多有权势,而是当时的系统居然缺少一个稳定的<a class="term term-link" href="glossary.html#g-最后贷款人" title="查看术语：最后贷款人">最后贷款人</a>。每家机构单看都可能有资产,可所有人同时只要现金时,资产卖不掉,整张网络就会一起窒息。</p><p>数年后美联储诞生,背后就有这场恐慌留下的阴影。对量化和风险系统来说,它也提供了一张永不过时的图:机构是节点,借贷和抵押品是边,平时分散的风险会沿着连接传播。只看单个资产的<a class="term term-link" href="glossary.html#g-波动率" title="查看术语：波动率">波动率</a>,看不见网络同时断电的那一刻。</p>
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 410" role="img" aria-label="公司现金流分配清偿顺位瀑布图：困境情景与丰收情景对比">
+              <text x="380" y="28" text-anchor="middle" fill="#eef4ff" font-size="15" font-weight="700">公司经营现金流清偿顺位瀑布：困境情景 vs 丰收情景（单位：万元）</text>
 
-        <h3>1.2. 先看四类人</h3>
-<p>金融系统看着庞杂,最基本的角色只分四类。第一类资金盈余方:暂时钱多、不急着用的人或机构——居民存款、企业账上的现金、养老金、保险资金。第二类资金需求方:正缺钱的人或机构——要扩产的企业、要修路的政府、要按揭买房的居民。</p><p>第三类金融中介,专门帮钱从盈余方流向需求方:银行、券商、基金公司、保险公司、信托公司、期货公司,都在这一队。第四类是基础设施和监管者:央行、证监会、交易所、登记结算机构、托管机构。它们不直接用钱生钱,负责的是规则、账户、清算、监督和整个系统的稳定。</p><p>为什么是这四类?推演一下:钱要流动,先有一出一进两方;两方互不相识,得有中介<a class="term term-link" href="glossary.html#g-撮合" title="查看术语：撮合">撮合</a>增信;撮合要让人放心,又得有人记账、立规矩、盯违规。每一笔资金流动都必须踩过这四个格子,一个也省不掉。拿你自己的钱走一遍:你把 <span class="num">10 万</span>存进银行,你是盈余方,银行是中介;银行把 <span class="num">8 万</span>贷给要扩产的企业,企业是需求方;背后定规则、盯风险的,是央行那批配套机构。</p><p>用一个城市打比方:盈余方是有水的人,需求方是等水的工厂和家庭,金融中介是管道和水厂,基础设施和监管者就是水表、阀门、水质检测和应急抢修队。一座城市离不开谁,这张金融网就离不开谁。</p>
+              <!-- 左侧卡片：困境情景 -->
+              <rect x="18" y="48" width="348" height="346" rx="14" fill="rgba(255, 143, 163, 0.04)" stroke="#3b4f73" stroke-width="1.2" />
+              <text x="192" y="74" text-anchor="middle" fill="#ff8fa3" font-size="14" font-weight="700">情景 A · 困境年份（营收 100 万）</text>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 420" role="img" aria-label="四类角色资金作坊:盈余方把 10 万存进银行,中介放出 8 万贷给扩产企业,需求方到手开工;底下基础设施和监管者托底;侧面一笔违约账:靠谱约 1%、不靠谱约 10%,分不清只能按 5.5% 定价;中介卡上附油价 5000 涨到 6000 时期货赚回 1 亿、成本仍 5 亿的对冲例">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">四类人:一笔存款要踩的四个格子</text>
-            <text x="450" y="54" text-anchor="middle" fill="#8499bd" font-size="12.5">钱要流动:先有一出一进两方,再要中介撮合增信,还得有人记账立规矩——四个格子一个也省不掉</text>
-            <rect x="24" y="72" width="266" height="192" rx="12" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="157" y="100" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800"><tspan x="157" y="100">资金盈余方</tspan></text>
-            <text x="157" y="124" text-anchor="middle" fill="#8499bd" font-size="11.5">第一类:钱多,暂时不用</text>
-            <text x="157" y="152" text-anchor="middle" fill="#bcc9dd" font-size="12.5">居民存款 · 养老金</text>
-            <text x="157" y="174" text-anchor="middle" fill="#bcc9dd" font-size="12.5">保险资金 · 企业闲钱</text>
-            <text x="157" y="206" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">你存 10 万进银行</text>
-            <text x="157" y="232" text-anchor="middle" fill="#c9d4e8" font-size="11.5">要安稳,也想钱不躺平</text>
-            <rect x="322" y="72" width="266" height="192" rx="12" fill="rgba(18,29,49,0.70)" stroke="rgba(240,201,106,0.42)"/>
-            <text x="455" y="100" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800"><tspan x="455" y="100">金融中介</tspan></text>
-            <text x="455" y="124" text-anchor="middle" fill="#8499bd" font-size="11.5">第三类:帮钱搬家、撮合增信</text>
-            <text x="455" y="152" text-anchor="middle" fill="#bcc9dd" font-size="12.5">银行 · 券商 · 基金公司</text>
-            <text x="455" y="174" text-anchor="middle" fill="#bcc9dd" font-size="12.5">保险 · 信托 · 期货公司</text>
-            <text x="455" y="206" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">收进 10 万,贷出 8 万</text>
-            <text x="455" y="232" text-anchor="middle" fill="#c9d4e8" font-size="11.5">期货还帮企业搬风险:</text>
-            <text x="455" y="252" text-anchor="middle" fill="#8499bd" font-size="11">油价 5000→6000:期货赚回 1 亿,成本仍 5 亿</text>
-            <rect x="620" y="72" width="266" height="192" rx="12" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="753" y="100" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800"><tspan x="753" y="100">资金需求方</tspan></text>
-            <text x="753" y="124" text-anchor="middle" fill="#8499bd" font-size="11.5">第二类:缺钱,要办正事</text>
-            <text x="753" y="152" text-anchor="middle" fill="#bcc9dd" font-size="12.5">要扩产的企业</text>
-            <text x="753" y="174" text-anchor="middle" fill="#bcc9dd" font-size="12.5">修路政府 · 按揭家庭</text>
-            <text x="753" y="206" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800">企业:到手 8 万</text>
-            <text x="753" y="232" text-anchor="middle" fill="#c9d4e8" font-size="11.5">承诺未来还本付息</text>
-            <path d="M 291 158 L 318 158" fill="none" stroke="#a8c6ff" stroke-width="3" marker-end="url(#hr2a)"/>
-            <text x="306" y="146" text-anchor="middle" fill="#a8c6ff" font-size="11">存款</text>
-            <path d="M 589 158 L 616 158" fill="none" stroke="#a8c6ff" stroke-width="3" marker-end="url(#hr2a)"/>
-            <text x="604" y="146" text-anchor="middle" fill="#a8c6ff" font-size="11">贷款</text>
-            <line x1="157" y1="264" x2="157" y2="288" stroke="rgba(122,167,240,0.28)" stroke-width="1.5" stroke-dasharray="3 5"/>
-            <line x1="455" y1="264" x2="455" y2="288" stroke="rgba(122,167,240,0.28)" stroke-width="1.5" stroke-dasharray="3 5"/>
-            <line x1="753" y1="264" x2="753" y2="288" stroke="rgba(122,167,240,0.28)" stroke-width="1.5" stroke-dasharray="3 5"/>
-            <rect x="24" y="292" width="854" height="76" rx="12" fill="rgba(18,29,49,0.70)" stroke="rgba(240,201,106,0.42)"/>
-            <text x="220" y="316" text-anchor="middle" fill="#f0c96a" font-size="14" font-weight="800"><tspan x="220" y="316">第四格:基础设施和监管者</tspan></text>
-            <text x="220" y="340" text-anchor="middle" fill="#c9d4e8" font-size="12">央行 · 证监会 · 交易所 · 登记结算 · 托管</text>
-            <text x="220" y="360" text-anchor="middle" fill="#8499bd" font-size="11">不直接用钱生钱:管规则、账户、清算、稳定</text>
-            <line x1="470" y1="306" x2="470" y2="354" stroke="rgba(122,167,240,0.18)"/>
-            <text x="674" y="314" text-anchor="middle" fill="#8499bd" font-size="11.5">没人立规矩会怎样?拿违约概率算笔账:</text>
-            <text x="674" y="337" text-anchor="middle" fill="#eef4f8" font-size="13" font-weight="800">靠谱约 1% · 不靠谱约 10% → 只能按 5.5% 定价</text>
-            <text x="674" y="359" text-anchor="middle" fill="#8499bd" font-size="11">贵到把靠谱的人吓跑——制度是在给信任压价</text>
-            <text x="450" y="398" text-anchor="middle" fill="#c9d4e8" font-size="12.5">推演一遍:一出一进两方 → 中介撮合增信 → 记账立规矩——每一笔资金流动都踩过这四格</text>
-            <defs><marker id="hr2a" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#a8c6ff"/></marker></defs>
-          </svg>
-          <p class="figure__cap">你存的 10 万、银行贷出的 8 万,走的是这四格:一出一进两方,中介撮合增信,底下基础设施和监管立规矩。旁边那笔违约账(靠谱约 1%、不靠谱约 10%、只能按平均 5.5% 定价)提醒:立规矩不是形式,是在给信任压价。</p>
+              <text x="34" y="114" fill="#eef4ff" font-size="12" font-weight="700">营业收入</text>
+              <rect x="156" y="96" width="90" height="26" rx="5" fill="#6ac3ff" opacity="0.88" />
+              <text x="254" y="114" fill="#6ac3ff" font-size="12" font-weight="700">100</text>
+
+              <text x="34" y="164" fill="#b6c5e1" font-size="12">① 员工与供应商</text>
+              <rect x="156" y="146" width="63" height="26" rx="5" fill="#8499bd" opacity="0.72" />
+              <text x="227" y="164" fill="#b6c5e1" font-size="12">−70（剩 30）</text>
+
+              <text x="34" y="214" fill="#ffcf72" font-size="12" font-weight="700">② 债权人利息</text>
+              <rect x="156" y="196" width="27" height="26" rx="5" fill="#ffcf72" opacity="0.88" />
+              <rect x="183" y="196" width="5" height="26" rx="2" fill="none" stroke="#ff8fa3" stroke-width="1.4" stroke-dasharray="3 2" />
+              <text x="196" y="214" fill="#ffcf72" font-size="12">实得 30（应付 35，缺口 5）</text>
+
+              <text x="34" y="264" fill="#b6c5e1" font-size="12">③ 企业所得税</text>
+              <rect x="156" y="246" width="16" height="26" rx="5" fill="none" stroke="#8b7bff" stroke-width="1.4" stroke-dasharray="4 3" />
+              <text x="180" y="264" fill="#8499bd" font-size="12">0（税前亏损免税）</text>
+
+              <text x="34" y="314" fill="#ff8fa3" font-size="12" font-weight="700">④ 普通股股东</text>
+              <rect x="156" y="296" width="188" height="26" rx="5" fill="rgba(255, 143, 163, 0.14)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="250" y="314" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">剩余 = 0（归零但止损于 0）</text>
+
+              <rect x="34" y="344" width="316" height="36" rx="8" fill="rgba(255, 255, 255, 0.035)" stroke="#2f4366" stroke-width="1" />
+              <text x="192" y="366" text-anchor="middle" fill="#b6c5e1" font-size="11.5">股东排在最后承受第一波冲击，靠有限责任挡住负数</text>
+
+              <!-- 右侧卡片：丰收情景 -->
+              <rect x="394" y="48" width="348" height="346" rx="14" fill="rgba(142, 240, 209, 0.04)" stroke="#3b4f73" stroke-width="1.2" />
+              <text x="568" y="74" text-anchor="middle" fill="#8ef0d1" font-size="14" font-weight="700">情景 B · 丰收年份（营收 200 万）</text>
+
+              <text x="410" y="114" fill="#eef4ff" font-size="12" font-weight="700">营业收入</text>
+              <rect x="522" y="96" width="180" height="26" rx="5" fill="#6ac3ff" opacity="0.88" />
+              <text x="708" y="114" fill="#6ac3ff" font-size="12" font-weight="700">200</text>
+
+              <text x="410" y="164" fill="#b6c5e1" font-size="12">① 员工与供应商</text>
+              <rect x="522" y="146" width="72" height="26" rx="5" fill="#8499bd" opacity="0.72" />
+              <text x="602" y="164" fill="#b6c5e1" font-size="12">−80（剩 120）</text>
+
+              <text x="410" y="214" fill="#ffcf72" font-size="12" font-weight="700">② 债权人利息</text>
+              <rect x="522" y="196" width="31.5" height="26" rx="5" fill="#ffcf72" opacity="0.88" />
+              <text x="562" y="214" fill="#ffcf72" font-size="12">固定 35（封顶，剩 85）</text>
+
+              <text x="410" y="264" fill="#b6c5e1" font-size="12">③ 企业所得税</text>
+              <rect x="522" y="246" width="18" height="26" rx="5" fill="#8b7bff" opacity="0.82" />
+              <text x="548" y="264" fill="#b6c5e1" font-size="12">−20（税后剩 65）</text>
+
+              <text x="410" y="314" fill="#8ef0d1" font-size="12" font-weight="700">④ 普通股股东</text>
+              <rect x="522" y="296" width="58.5" height="26" rx="5" fill="#8ef0d1" opacity="0.9" />
+              <text x="588" y="314" fill="#8ef0d1" font-size="12" font-weight="700">独享剩余 +65！</text>
+
+              <rect x="410" y="344" width="316" height="36" rx="8" fill="rgba(255, 255, 255, 0.035)" stroke="#2f4366" stroke-width="1" />
+              <text x="568" y="366" text-anchor="middle" fill="#b6c5e1" font-size="11.5">债券收益封顶于 35 万，其余增长全部归普通股股东</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 4-1：两张瀑布图采用同一比例尺（1 万元 = 0.9 像素）。债权人拿“优先但封顶”的承诺，普通股股东拿“垫底但不封顶”的剩余索取权，这正是股票长期回报与波动均远高于债券的根源。</p>
         </div>
-        <h3>1.3. 钱不是直接从一个人手里飞到另一个人手里</h3>
-<p>你点下<span class="hl">“买入基金”</span>,钱可不是嗖地一下飞进某只股票。真实路径长得多:钱先进基金账户,基金管理人按合同挑股票或<a class="term term-link" href="glossary.html#g-债券" title="查看术语：债券">债券</a>,资产由托管人保管,交易经券商送进交易所,成交后由登记结算机构完成资金和证券的交收。你以为是一步,后台其实已经走了五六步。</p><p>链条里为什么硬要塞一个托管人?推演一下:假如钱和证券都放在管理人自己账上,他既管投资又管保管,亏了可以瞒报,动了可以挪用,你根本无从查证。把保管这一职劈出去,交给独立的托管人——管理人下指令,托管人复核执行,两本账每天互相对。多出来的这道工序,买的是<span class="hl">“没人能卷钱跑路”</span>。</p><p>换成银行理财,链条又换了走法:银行或理财公司先募集大家的钱,再投向债券、非标资产、存款、基金等一篮子东西。你能看到的只有一个漂亮的产品名,看不到的是名字背后那一摞资产和一沓合同。每多一层转手,还原真实投向的难度就多一层。</p><p>所以看金融产品,光读包装是远远不够的。要养成连珠炮提问的习惯:我的钱最终去了哪里?买了什么资产?谁在管理?谁负责托管?亏了算谁的?什么时候能赎回?这六问比产品名字本身重要得多——名字是广告,这六问才是说明书。</p><div class="callout callout--tip reveal"><span class="callout__title">宣传语是情绪,六问是事实</span><p>拆开任何一只产品的宣传页，收益率、回撤、管理人名校背景全是别人想让你看见的。真正需要你回答的六句：钱最后流向什么资产？谁在动它？放在哪家托管？费用从哪边扣？最坏情况是什么样？出问题我能找谁？答完这六句，宣传页上的每一个亮点你都能判断该不该信。</p></div>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 290" role="img" aria-label="金融系统资金流示意:资金从盈余方经中介流向需求方,收益和风险反向流回">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">钱和风险怎么在金融系统里流动</text>
-            <!-- 左:资金盈余方 -->
-            <rect x="40" y="90" width="170" height="130" rx="14" fill="rgba(122,167,240,0.12)" stroke="#7aa7f0" stroke-width="2"/>
-            <text x="125" y="128" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">有钱的人</text>
-            <text x="125" y="156" text-anchor="middle" fill="#c9d4e8" font-size="13">储户、投资者</text>
-            <text x="125" y="182" text-anchor="middle" fill="#c9d4e8" font-size="13">想让钱增值</text>
-            <!-- 中:金融中介 -->
-            <rect x="330" y="72" width="240" height="166" rx="16" fill="rgba(240,201,106,0.12)" stroke="#f0c96a" stroke-width="2"/>
-            <text x="450" y="104" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800">金融中介与市场</text>
-            <text x="450" y="132" text-anchor="middle" fill="#c9d4e8" font-size="12.5">银行 · 券商 · 基金</text>
-            <text x="450" y="156" text-anchor="middle" fill="#c9d4e8" font-size="12.5">交易所 · 托管</text>
-            <text x="450" y="180" text-anchor="middle" fill="#c9d4e8" font-size="12.5">撮合 · 定价 · 监管</text>
-            <text x="450" y="212" text-anchor="middle" fill="#8499bd" font-size="12">把钱和风险重新分配</text>
-            <!-- 右:资金需求方 -->
-            <rect x="690" y="90" width="170" height="130" rx="14" fill="rgba(122,167,240,0.12)" stroke="#7aa7f0" stroke-width="2"/>
-            <text x="775" y="128" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">缺钱的人</text>
-            <text x="775" y="156" text-anchor="middle" fill="#c9d4e8" font-size="13">企业、政府</text>
-            <text x="775" y="182" text-anchor="middle" fill="#c9d4e8" font-size="13">想融资办事</text>
-            <!-- 箭头:资金右流,收益权左流 -->
-            <path d="M 214 130 L 326 130" fill="none" stroke="#a8c6ff" stroke-width="3" marker-end="url(#mfa)"/>
-            <text x="270" y="120" text-anchor="middle" fill="#a8c6ff" font-size="12">资金</text>
-            <path d="M 570 130 L 686 130" fill="none" stroke="#a8c6ff" stroke-width="3" marker-end="url(#mfa)"/>
-            <text x="628" y="120" text-anchor="middle" fill="#a8c6ff" font-size="12">资金</text>
-            <path d="M 686 200 L 570 200" fill="none" stroke="#f0c96a" stroke-width="3" marker-end="url(#mfb)"/>
-            <path d="M 326 200 L 214 200" fill="none" stroke="#f0c96a" stroke-width="3" marker-end="url(#mfb)"/>
-            <text x="450" y="272" text-anchor="middle" fill="#c9d4e8" font-size="13">钱从盈余方流向需求方;股权、债权和利息等“收益和风险”反向流回</text>
-            <defs>
-              <marker id="mfa" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#a8c6ff"/></marker>
-              <marker id="mfb" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#f0c96a"/></marker>
-            </defs>
-          </svg>
-          <p class="figure__cap">金融系统的核心就是这张图:把有钱但暂时不用的人,和缺钱但能创造价值的人对接起来。中间的银行、券商、基金、交易所负责撮合、定价、托管和分配风险。</p>
+        <h3>委托—代理问题：所有权与经营权的摩擦</h3>
+        <p>
+          股份制把成千上万名素不相识的股东聚在一起出钱，但显然不可能让十万名散户每天投票决定“今天采购哪批原材料、给哪位高管签合同”。于是股东选举董事会，董事会聘请职业经理人（CEO 与高管团队）负责日常经营。所有权与经营权分离后，立刻诞生了公司金融史上最核心的制度难题——<span class="term">委托—代理问题（Principal-Agent Problem）</span>。
+        </p>
+        <p>
+          股东（委托人）的目标是每股长期内在价值最大化；职业经理人（代理人）却也是理性经济人，他可能更关心自己掌控的团队和资产规模够不够庞大（热衷高溢价跨界并购建立“商业帝国”）、在职消费够不够体面，或者为了拿当年绩效奖金而刻意削减长期研发投入、强行做高短期账面利润。现代公司治理之所以设计出独立董事、外部审计、强制信息披露、股票期权与限制性股票激励，以及允许外部资本发起敌意收购，核心目标只有一个：<strong>降低代理成本，尽可能把管理层利益和普通股股东的长期利益绑在同一条船上</strong>。分析财报时，如果看到一家公司常年大额关联交易、高管持续套现离场却频频溢价收购无关资产，背后多半就是失控的代理风险。
+        </p>
+
+        <h2>2. 一级市场到二级市场：融资稀释与市值真相</h2>
+        <p>
+          股票从无到有、再到你在手机上随时买卖，横跨了两个功能完全不同的场所：<strong><span class="term">一级市场</span></strong>负责“发行与融资”，公司增发新股卖给投资人，真金白银打进公司对公账户，用来建厂、招人、买算力；<strong><span class="term">二级市场</span></strong>负责“流通与定价”，股东之间互相倒手已经存在的股份，你在 App 里买进 1 万元股票时，钱给了另一位卖家，公司账上一分没多。
+        </p>
+        <p>
+          既然二级市场交易不给公司送钱，上市公司老板为什么仍紧盯股价？原因有三：第一，二级市场股价是公司未来再融资（定增、配股、发可转债）的定价基准，股价越高，换取同等现金需要付出的股权代价越小；第二，核心员工股权激励与并购换股都以二级市场股价为尺子；第三，创始人与早期机构只有依托二级市场流通，才能把纸面股权变现退出——没有活跃的二级市场，就没人敢在一级市场投资早期创业公司。
+        </p>
+
+        <h3>多轮融资与股权稀释精确手算</h3>
+        <p>
+          创业公司经历天使、A、B 轮融资时，每次都要向新投资人增发新股，老股东持股比例必然下降，即<span class="term">股权稀释（Dilution）</span>。但比例降低绝不等于吃亏，拿真实数字算一笔账：假设创始人创立一家科技公司，初始 <strong>1,000 万股</strong>（占 100%）。
+        </p>
+        <ul>
+          <li><strong>A 轮融资</strong>：投资机构给出<strong>投前估值 1 亿元</strong>（折合每股 <code>1 亿 ÷ 1,000 万 = 10 元</code>），注资 <strong>2,500 万元</strong>。投后估值变为 <code>1 亿 + 2,500 万 = 1.25 亿元</code>；公司新发行 <code>2,500 万 ÷ 10 = 250 万股</code>，总股本增至 <strong>1,250 万股</strong>。新股东占 <code>250 ÷ 1,250 = 20%</code>，创始人比例降至 <strong>80%</strong>，但对应身价仍是整整 <strong>1.00 亿元</strong>。</li>
+          <li><strong>B 轮融资</strong>：两年后公司投前估值涨到 <strong>3.75 亿元</strong>（每股涨至 <code>3.75 亿 ÷ 1,250 万 = 30 元</code>），B 轮投资人注资 <strong>1.25 亿元</strong>，投后估值 <strong>5.00 亿元</strong>。新发 <code>1.25 亿 ÷ 30 ≈ 416.67 万股</code>，总股本达 <strong>1,666.67 万股</strong>。B 轮占 25%，A 轮稀释到 15%（身价从 2,500 万涨到 7,500 万），创始人稀释到 60%（身价从 1 亿飙至 <strong>3.00 亿元</strong>）。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>融资阶段</th>
+                <th>投前估值</th>
+                <th>新增融资</th>
+                <th>投后估值</th>
+                <th>每股价格</th>
+                <th>总股本（万股）</th>
+                <th>创始人占比 / 身价</th>
+                <th>A 轮占比 / 身价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>初始设立</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>1,000.00</td>
+                <td>100.00% / —</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>A 轮完成</td>
+                <td>1.00 亿</td>
+                <td>0.25 亿</td>
+                <td>1.25 亿</td>
+                <td>10.00 元</td>
+                <td>1,250.00</td>
+                <td>80.00% / <span class="is-gold">1.00 亿</span></td>
+                <td>20.00% / 0.25 亿</td>
+              </tr>
+              <tr>
+                <td>B 轮完成</td>
+                <td>3.75 亿</td>
+                <td>1.25 亿</td>
+                <td>5.00 亿</td>
+                <td class="is-pos">30.00 元</td>
+                <td>1,666.67</td>
+                <td>60.00% / <span class="is-pos">3.00 亿</span></td>
+                <td>15.00% / <span class="is-pos">0.75 亿</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-1：多轮融资稀释账本。只要新轮股价节节走高、蛋糕不断做大，老股东比例降低但总身价成倍增长；真正伤人的是低于前轮价格的折价流血融资（Down Round）。</p>
         </div>
-        <h3>1.4. 风险不会消失,只会转移或隐藏</h3>
-<p>金融最爱说的词之一是<span class="hl">“风险管理”</span>,但先泼一盆冷水:管理风险不等于消灭风险。看个具体场景:航空公司最怕油价疯涨,于是买一份<span class="hl">“将来能按今天约定价买油”</span>的合约,也就是燃油期货。油价真涨时,期货这头赚的钱,刚好抵掉买油多掏的钱——航空公司把油价风险甩出去了,但注意,风险没死,只是搬到了期货市场里对手的肩上。<a class="term term-link" href="glossary.html#g-对冲" title="查看术语：对冲">对冲</a>的本质就是这么一笔方向相反的交易:用一边的盈利,抵消另一边的亏损。</p><p>把这笔账完整算一遍。假设公司一年用油 <span class="num">10 万</span>吨,今天油价 <span class="num">5000 元</span>一吨,它按这个价锁定。油价涨到 <span class="num">6000 元</span>:买油每吨多掏 <span class="num">1000 元</span>,<span class="num">10 万</span>吨多掏 <span class="num">1 亿</span>;期货每吨赚 <span class="num">1000 元</span>,正好赚回 <span class="num">1 亿</span>,用油成本还是 <span class="num">5 亿</span>。油价跌到 <span class="num">4000 元</span>:买油省 <span class="num">1 亿</span>,期货亏 <span class="num">1 亿</span>,成本依然是 <span class="num">5 亿</span>。涨也 <span class="num">5 亿</span>,跌也 <span class="num">5 亿</span>——对冲锁死的是成本,不是<span class="hl">“包赚”</span>。</p><p>最常见的误读跟着就来:看到期货账户亏了 <span class="num">1 亿</span>,就喊<span class="hl">“对冲失败”</span>。错。期货亏钱的另一面,是买油实打实省了 <span class="num">1 亿</span>,两本账必须合并看——只盯一边,就像只记出账不记进账。对冲的目标不是让期货账户赚钱,是让总成本可预测。</p><div class="callout callout--warn reveal"><span class="callout__title">对冲的账永远要两本一起算</span><p>期货账户亏了 <span class="num">1 亿</span>，别急着喊<span class="hl">“对冲失败”</span>——那往往意味着现货这头你因为油价上涨而多掏了 <span class="num">1 亿</span>，一亏一赚合起来是平，这就是对冲的目的。把两边拆开看的评价就像只称一边称，先合起来算，再讨论是不是失败。</p></div><p>另一招叫分散。银行把成千上万笔贷款打包,基金把几十上百只股票装进一个组合,保险公司把很多人的风险汇进一个资金池——每一件单拎出来都吓人,摊开了就不那么疼。道理没错,但天花板也在那儿:分散不是消失。极端行情下,相关性会一起飙升,平时看着八竿子打不着的资产,会约好似的同跌。</p><p>金融工程最危险的时刻,不是风险变大了,而是风险看起来不见了。拆小、换名、延后、藏进别人看不见的角落——包装一精美,连卖的人自己都信了。记住一条朴素的守恒律:风险只会被移动,不会被删除。</p>
 
-        <h3>1.5. 为什么需要审计、披露和监管</h3>
-<p>金融市场里,永远有人比你更知道底细。借钱的人比贷款人更清楚自己还不还得上;公司管理层比外部股东更清楚公司真实经营;基金经理比买基金的你更清楚自己到底怎么操作。这不是人品问题,是位置问题——它的学名叫信息不对称。</p><p>信息不对称会生出两个经典麻烦。第一个叫逆向选择:讲台上的人越主动,你越要小心——越是危险的借款人越想借到钱,越差的项目越想融到资。第二个叫道德风险:钱一旦到手,管理人就可能做对自己有利、对出资人不利的事。防第一个难在进门之前,防第二个难在进门之后。</p><p>逆向选择为什么是个恶性循环?推演一遍。来借钱的两类人:靠谱的违约概率约 <span class="num">1%</span>,不靠谱的约 <span class="num">10%</span>,起初各占一半。银行分不清谁是谁,只能按平均约 <span class="num">5.5%</span> 的坏账损失定<a class="term term-link" href="glossary.html#g-利率" title="查看术语：利率">利率</a>。靠谱的人一算太贵,不借了——他一走,池子里坏人浓度更高,利率只能再抬,又一批靠谱的人退出。价格一路赶走好货,只留下烂货。</p><div class="callout callout--note reveal"><span class="callout__title">中间价的残酷在于它谁也不准确</span><p>不知道好坏，市场只能报一个对两类人都不公平的利率——对诚实的偏高，对会赖的偏低，于是好客户先被这个价格吓跑。这不是银行的失误，是信息不对称本身的成本；所以想见到合理的利率，得先把<span class="hl">“谁更可能还钱”</span>制度化地讲清楚，审计和评级干的就是这件事。</p></div><p>所以金融系统里那一堆<span class="hl">“繁文缛节”</span>——审计、信息披露、评级、抵押、托管、估值、投资者适当性、监管——全都不是形式主义。它们的存在只有一个目的:让互相不认识的陌生人,能以更低的成本建立起<span class="hl">“我信你”</span>。信任越便宜,市场越大;这堆制度,就是在给信任压价。</p><p>但也别走到另一个极端,把审计报告和评级当成<span class="hl">“保证书”</span>。这些工具能把信息不对称压低,不能把风险清零——会计师会犯错,评级会滞后,抵押品会跌价。剩下的判断,永远是你自己的功课。</p>
-
-        <h3>1.6. 为什么一个地方出事会传到别处</h3>
-<p>一家小店倒闭,伤的只有店主和少数债主,这叫个体风险,市场喝杯茶就消化了。但如果成百上千家机构犯了同一种错——借了类似的钱、买了类似的资产、用了类似的<span class="term">杠杆</span>,情况就完全不同:一次价格下跌,可能点燃一连串鞭炮。</p><p>把鞭炮的引线看清楚。资产价格下跌,加<span class="term">杠杆</span>的机构<a class="term term-link" href="glossary.html#g-保证金" title="查看术语：保证金">保证金</a>就不够了——先解释这个词:用借来的钱买资产,得先交一笔押金作担保,这是<span class="term">保证金</span>;资产一跌、押金亏得不够了,对方就催你再补钱,这叫追加<span class="term">保证金</span>。为了筹钱,机构被迫甩卖资产;甩卖把价格砸得更低;更低的价格又触发更多<span class="term">保证金</span>追缴。跌势制造跌势,局部感冒拖成系统肺炎——这就是反馈回路。</p><p><span class="term">杠杆</span>的杀伤力,算一遍就懂。你自有 <span class="num">100 万</span>,再借 <span class="num">400 万</span>,买下 <span class="num">500 万</span>的资产。资产跌 <span class="num">10%</span>,剩 <span class="num">450 万</span>——卖光还掉 <span class="num">400 万</span>借款,自己只剩 <span class="num">50 万</span>,本金腰斩。跌 <span class="num">20%</span>,剩 <span class="num">400 万</span>,还完借款,你清零出局。资产价格只动了两成,你的本金波动却是十成。<span class="term">杠杆</span>不创造方向,只是放大器:判断对了放大收益,判断错了加速清零。</p><div class="callout callout--warn reveal"><span class="callout__title">把最坏情景写下来，再加杠杆</span><p>资产跌 <span class="num">20%</span>，<span class="num">5 倍</span><span class="term">杠杆</span>下你清零出局——这不是极端案例，是每天都会重播的算术。<span class="term">杠杆</span>不改变方向判断，只放大结果。所以在真正加<span class="term">杠杆</span>之前，先把这条线写下来：跌多少我会出局？这个数写不出来，你就还不配碰它。</p></div><p>别以为系统性风险只属于传统机构,量化同样没能免疫。很多产品用着相似的<a class="term term-link" href="glossary.html#g-因子" title="查看术语：因子">因子</a>——因子先粗略理解成挑股票时盯的某个指标,比如<span class="hl">“便不便宜”</span><span class="hl">“涨势强不强”</span>,第四部分会专门讲——用着相似的风控规则、相似的交易纪律。平时你看我我看你,彼此挺分散;压力一来,大家同时执行同一个动作:卖出同一类资产。拥挤的双手同时伸向同一扇窄门,踩踏就这样发生。把同一个策略换十个产品名字买十份,也不叫分散——底层是同一类因子、同一套风控,你其实是把同一个赌注下了十遍。</p>
-
-        <h3>1.7. 这张地图和量化有什么关系</h3>
-<p>量化新手常有个错觉:给我一张价格表,我就能跑模型。但价格是有人在某个市场里、按某种机制真金白银成交出来的。你得先知道:数据来自哪个市场,成交走什么机制,信息由谁披露,资金由谁托管,产品被什么规则管着。跳过这些直接建模,等于不看地图就发车。</p><p>拿几类常用数据举例。用基金净值,你得知道它是怎么估出来的;用财务数据,你得知道它是哪天披露的、当时的人能不能看到;用成交量,你得知道那天股票有没有停牌、有没有涨跌停;用融资融券数据,你得知道交易规则和券源限制。每一列数据的背后,都站着一整套制度。</p><p>举个典型的坑:一只股票因重大事项停牌一个月,行情表上它的成交量天天是零。不懂制度的模型会把这串零学成一个信号——<span class="hl">“极度冷门,无人问津”</span>。其实人家只是按规定停牌,和供需冷热毫无关系。数据里每一个异常值背后,可能站着一条制度,而不是一个规律。</p><p>无视制度背景直接建模,就像不看接口文档就硬调依赖:平时能跑,版本一更新全线报错。这就是我们把金融系统地图列为量化前置知识的原因:没这张地图,模型很容易把制度差异、数据口径、交易限制误认成<span class="hl">“可预测规律”</span>——<a class="term term-link" href="glossary.html#g-回测" title="查看术语：回测">回测</a>里赚得欢,一上实盘,才发现自己学的是地图,不是地形。</p>
-
-        <h2>2. 公司拿钱与投资者换手</h2>
-        <p>很多人第一次买股票,心里默认:我在软件里点了买入,钱就进了这家上市公司的账户。多数时候,根本不是这回事。公司“发行证券拿钱”和你“在软件里买卖证券”,是发生在两个不同舞台上的两件事。这一章就把一级市场、二级市场、成交、清算、交收、托管一次讲清——它们分得越清,你以后对“一笔交易”的理解就越接近真实世界。我们也会跟着一笔钱走一遍:从下单到记账,它究竟要过多少道手。</p>
-
-        <h3>2.1. 证券第一次被卖出去</h3>
-<p>一家公司想扩张,需要钱——建新产线、抢新市场,样样花钱。钱从哪来?无非两条路:找别人借,或者发证券。找银行是借钱;而发行股票、发行债券这类<span class="hl">“新证券第一次被卖给投资者”</span>的地方,就叫<a class="term term-link" href="glossary.html#g-一级市场" title="查看术语：一级市场">一级市场</a>。</p><p>一级市场最大的特征是:钱会真正流进发行人口袋。公司首次公开发行股票——就是新闻里天天说的 <span class="term">IPO</span>——投资者花出去的钱,买的是新发行的股份,变成公司账上可支配的资金。公司发行债券也类似:投资者把钱借给公司,公司承诺未来付息还本。一级市场,是证券<span class="hl">“出生”</span>的地方。</p><p>发行的账,算一遍:公司新发 <span class="num">1 亿</span>股,每股定价 <span class="num">10 元</span>,投资者合计掏出 <span class="num">10 亿</span>;扣掉保荐、承销、审计这批发行费用,公司真正到手约 <span class="num">9 亿</span>多。注意这笔钱的去向:它进了公司账户,变成产线、研发和市场。在一级市场里,你的钱是“嫁”给了公司,而不是和另一位股民换手。</p><p>但这里绝不是摆个摊就能卖货。券商要担任保荐人和承销商,会计师要审财务,律师要看法律文件,交易所和监管机构要核对有没有踩规则。为什么兴师动众?因为新证券第一次见人,没有历史价格可参考,买方判断值不值钱的唯一依据,就是公司交出来的材料;出生证打假,后面整条链都得跟着倒霉。所以一级市场的信息披露和合规要求,重得很。</p>
-
-        <h3>2.2. 已经发行的证券在投资者之间换手</h3>
-<p>公司上市之后,你打开交易软件买它的股票——注意,这时你多半身处<a class="term term-link" href="glossary.html#g-二级市场" title="查看术语：二级市场">二级市场</a>。二级市场的一个反直觉事实是:你买入付的钱,一般付给的是卖给你股票的那个投资者,上市公司一分没收到。你买的,是别人手里的存量。</p><p>再看得细一点:一家公司总股本 <span class="num">10 亿</span>股,今天真正成交的可能只有几百万股。可就这几百万股撮合出的 <span class="num">10 元</span>报价,会把 <span class="num">10 亿</span>股全数按 <span class="num">10 元</span>重新标价——少数股票的成交价,当天给全体持股定了身价。你账户里显示的那个浮盈浮亏,就是这么被边际价格标出来的。</p><div class="callout callout--note reveal"><span class="callout__title">边际成交给所有人定价</span><p>今天真正易手的只有 <span class="num">500 万</span>股，但这一笔成交价被全部 <span class="num">10 亿</span>股拿去参考，你账面浮盈浮动的原因不是有人真的卖空了你的股票，是因为<span class="hl">“最近一次成交价”</span>被所有人当成价格的锚。这就是 K 线显示的市值是全体重估的结果，不是当日真实出货量的总和。</p></div><p><span class="hl">“那公司岂不吃亏,二级市场岂不多余?”</span>恰恰相反。试想没有二级市场:投资者买了股票就退不出来,那他们在一级市场认购新股时,必然要求更高的风险补偿,公司融资马上变难。能帮老股东随时退出的市场,才会让新钱敢进来。</p><p>二级市场真正的作用,是让存量证券被持续交易、持续定价、持续转移风险。它像一个大型二手市场,但这个二手市场的价格会倒灌回一手生活:公司再融资、股权激励、对外并购、市场声誉、投资者信心,全都看它的脸色行事。</p><div class="callout callout--tip reveal"><span class="callout__title">钱进谁口袋，就是哪个市场</span><p><span class="term">IPO</span> 时你的钱进了公司账户，为公司发展添了燃料，这是一级市场 你在 App 里买一股，钱进了卖方投资者的账户，这是二级市场 同样是<span class="hl">“买股票”</span>，前者是融资，后者是换手——这两件事的经济含义完全不一样，把他们混为一谈你就看不懂企业当年为什么市值更高还增发。</p></div>
-
-        <h3>2.3. 成交不是终点,后面还有清算和交收</h3>
-<p>你点了买入,屏幕上跳出<span class="hl">“已成交”</span>——完事了吗?对你是图标变绿,对系统才是上半场结束。成交,只是说买卖双方在某个价格和数量上达成一致。接下来,后台要开始算账:这笔、那笔,全天成千上万笔——谁该付多少钱,谁该收多少证券。这个算账过程,叫清算。</p><p>为什么要先算账?看三笔交易:甲卖给乙 <span class="num">1 万</span>股,乙卖给丙 <span class="num">1 万</span>股,丙又卖给甲 <span class="num">5000 股</span>。笔笔都搬,得过户三次;先清算轧一轧:甲净卖 <span class="num">5000 股</span>,乙一买一卖正好扯平,丙净买 <span class="num">5000 股</span>,最后只需甲向丙过户一次。成千上万笔交易压成少数几个净额,资金和证券的搬运量骤减——这就是清算存在的理由。</p><div class="callout callout--tip reveal"><span class="callout__title">轧差是金融里最朴素也最重要的一个动作</span><p>甲卖乙 <span class="num">1 万</span>股、乙卖丙 <span class="num">1 万</span>股、丙卖甲 <span class="num">5000 股</span>——囤着逐笔过户要 <span class="num">3 次</span>，清算只搬 <span class="num">1 次</span>，因为大家的净<a class="term term-link" href="glossary.html#g-头寸" title="查看术语：头寸">头寸</a>被轧平。默认净额结算不是技巧，是基础设施——没有中央对手方清算的市场，<a class="term term-link" href="glossary.html#g-换手率" title="查看术语：换手率">换手率</a>的所有假设都不然。做交易策略，你也要问自己：你的对手风险假设是不是隐含的已经完成对了？</p></div><p>算完账还要真正搬家:资金从买方划给卖方,证券从卖方过户给买方。这一步叫交收。交收完成,你的账户才正式更新持仓和余额。而证券到底记在谁名下,由登记结算体系统一维护;基金和机构的资产,还有托管人专门保管、核对。一环都不能少。</p><p>这些词听起来像后台琐事,但做量化的人必须当真。一套交易系统只知道<span class="hl">“我想买一万股”</span>是远远不够的,它还得知道:订单到底成交没有?成交了多少?资金哪天扣?证券哪天能卖?费用怎么记账?券商的记录和我自己的记录对不对得上?这些问题的答案,分分毫毫都是真的钱。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 365" role="img" aria-label="成交、清算、交收三步流程图:T 日撮合合同成立,T+1 轧算划拨,此刻才算持有">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">成交只是承诺,交收才算完成</text>
-            <rect x="60" y="80" width="230" height="130" rx="10" fill="rgba(122,167,240,0.2)" stroke="#7aa7f0"/>
-            <text x="175" y="108" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">T 日 · 撮合成交</text>
-            <text x="175" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">交易所确认:谁买谁卖</text>
-            <text x="175" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">双方价格锁定</text>
-            <text x="175" y="184" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">合同成立,钱货未动</text>
-            <rect x="335" y="80" width="230" height="130" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="450" y="108" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800">T+1 日 · 清算</text>
-            <text x="450" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">中国结算做净额轧算</text>
-            <text x="450" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">算清每户净该收/付多少</text>
-            <text x="450" y="184" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">证券、资金都在划拨途中</text>
-            <rect x="610" y="80" width="230" height="130" rx="10" fill="rgba(143,179,122,0.2)" stroke="#8fb37a"/>
-            <text x="725" y="108" text-anchor="middle" fill="#b5d3a0" font-size="15" font-weight="800">T+1 日 · 交收</text>
-            <text x="725" y="134" text-anchor="middle" fill="#bcc9dd" font-size="12">股票划到买方证券账户</text>
-            <text x="725" y="156" text-anchor="middle" fill="#bcc9dd" font-size="12">现金划到卖方资金账户</text>
-            <text x="725" y="184" text-anchor="middle" fill="#8fb37a" font-size="13" font-weight="800">此刻才算真正持有</text>
-            <line x1="292" y1="145" x2="333" y2="145" stroke="#8499bd" stroke-width="3" marker-end="url(#arrR1)"/>
-            <line x1="567" y1="145" x2="608" y2="145" stroke="#8499bd" stroke-width="3" marker-end="url(#arrR1)"/>
-            <defs><marker id="arrR1" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8499bd"/></marker></defs>
-            <rect x="60" y="240" width="780" height="100" rx="10" fill="rgba(18,29,49,0.7)" stroke="rgba(240,201,106,0.45)"/>
-            <text x="84" y="268" fill="#f0c96a" font-size="13" font-weight="800">为什么先过账的规则不可逆</text>
-            <text x="84" y="294" fill="#bcc9dd" font-size="12">交易所要求券商先冻结资金与证券再挂单,是把“打白条”的风险挡在交易系统之外;A 股之所以 T+1,是要给中央对手方留出清算窗口</text>
-            <text x="84" y="318" fill="#bcc9dd" font-size="12">看懂这三步,后面讲停牌、交割日期、甚至国债期货的交割规则,全都是这一条逻辑的延伸</text>
-          </svg>
-          <p class="figure__cap">成交只是合同锁价,清算是按净额算账,交收才是真正把钱和票过户。A 股 T+1 的本质,是让中央对手方有一天时间核对完账本。</p>
+        <h3>IPO 上市与市值恒等式：拆穿“十元股比百元股便宜”</h3>
+        <p>
+          公司通过<span class="term">首次公开募股（IPO）</span>登陆二级市场后，衡量贵贱的唯一基准是总市值，而非单股价格：
+        </p>
+        <div class="mathblock reveal">
+          总市值 = 每股股价 × 总股本
+          <span class="label">股价只是披萨切几块的刀法，总市值才是整块披萨的标价</span>
         </div>
-        <h3>2.4. 券商、交易所、登记结算、托管分别做什么</h3>
-<div class="callout callout--note reveal"><span class="callout__title">关键</span><p>这条链上有四家关键机构,职责常被搞混,挨个对号入座。先看券商:它是投资者进入市场的通道。开户找它,委托报给它,它先检查你的资金、持仓、权限和风控,再把合规的订单送进交易所。你软件上的每一个按钮,背后都是券商的系统在跑。</p></div><p>再看交易所:它负责制定交易规则、接收订单、撮合买卖、监控异常交易。给交易所去两根错误的想象:它不是你的银行账户,也不是上市公司的财务科。它更像一个规则化的撮合系统——一台只认规则、不认人情的大机器。</p><p>成交之后的活,交给另外两家。登记结算机构负责清算、交收和证券权属登记;托管人负责保管基金或机构资产,核对估值和资金划转。整条链上没有人彼此相识,交易却能做到可信——靠的就是这几道<span class="hl">“各管一段、互相核对”</span>的分工。</p><p>为什么管投资的和管资产的非要分开?想想财务室的规矩:会计管账,出纳管钱,两个人互相核对,谁想挪用都过不了对方那关。基金层面也一样:管理人管<span class="hl">“怎么投”</span>,托管人管<span class="hl">“东西还在不在”</span>。顺带记住:你的股票也不是躺在券商的机房里,权属由登记结算体系统一记账——券商是通道,不是仓库。</p>
+        <p>
+          两家同样年赚 20 亿元净利润的公司：甲公司股价 10 元、总股本 100 亿股，总市值 <strong>1,000 亿元</strong>（50 倍年利润）；乙公司股价 100 元、总股本 2 亿股，总市值 <strong>200 亿元</strong>（10 倍年利润）。显然百元股乙公司比十元股甲公司便宜五倍！所谓“1 股拆 10 股”，只是把股价除以 10、股本乘以 10，不创造一分钱真实价值。
+        </p>
 
-        <h3>2.5. 一个完整买入流程</h3>
-<p>把上面所有角色串成一条流水线,跟一笔买单走一遍。第一步,你在券商 App 输入买入指令。第二步,券商检查:资金够不够?权限有没有?价格合不合规?第三步,订单进入交易所。第四步,交易所按<span class="hl">“价格优先、时间优先”</span>的规则撮合。第五步,成交回报返回券商,再到你的账户。第六步,清算和交收系统完成资金和证券的真正变动。六步走完,交易才算闭环。</p><p>拿一笔单子手算:你委托买入 <span class="num">1 万</span>股、每股 <span class="num">10 元</span>,券商先冻结约 <span class="num">10 万</span>资金。撮合下来只成交 <span class="num">6000 股</span>,扣走约 <span class="num">6 万</span>;剩下 <span class="num">4000 股</span>,你要么继续排队,要么撤单,撤了那约 <span class="num">4 万</span>才解冻。在可用余额恢复原样之前,这笔钱哪儿也去不了——<span class="hl">“状态”</span>和<span class="hl">“冻结”</span>这两个词,背后都是具体的银子。</p><div class="callout callout--note reveal"><span class="callout__title">下单那一刻，你的钱已经不是你的了</span><p>委托买入 <span class="num">1 万</span>股 × <span class="num">10 元</span>，券商先冻结 <span class="num">10 万</span>——成交 <span class="num">6000 股</span>后，<span class="num">6 万</span>变成股票，<span class="num">4 万</span>还在冻结状态，既不能动用也不能买别的东西。这就是为什么<span class="hl">“可用资金”</span>和<span class="hl">“总资产”</span>要靠两个不一样的数字列出来——冻结状态中的钱不是你的可用资源。</p></div><p>普通投资者只看见界面变了两秒,量化交易系统却要把每一环都接住:订单可能被拒绝,可能只成交一部分,可能要撤单,成交回报可能延迟,券商账户和内部账目可能对不上。现实里没有<span class="hl">“理想网络”</span>,每一步都有它的失败模式。</p><p>所以一套像样的交易系统,一定有两个基本功:订单状态机和每日对账。订单从<span class="hl">“已提交”</span>到<span class="hl">“部分成交”</span>再到<span class="hl">“全部成交”</span>或<span class="hl">“已撤销”</span>,状态机把每种流转管得明明白白;收市后,券商记录和内部记录逐笔核对。它绝不能写完一句 buy(symbol, amount) 就宣布收工。</p>
+        <h2>3. 公司行为如何改变股权：分红、回购与再融资</h2>
+        <p>
+          持有股票期间，分红、回购、定增和配股等<span class="term">公司行为（Corporate Actions）</span>会不断改写你的持仓账本。
+        </p>
 
-        <h3>2.6. 金融系统地图怎样帮助建模</h3>
-<p>很多回测里的<span class="hl">“印钞机”</span>,死因不是方向看错,而是不懂市场结构。举两个最常见的穿帮:策略假设当天买入当天就能卖出普通 A 股——可 A 股有 <a class="term term-link" href="glossary.html#g-t1" title="查看术语：T+1">T+1</a> 约束,今天买的最快明天才能卖;策略假设成交后资金立刻可无限复用——可真实账户里还有交收和冻结,钱不是瞬间解锁的。回测里畅通无阻,实盘里步步受限。</p><p>拿 T+1 演练一遍:你在回测里写“盘中涨幅突破 <span class="num">3%</span> 就追入,回落 <span class="num">1%</span> 就离场”,历史曲线很美。实盘第一天:上午追进去,下午跳水,你想执行<span class="hl">“回落 <span class="num">1%</span> 离场”</span>——卖不出去,今天买入的股票今天被锁死,只能扛到明天,隔夜涨跌全数吞下。回测里那个机灵的止损,在真实规则里根本不存在。</p><p>量化开发同样逃不开工程细节:券商接口怎么对接,订单状态怎么追踪,成交回报怎么解析,每日账目怎么核对,托管数据怎么同步。实话讲,很多实盘事故,模型方向没错——错的是订单、账户、清算、数据同步这些<span class="hl">“水管”</span>爆了。</p><div class="callout callout--warn reveal"><span class="callout__title">亏钱的往往不是模型，是“管道”</span><p>方向对、模型对，最后却亏钱——很多情况下模型没问题，坏在订单没发对、资金对不上、数据没同步、托管接口出了状况。研究策略时把这个问题写进你的检查清单：上实盘前一天，先核对所有交易执行、资金状态、风控报错是不是真的在预期的轨道上跑，而不是凭感觉觉得没问题。</p></div><p>这一章不是逼你背后台黑话,而是建立一种肌肉记忆:交易是一条链,不是一个按钮。链上的每一环,都可能是利润的漏点,也可能是风险的老巢。写策略之前多问一句:这条链上的每一环,在我的回测里走了没有?</p>
+        <h3>现金分红与除权除息：为何分红当天总钱数不变</h3>
+        <p>
+          假设某公司总股本 10 亿股、股价 10 元（市值 100 亿元），宣布每股派发现金红利 1 元（共分出 10 亿元）。到<strong>除权除息日</strong>开盘前，交易所会强制将参考价扣除分红，下调至 <strong>9 元</strong>。你原本持有的 1,000 股（10,000 元），当天变成 <code>1,000 股 × 9 元股票 + 1,000 元现金 = 10,000 元</code>，账面总钱数丝毫未变——因为这 10 亿元本来就躺在公司的净资产里，分红只是把它从你按比例拥有的公司口袋转进你的个人银行卡。
+        </p>
+        <p>
+          不仅如此，A 股个人投资者还需按持股期限缴纳差别化<strong>红利税</strong>：持股 ≤ 1 个月税率 <strong>20%</strong>，1 个月到 1 年为 <strong>10%</strong>，超过 1 年免税。分红前突击买入“抢权”、分完立刻卖出，等于给自己左兜倒右兜的钱白交 20% 的税！分红后若股价涨回 10 元（填权），赚的是后续盈利或估值回升，而非分红动作本身。分红的真正价值，在于用真金白银检验利润真实性，并防止管理层乱花账上闲钱。
+        </p>
 
+        <h3>股票回购：减少股本抬高 EPS，为何有时优于分红</h3>
+        <p>
+          <span class="term">股票回购（Share Buyback）</span>并注销，是公司用账上现金在二级市场买回自家股票并永久注销。举例：公司年利润 10 亿元、总股本 10 亿股（<code>EPS = 1.00 元</code>，股价 10 元，PE = 10 倍）。花 10 亿元回购并注销 1 亿股后，股本缩至 <strong>9 亿股</strong>；次年利润不变，每股收益自动跃升至 <code>10 ÷ 9 = 1.111 元</code>（+11.1%），维持 10 倍 PE 时股价升至 <strong>11.11 元</strong>。回购不强制触发当期股息税，且在股价低估时以折价买回自家资产，能实质增厚留存股东的内在价值；但若在泡沫高点盲目回购，则是拿股东的钱高价接盘。
+        </p>
+
+        <h3>定增、配股稀释与复权口径预览</h3>
+        <p>
+          与分红、回购方向相反的公司行为，是上市公司向市场再伸手要钱或调整股本结构：
+        </p>
+        <ul>
+          <li><strong>定向增发（定增）</strong>：向不超过规定数量的特定机构发行新股募资。若发行价相对市价折价较多，且募投项目长期回报率低于公司原有 ROE，就会实质摊薄老股东的每股收益；只有当募投资金投入更高回报的新增产能时，增发才真正增厚价值。</li>
+          <li><strong>配股</strong>：按现有持股比例向全体老股东折价发行新股，是一条极容易让新手踩坑的规则。例如公司现价 10 元，宣布“每 10 股按 6 元配 3 股”，除权后理论参考价会跌至 <code>(10 × 10 + 6 × 3) ÷ 13 ≈ 9.08 元</code>；<strong>如果你持股却忘了在缴款期参与认购，账面会白白承受近 10% 的除权净值损失</strong>，这就是 A 股常说的“不配就亏”。</li>
+          <li><strong>送红股与资本公积转增股本</strong>：纯粹的会计分录拆细（把未分配利润或资本公积转成股本），等同于把 1 张 100 元换成 2 张 50 元，不增加一分经营现金流，除权日股价按比例精准下调。</li>
+        </ul>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化数据红线：裸价格不能直接算收益</span>
+          <p>
+            分红、送转股和配股都会在除权日制造价格断崖。若拿未复权收盘价直接算涨跌幅，回测程序会把“10 送 10”误判成单日暴跌 50%。量化工程必须使用<strong>前复权 / 后复权价格</strong>或全收益序列，具体计算与点时防坑留待<a class="xref" href="chapter-12.html">第 12 章</a>与<a class="xref" href="chapter-16.html">第 16 章</a>展开。
+          </p>
+        </div>
+
+        <h2>4. 相对估值倍数不是答案，是压缩语言</h2>
+        <p>
+          市场日常讨论估值，最常用的不是长篇现金流表，而是 PE、PB、PS、EV/EBITDA 与股息率五个倍数。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">工程视角：估值倍数是基本面的有损压缩</span>
+          <p>
+            一家公司的竞争壁垒、未来增速、资本开支与利率环境是一份高维原始数据；估值倍数则是把它暴力压成单个数字的<strong>有损哈希摘要</strong>。它适合做快速横向扫描，但丢掉了全部前提假设——脱离行业与周期直接比数字大小，必定踩坑。
+          </p>
+        </div>
+
+        <ol>
+          <li><strong><span class="term">市盈率（PE）</span></strong>：<code>PE = 总市值 ÷ 净利润 = 股价 ÷ EPS</code>。按盈利口径分为静态（上年年报）、滚动（TTM，近四季）与预测（Forward）。直观含义是利润不变时多少年回本；其倒数 <code>1/PE = E/P</code>（盈利收益率）可直接与<a class="xref" href="chapter-05.html">第 5 章</a>的国债收益率横向比价。</li>
+          <li><strong><span class="term">市净率（PB）</span></strong>：<code>PB = 总市值 ÷ 净资产</code>。适合银行、保险、航运、周期资源等账面资产扎实的行业；对软件、品牌消费等轻资产企业失真，因为代码和品牌心智不在资产负债表上。记住核心纽带：<code>PB = PE × ROE</code>。</li>
+          <li><strong><span class="term">市销率（PS）</span></strong>：<code>PS = 总市值 ÷ 营业收入</code>。用于尚未盈利的高增速软件（SaaS）与创新药公司，但盲区在于完全忽略毛利率——85% 毛利的软件和 4% 毛利的贸易商，合理 PS 相差二十倍。</li>
+          <li><strong><span class="term">企业价值倍数（EV/EBITDA）</span></strong>：分子 <code>EV = 股票总市值 + 有息负债 − 现金及等价物</code>，代表连股带债整体买下公司、再拿走账上现金的真实净收购价；分母 <code>EBITDA</code> 是息税折旧摊销前利润。举个直观对比：两家运营完全相同的发电厂每年 EBITDA 都是 20 亿元，甲厂零负债、市值 100 亿；乙厂背负 60 亿银行贷款、市值只值 40 亿。看市盈率时乙厂会被利息支出和杠杆严重扭曲，但算 <code>EV/EBITDA</code>，两家都是 <code>100 ÷ 20 = 5 倍</code>，瞬间剥离了资本结构、税率与折旧年限差异，是电信、能源、重资产制造与跨国并购的黄金标尺。它的盲区也恰恰藏在剔除掉的折旧里：机器设备终究会老化报废，需要源源不断的维持性资本开支（CapEx）去更新，如果一家公司每年赚的 EBITDA 全得砸回买新设备，偏低的 EV/EBITDA 其实是海市蜃楼。</li>
+          <li><strong><span class="term">股息率</span></strong>：<code>每股年度分红 ÷ 股价 = 分红率 ÷ PE</code>。适合水电、通信、大行等成熟高息企业；盲区是<strong>高股息价值陷阱</strong>——股价因基本面恶化腰斩后，用去年分红算出的历史股息率看似诱人，次年却直接削减分红。</li>
+        </ol>
+
+        <h3>周期股“低 PE 见顶、高 PE 见底”之谜</h3>
+        <p>
+          把“买低 PE”生搬硬套到航运、煤炭、钢铁、生猪养殖等强周期行业，是散户最经典的亏损路径。以一家海运公司为例：行业寒冬时运费跌穿成本，年利润缩水至 <strong>1 亿元</strong>，但市场深知运力出清后终会复苏，仍给 <strong>50 亿元</strong>市值，此时 <code>PE = 50 倍</code>（看似天价，实为周期底部）；三年后运费暴涨，年利润冲到 <strong>20 亿元</strong>，市场清醒地预期暴利不可持续，只给 <strong>120 亿元</strong>市值，此时 <code>PE = 6 倍</code>（看似白菜价，却是景气顶点，次年利润回落、股价腰斩）。周期股的盈利剧烈摆动、股价提前折价预期，看 PE 必须反着看，更稳妥的是盯紧周期底部 PB 或跨周期正常化盈利。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>估值倍数</th>
+                <th>核心公式</th>
+                <th>适用行业与阶段</th>
+                <th>经典盲区与陷阱</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PE（市盈率）</strong></td>
+                <td>总市值 ÷ 净利润</td>
+                <td>盈利稳健、商业模式成熟的消费、医药、公用事业</td>
+                <td>亏损股失效；周期股“低 PE 见顶、高 PE 见底”；易被非经常损益扭曲</td>
+              </tr>
+              <tr>
+                <td><strong>PB（市净率）</strong></td>
+                <td>总市值 ÷ 净资产</td>
+                <td>银行、保险、券商、航运、能源等金融或重资产行业</td>
+                <td>轻资产科技与品牌企业核心价值不在账面；资产减值滞后导致净资产虚高</td>
+              </tr>
+              <tr>
+                <td><strong>PS（市销率）</strong></td>
+                <td>总市值 ÷ 营业收入</td>
+                <td>高增速、暂未盈利但毛利路径清晰的 SaaS 与创新药</td>
+                <td>忽略毛利率与费用结构，高流水低毛利生意极易误判为便宜</td>
+              </tr>
+              <tr>
+                <td><strong>EV/EBITDA</strong></td>
+                <td>（市值 + 有息债 − 现金）÷ 息税折旧摊销前利润</td>
+                <td>重资产制造、电信、能源及不同杠杆企业间的并购比较</td>
+                <td>剔除折旧却忽略持续更新设备的高额资本开支（CapEx）</td>
+              </tr>
+              <tr>
+                <td><strong>股息率</strong></td>
+                <td>每股年度分红 ÷ 股价</td>
+                <td>现金流充沛、低扩张需求的公用事业、通信、大行</td>
+                <td>价值陷阱：股价暴跌抬高历史股息率，次年盈利坍塌直接砍分红</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-2：五大相对估值倍数适用场景与盲区对比。估值倍数不是万能钥匙，必须匹配商业模式。</p>
+        </div>
+
+        <h2>5. 杜邦分析拆解 ROE，与股票收益公式</h2>
+        <p>
+          <span class="term">净资产收益率（ROE）</span>= <code>净利润 ÷ 净资产</code>，衡量股东每投入 100 元本钱一年赚回多少利润，也是不增发时企业净资产复利增长的上限。<span class="term">杜邦分析（DuPont Analysis）</span>将 ROE 恒等拆解为三台引擎：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>ROE</var> = <span class="frac"><span>净利润</span><span>净资产</span></span>
+          = <span class="frac"><span>净利润</span><span>营业收入</span></span>
+          × <span class="frac"><span>营业收入</span><span>总资产</span></span>
+          × <span class="frac"><span>总资产</span><span>净资产</span></span>
+          = <strong>销售净利率</strong> × <strong>资产周转率</strong> × <strong>权益乘数</strong>
+          <span class="label">盈利能力（护城河） × 运营效率（周转速度） × 财务杠杆（借债倍数）</span>
+        </div>
+
+        <p>
+          这三条引擎清晰区分了三种截然不同的商业模式：
+        </p>
+        <ul>
+          <li><strong>高毛利型（高端白酒 / 茅台类）</strong>：净利率 <strong>50%</strong> × 周转率 <strong>0.55</strong> × 权益乘数 <strong>1.25</strong> = <strong>34.38% ROE</strong>。几乎不靠借债，全凭强定价权与宽护城河印钞。</li>
+          <li><strong>高周转型（仓储零售超市类）</strong>：净利率仅 <strong>3%</strong> × 周转率 <strong>3.20</strong> × 权益乘数 <strong>2.50</strong> = <strong>24.00% ROE</strong>。靠极致供应链效率与高频复购薄利多销。</li>
+          <li><strong>高杠杆型（商业银行类）</strong>：净利率 <strong>30%</strong> × 周转率 <strong>0.03</strong>（总资产收益率 ROA 仅 <strong>0.90%</strong>）× 权益乘数 <strong>13.0</strong> = <strong>11.70% ROE</strong>。全靠高杠杆放大微薄利差，坏账率稍有恶化便会剧烈反噬资本金（呼应<a class="xref" href="chapter-03.html">第 3 章</a>）。</li>
+        </ul>
+
+        <h3>股票收益拆解与“戴维斯双击 / 双杀”</h3>
+        <p>
+          回到股东真实收益，由恒等式 <code>股价 = EPS × PE</code>，长期总收益率可拆为三项驱动力：
+        </p>
+        <div class="mathblock reveal">
+          总收益率 ≈ <strong>股息率</strong> + <strong>每股盈利（EPS）增速</strong> + <strong>估值倍数（PE）变化率</strong>
+          <span class="label">精确乘法关系：1 + <var>R</var> = (1 + <var>D</var>/<var>P</var>) × (1 + <var>g</var><sub>EPS</sub>) × (1 + Δ<var>PE</var>/<var>PE</var>)</span>
+        </div>
+        <ul>
+          <li><strong>戴维斯双击</strong>：某公司 <code>EPS = 1.00 元</code>、<code>PE = 12 倍</code>（股价 12 元）。随后 3 年 EPS 按 20% 复利增至 <code>1.728 元</code>（+72.8%），市场信心修复将 PE 抬至 24 倍（×2），股价涨到 <code>1.728 × 24 = 41.47 元</code>，总涨幅高达 <strong>+245.6%</strong>。</li>
+          <li><strong>戴维斯双杀与思科 2000 教训</strong>：2000 年互联网泡沫巅峰，网络设备霸主<strong>思科（Cisco）</strong>市盈率冲至约 <strong>150 倍</strong>。随后多年思科仍是行业龙头、利润持续增长，却遭遇漫长杀估值。假设高点 <code>EPS = 0.50 元</code>、<code>PE = 150 倍</code>（股价 75 元），几年后盈利逆势增长 50% 至 <code>0.75 元</code>，但 PE 回归成熟硬件常态 <strong>20 倍</strong>，股价跌至 <code>0.75 × 20 = 15.00 元</code>——<strong>利润大涨 50%，股价照样暴跌 −80.0%！</strong>（哪怕利润翻倍到 1.00 元，股价也仅 20 元，仍亏 −73.3%。）</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 400" role="img" aria-label="左图杜邦分析 ROE 三支柱与三种商业模式，右图戴维斯双击与双杀二维驱动四象限">
+              <line x1="378" y1="18" x2="378" y2="386" stroke="#334c75" stroke-width="1.3" stroke-dasharray="5 6" />
+
+              <!-- 左半区：杜邦分解 -->
+              <text x="192" y="28" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">杜邦分解：ROE 的三台引擎</text>
+
+              <rect x="108" y="44" width="168" height="44" rx="10" fill="rgba(240, 201, 106, 0.14)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="192" y="64" text-anchor="middle" fill="#f0c96a" font-size="13.5" font-weight="700">ROE（净资产收益率）</text>
+              <text x="192" y="80" text-anchor="middle" fill="#b6c5e1" font-size="11">净利润 ÷ 净资产</text>
+
+              <path d="M 192 88 L 192 108 M 72 108 L 312 108 M 72 108 L 72 124 M 192 108 L 192 124 M 312 108 L 312 124" fill="none" stroke="#5974a1" stroke-width="1.5" />
+
+              <rect x="18" y="124" width="104" height="58" rx="9" fill="rgba(106, 195, 255, 0.1)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="70" y="146" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">销售净利率</text>
+              <text x="70" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">净利 ÷ 收入</text>
+              <text x="70" y="177" text-anchor="middle" fill="#8499bd" font-size="10">护城河与定价权</text>
+
+              <text x="131" y="158" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">×</text>
+
+              <rect x="140" y="124" width="104" height="58" rx="9" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="192" y="146" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">资产周转率</text>
+              <text x="192" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">收入 ÷ 总资产</text>
+              <text x="192" y="177" text-anchor="middle" fill="#8499bd" font-size="10">供应链运营效率</text>
+
+              <text x="253" y="158" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">×</text>
+
+              <rect x="262" y="124" width="100" height="58" rx="9" fill="rgba(255, 207, 114, 0.1)" stroke="#ffcf72" stroke-width="1.4" />
+              <text x="312" y="146" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">权益乘数</text>
+              <text x="312" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">总资产 ÷ 净资产</text>
+              <text x="312" y="177" text-anchor="middle" fill="#8499bd" font-size="10">财务杠杆倍数</text>
+
+              <text x="18" y="210" fill="#8499bd" font-size="11.5" font-weight="700">三种典型商业模式拆解：</text>
+
+              <rect x="18" y="220" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="220" width="4" height="46" rx="2" fill="#6ac3ff" />
+              <text x="32" y="239" fill="#6ac3ff" font-size="12" font-weight="700">高毛利型（高端白酒类）</text>
+              <text x="32" y="257" fill="#b6c5e1" font-size="11">50% × 0.55 × 1.25 = <tspan fill="#eef4ff" font-weight="700">34.4% ROE</tspan>（低债宽护城河）</text>
+
+              <rect x="18" y="276" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="276" width="4" height="46" rx="2" fill="#8ef0d1" />
+              <text x="32" y="295" fill="#8ef0d1" font-size="12" font-weight="700">高周转型（仓储超市类）</text>
+              <text x="32" y="313" fill="#b6c5e1" font-size="11">3% × 3.20 × 2.50 = <tspan fill="#eef4ff" font-weight="700">24.0% ROE</tspan>（薄利多销快转）</text>
+
+              <rect x="18" y="332" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="332" width="4" height="46" rx="2" fill="#ffcf72" />
+              <text x="32" y="351" fill="#ffcf72" font-size="12" font-weight="700">高杠杆型（商业银行类）</text>
+              <text x="32" y="369" fill="#b6c5e1" font-size="11">30% × 0.03 × 13.0 = <tspan fill="#eef4ff" font-weight="700">11.7% ROE</tspan>（怕坏账反噬）</text>
+
+              <!-- 右半区：戴维斯双击/双杀四象限 -->
+              <text x="572" y="28" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">戴维斯双击 / 双杀：盈利与估值的二维驱动</text>
+
+              <rect x="574" y="64" width="154" height="134" rx="8" fill="rgba(142, 240, 209, 0.08)" />
+              <rect x="414" y="64" width="154" height="134" rx="8" fill="rgba(106, 195, 255, 0.05)" />
+              <rect x="414" y="206" width="154" height="134" rx="8" fill="rgba(255, 143, 163, 0.09)" />
+              <rect x="574" y="206" width="154" height="134" rx="8" fill="rgba(255, 207, 114, 0.07)" />
+
+              <defs>
+                <marker id="ch4-ax" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+              </defs>
+              <line x1="406" y1="202" x2="736" y2="202" stroke="#647da8" stroke-width="1.5" marker-end="url(#ch4-ax)" />
+              <line x1="571" y1="348" x2="571" y2="54" stroke="#647da8" stroke-width="1.5" marker-end="url(#ch4-ax)" />
+
+              <text x="738" y="194" text-anchor="end" fill="#b6c5e1" font-size="11">EPS 增长 +</text>
+              <text x="412" y="194" text-anchor="start" fill="#8499bd" font-size="11">EPS 萎缩 −</text>
+              <text x="580" y="56" text-anchor="start" fill="#b6c5e1" font-size="11">PE 扩张 +</text>
+              <text x="580" y="356" text-anchor="start" fill="#8499bd" font-size="11">PE 收缩 −</text>
+
+              <text x="651" y="88" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">戴维斯双击</text>
+              <text x="651" y="106" text-anchor="middle" fill="#b6c5e1" font-size="10.5">利润增 × 估值抬</text>
+              <circle cx="672" cy="138" r="6" fill="#8ef0d1" />
+              <text x="651" y="160" text-anchor="middle" fill="#8ef0d1" font-size="10.5">例：EPS +73% × PE 2倍</text>
+              <text x="651" y="176" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">股价 +245.6%</text>
+
+              <text x="491" y="96" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">纯情绪拔估值</text>
+              <text x="491" y="116" text-anchor="middle" fill="#8499bd" font-size="10.5">业绩走弱却靠讲故事</text>
+              <text x="491" y="134" text-anchor="middle" fill="#8499bd" font-size="10.5">拉高倍数，极易反转</text>
+
+              <text x="491" y="256" text-anchor="middle" fill="#ff8fa3" font-size="13" font-weight="700">戴维斯双杀</text>
+              <text x="491" y="276" text-anchor="middle" fill="#b6c5e1" font-size="10.5">业绩滑坡 × 信心崩塌</text>
+              <text x="491" y="294" text-anchor="middle" fill="#ff8fa3" font-size="10.5">深度腰斩重灾区</text>
+
+              <text x="651" y="232" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">利润涨却杀估值</text>
+              <circle cx="654" cy="264" r="6" fill="#ffcf72" />
+              <text x="651" y="286" text-anchor="middle" fill="#ffcf72" font-size="10.5">思科 2000 泡沫教训</text>
+              <text x="651" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">利润 +50%，PE 150→20</text>
+              <text x="651" y="320" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">股价照跌 −80%</text>
+
+              <text x="572" y="384" text-anchor="middle" fill="#8499bd" font-size="11.5">长期回报靠盈利复利，中短期盈亏常被估值钟摆主导</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 4-2：左图拆解了企业创造回报的三条基因路径；右图揭示了二级市场最残酷的铁律：在泡沫顶峰买入好公司，单靠倍数均值回归就足以造成毁灭性亏损。</p>
+        </div>
+
+        <h2>6. 绝对估值：DCF 现金流折现与终值的“统治力”</h2>
+        <p>
+          如果全市场同行都泡沫化，相对倍数就失去了参照意义。寻找不依赖市场情绪的绝对定价锚，必须回到<a class="xref" href="chapter-01.html">第 1 章</a>的时间价值与<a class="xref" href="chapter-02.html">第 2 章</a>的折现率——即<span class="term">自由现金流折现模型（DCF）</span>：一家公司今天的内在价值，等于未来全生命周期自由现金流的现值之和。
+        </p>
+        <p>
+          之所以折现<span class="term">自由现金流（FCF）</span>而不是会计净利润，是因为 <code>FCF = 经营活动现金流净额 − 必要资本开支（CapEx）</code>——扣掉维持和更新设备必须砸进去的支出后，真正能自由装进股东口袋的现金才算价值，避免被“纸面利润高、实则年年烧钱买设备”的生意迷惑。
+        </p>
+        <p>
+          标准两阶段 DCF 把未来切成前 <var>n</var> 年显性预测期，以及第 <var>n</var> 年后按永续增速 <var>g</var><sub>∞</sub> 增长的稳态期——后者用<span class="term">戈登增长模型</span>打包成第 <var>n</var> 年末的<strong>终值（Terminal Value）</strong>，再统一折现回今天：
+        </p>
+        <div class="mathblock reveal">
+          <var>V</var><sub>0</sub> =
+          <span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>n</var></sup>
+          <span class="frac"><span><var>FCF</var><sub><var>t</var></sub></span><span>(1 + <var>r</var>)<sup><var>t</var></sup></span></span>
+          +
+          <span class="frac">
+            <span><var>FCF</var><sub><var>n</var></sub> · (1 + <var>g</var><sub>∞</sub>)</span>
+            <span>(<var>r</var> − <var>g</var><sub>∞</sub>) · (1 + <var>r</var>)<sup><var>n</var></sup></span>
+          </span>
+          <span class="label"><var>r</var> 为折现率（常用加权平均资本成本 WACC）；<var>g</var><sub>∞</sub> 须严格小于 <var>r</var>，且长期不能高于名义 GDP 增速</span>
+        </div>
+        <p>
+          公式里的折现率 <var>r</var> 在给整家企业（股与债合计）估值时取<strong>加权平均资本成本（WACC）</strong>：按股权市值权重与债务权重，分别对股权要求回报率 <var>r</var><sub>e</sub> 和税后债务成本 <var>r</var><sub>d</sub>·(1 − <var>T</var>) 加权平均（其中债务利息可抵扣企业所得税，带来税盾效应；股权要求回报率则由无风险国债收益率加上股票风险溢价估算，详见<a class="xref" href="chapter-14.html">第 14 章</a>的 CAPM 模型）。算出企业总价值 <var>V</var><sub>0</sub> 后，减去有息负债、加上账上现金，再除以总股本，就得到普通股的理论每股内在价值。
+        </p>
+
+        <h3>真实数字手算：星海软件与“加息 1%”的杀伤力</h3>
+        <p>
+          手算一家成长型公司<strong>星海软件</strong>：基准年自由现金流 <code>FCF₀ = 10.00 亿元</code>，前 5 年高速期年增速 <strong>15%</strong>，折现率 <code>r = WACC = 9.0%</code>，第 5 年后永续增速 <code>g<sub>∞</sub> = 3.0%</code>。逐年折现结果如下：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>预测年份</th>
+                <th>自由现金流（亿元）</th>
+                <th>折现因子 1/(1.09)<sup>t</sup></th>
+                <th>折现现值 PV（亿元）</th>
+                <th>占总估值比例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 1 年</td>
+                <td>11.50</td>
+                <td>0.9174</td>
+                <td>10.55</td>
+                <td>3.72%</td>
+              </tr>
+              <tr>
+                <td>第 2 年</td>
+                <td>13.23</td>
+                <td>0.8417</td>
+                <td>11.13</td>
+                <td>3.93%</td>
+              </tr>
+              <tr>
+                <td>第 3 年</td>
+                <td>15.21</td>
+                <td>0.7722</td>
+                <td>11.74</td>
+                <td>4.15%</td>
+              </tr>
+              <tr>
+                <td>第 4 年</td>
+                <td>17.49</td>
+                <td>0.7084</td>
+                <td>12.39</td>
+                <td>4.37%</td>
+              </tr>
+              <tr>
+                <td>第 5 年</td>
+                <td>20.11</td>
+                <td>0.6499</td>
+                <td>13.07</td>
+                <td>4.61%</td>
+              </tr>
+              <tr>
+                <td><strong>前 5 年显性期小计</strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td class="is-gold">58.89</td>
+                <td class="is-gold">20.79%</td>
+              </tr>
+              <tr>
+                <td><strong>第 5 年末永续终值 TV<sub>5</sub></strong></td>
+                <td>345.28</td>
+                <td>0.6499</td>
+                <td class="is-pos">224.41</td>
+                <td class="is-pos">79.21%</td>
+              </tr>
+              <tr>
+                <td><strong>企业内在总价值 V<sub>0</sub></strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td class="is-pos">283.30</td>
+                <td>100.00%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-3：星海软件两阶段 DCF 手算表。TV₅ = 20.1136 × 1.03 ÷ (0.09 − 0.03) = 345.28 亿元（各行按未舍入原值加总）。</p>
+        </div>
+
+        <p>
+          表中最震撼的数字在倒数第二行：逐年精算的前 5 年现金流加总只占公司总价值的 <strong>20.79%</strong>，第 5 年之后的遥远永续终值竟占了 <strong>79.21%</strong>！对于眼下仍在扩张期的高成长股，终值占比常超过 85%。
+        </p>
+        <p>
+          这就解释了利率变动对成长股的致命杀伤：星海软件经营一切不变，仅仅因央行加息使折现率 WACC 从 <strong>9.0% 上升 1% 至 10.0%</strong>，总价值便从 283.30 亿元骤降至 <strong>241.01 亿元（−14.93%）</strong>。若是低利率环境下的超高成长股（例如原折现率 <code>r = 5%</code>、市场给予 <code>g<sub>∞</sub> = 4%</code>，分母 <code>r − g<sub>∞</sub> = 1%</code>），折现率仅仅上升 <strong>1%</strong> 至 6%，分母瞬间翻倍至 2%，<strong>单靠这一项就能让遥远未来的终值直接腰斩（−50%）！</strong>2022 年美联储激进加息期间全球科技成长股集体腰斩，底层就是这道算术题。
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">dcf_valuation.py · 两阶段 DCF 模型与 WACC × 增速敏感性矩阵</figcaption>
+          <pre class="code-walk__code"><code>def dcf_valuation(fcf0, growth_5y, wacc, g_term=0.03, years=5):
+    if wacc &lt;= g_term:                                         <b class="cw-tag">1</b>
+        raise ValueError("折现率 WACC 必须严格大于永续增速 g_term")
+
+    fcfs = [fcf0 * (1 + growth_5y) ** t for t in range(1, years + 1)]
+    pv_explicit = sum(cf / (1 + wacc) ** t                     <b class="cw-tag">2</b>
+                      for t, cf in enumerate(fcfs, start=1))
+
+    tv = fcfs[-1] * (1 + g_term) / (wacc - g_term)             <b class="cw-tag">3</b>
+    pv_tv = tv / (1 + wacc) ** years
+    total_val = pv_explicit + pv_tv
+    return total_val, pv_tv / total_val
+
+# 打印 WACC（行）× 前 5 年增速 g（列）敏感性矩阵（单位：亿元）
+waccs = [0.07, 0.08, 0.09, 0.10, 0.11]
+growths = [0.08, 0.12, 0.15, 0.20]
+print("WACC \\ g | " + " | ".join(f"{g:&gt;6.0%}" for g in growths))
+for r in waccs:                                                <b class="cw-tag">4</b>
+    vals = [dcf_valuation(10.0, g, r, g_term=0.03)[0] for g in growths]
+    print(f"{r:&gt;8.0%} | " + " | ".join(f"{v:6.1f}" for v in vals))</code></pre>
+          <ol class="code-walk__notes">
+            <li>校验 <code>wacc &gt; g_term</code>，否则永续等比级数发散，模型失效。</li>
+            <li>推演显性期逐年自由现金流，按 <code>(1 + wacc) ** t</code> 折现累加为显性期现值。</li>
+            <li>用戈登公式算出第 5 年末终值 <code>tv</code>，再除以 <code>(1 + wacc) ** years</code> 折回今日。</li>
+            <li>输出二维敏感性矩阵：在 <code>g = 15%</code> 一列，WACC 从 7% 升到 11%，估值从 <strong>431.7 亿元</strong>一路滑落到 <strong>209.4 亿元</strong>，跌幅超一半。</li>
+          </ol>
+        </figure>
+
+        <div class="figure reveal">
+          <div data-lab="dcf-valuation"></div>
+          <p class="figure__cap">动手玩：拖动前 5 年增速 g、折现率 WACC 与永续增速，观察终值占比如何主导成长股定价，以及“加息 1%”对估值的杀伤力。</p>
+        </div>
+
+        <h2>7. 从个股估值到量化截面因子</h2>
+        <p>
+          学完 DCF 以后，很多带着计算机与统计背景进入量化的读者会产生一个核心疑问：既然 DCF 理论上最严密，为什么量化基金很少为全市场 5,000 只股票逐一建 DCF 模型？答案很现实：DCF 的弱点是参数敏感度过高，全市场跨越几十个行业的数千家公司，无法逐一拍出可靠的 5 年增速与专属 WACC，主观假设偏差 1% 就能让估值跳动 15% ~ 30%，在横截面上引入的估计噪声远大于有效信号。量化研究者的解法，是把本章的估值与盈利拆解改造成<strong>可批量计算、可横向排序、可样本外统计检验的截面因子</strong>：
+        </p>
+        <ul>
+          <li><strong>取倒数避开除零断崖</strong>：微利股净利润趋近于 0 时 PE 会爆炸至正负无穷，一旦由微利转微亏，PE 从 +10,000 瞬间跳成 −10,000，数值分布彻底断裂。量化代码几乎一律使用倒数 <strong><code>EP = 净利润 / 总市值</code></strong> 与 <strong><code>BP = 净资产 / 总市值</code></strong>，让盈利从正滑向负时平滑穿过零轴，再也不会出现除零灾难。</li>
+          <li><strong>估值因子叠加质量与成长</strong>：单买高 EP / 高 BP（纯便宜）容易撞进周期顶与衰退陷阱；将其与杜邦拆解出的高 ROE、高毛利率、低杠杆及自由现金流收益率（<code>FCF/EV</code>）复合，本质上就是在全市场横截面上做统计学版本的自动估值（具体构建、行业市值中性化与 IC 检验详见<a class="xref" href="chapter-15.html">第 15 章</a>，组合分散详见<a class="xref" href="chapter-13.html">第 13 章</a>，风险预算详见<a class="xref" href="chapter-19.html">第 19 章</a>）。</li>
+        </ul>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">实战利器：逆向 DCF（Reverse DCF）</span>
+          <p>
+            与其拍脑袋猜目标价，不如把股票今天的真实市值倒代入 DCF，反推出当前股价隐含了多高的未来增速。如果算出市场已默认一家成熟企业未来 5 年每年增长 40%，你就能瞬间识别泡沫。
+          </p>
+        </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>金融系统是一张网络,不只是买方和卖方两个人。</li>
-            <li>风险不会凭空消失,只会被转移、拆分、延后或隐藏。</li>
-            <li>一级市场是证券发行融资,二级市场是存量证券换手交易。</li>
-            <li>成交之后还有清算、交收、登记和托管。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.1.</strong> 1907 年,华尔街把钥匙交给了一个老人</li>
-            <li><strong>1.2.</strong> 先看四类人</li>
-            <li><strong>1.3.</strong> 钱不是直接从一个人手里飞到另一个人手里</li>
-            <li><strong>1.4.</strong> 风险不会消失,只会转移或隐藏</li>
-            <li><strong>1.5.</strong> 为什么需要审计、披露和监管</li>
-            <li><strong>1.6.</strong> 为什么一个地方出事会传到别处</li>
-            <li><strong>1.7.</strong> 这张地图和量化有什么关系</li>
-            <li><strong>2.1.</strong> 证券第一次被卖出去</li>
-            <li><strong>2.2.</strong> 已经发行的证券在投资者之间换手</li>
-            <li><strong>2.3.</strong> 成交不是终点,后面还有清算和交收</li>
-            <li><strong>2.4.</strong> 券商、交易所、登记结算、托管分别做什么</li>
-            <li><strong>2.5.</strong> 一个完整买入流程</li>
-            <li><strong>2.6.</strong> 金融系统地图怎样帮助建模</li>
+            <li>股票的核心权利是排在供应商、债权人与税务之后的<strong>剩余索取权</strong>，赋予它收益上不封顶、亏损靠有限责任止于归零的非对称形态。</li>
+            <li>一级市场融资会稀释股比，但只要新轮股价走高、蛋糕做大，老股东身价反增；二级市场比贵贱必须看<code>总市值 = 股价 × 总股本</code>，单股价格无意义。</li>
+            <li>分红除息当天账户总钱数不变且短持需缴红利税；低估时回购注销能增厚 EPS 且税务更优；量化回测必须使用复权口径。</li>
+            <li>五大相对估值倍数各有适用边界：强周期股呈“低 PE 见顶、高 PE 见底”，轻资产慎用 PB，低毛利慎用 PS，高股息防衰退陷阱。</li>
+            <li>杜邦恒等式将 ROE 拆为<code>净利率 × 资产周转率 × 权益乘数</code>；股票总收益约等于<code>股息率 + EPS 增速 + PE 变化率</code>，泡沫高点买入哪怕业绩大涨仍难逃估值杀伤。</li>
+            <li>两阶段 DCF 中永续终值占比常高达 70%–85%，这是加息 1% 就能重挫高成长股估值的底层数学根源。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
-          <details class="quiz__item">
-            <summary>金融系统里最基本的四类角色是什么?</summary>
-            <p>资金盈余方(有钱暂时不用的)、资金需求方(缺钱要用的)、金融中介(帮钱搬家的)、基础设施和监管者(定规则守系统的)。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>买了“风险管理”的产品,风险就消失了吗?</summary>
-            <p>没有。风险只会被转移、分散、拆分、延后或藏进角落——它换了位置或名字,并没有被删除。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>你在二级市场买股票,钱通常直接进上市公司账户吗?</summary>
-            <p>通常不进。你的钱付给了卖给你股票的投资者;公司的钱,早在发行环节就拿到了。</p>
-          </details>
-          <details class="quiz__item">
-            <summary>成交和交收有什么区别?</summary>
-            <p>成交只是价格和数量撮合成了一笔约定;交收才是按清算结果,钱和证券真正划账过户。中间隔着一整套后台流程。</p>
-          </details>
-        </section>
 
-        <section class="chapter-handoff">
-          <span class="chapter-handoff__label">下一步</span>
-          <h2>进入第二部分 · 资产如何承载现金流与风险</h2>
-          <p>股票、债券和衍生品为什么有价值,它们把什么权利和风险交给了你?</p>
-        </section>
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：一家创业公司初始 800 万股全归创始人。A 轮按投前估值 1.6 亿元融资 4,000 万元，求 A 轮每股价格、新发行股数、投后估值，以及投后各方持股比例。</summary>
+            <div class="quiz__a">
+              <p>每股价格 = <code>1.6 亿 ÷ 800 万 = 20 元</code>；投后估值 = <code>1.6 亿 + 0.4 亿 = 2.0 亿元</code>；新发股数 = <code>4,000 万 ÷ 20 = 200 万股</code>，总股本增至 <strong>1,000 万股</strong>。投后 A 轮占 <code>200 ÷ 1,000 = 20%</code>，创始人稀释至 <strong>80%</strong>，但对应身价仍是整整 <strong>1.6 亿元</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某热门成长股当前 EPS = 2.00 元、PE = 100 倍（股价 200 元）。三年后公司盈利增长 50% 至 3.00 元，但 PE 回归至 25 倍。忽略分红，三年累计收益率是多少？</summary>
+            <div class="quiz__a">
+              <p>三年后股价 = <code>3.00 × 25 = 75.00 元</code>，累计收益率 = <code>(75 − 200) ÷ 200 = −62.5%</code>（乘法验证：<code>1.50 × 0.25 − 1 = −62.5%</code>）。哪怕业绩大涨五成，估值压缩四分之三仍会造成深度亏损。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：周期顶点的煤炭股动态 PE 仅 5 倍，稳健消费股 PE 为 22 倍，为什么不能据此判断煤炭股便宜四倍？</summary>
+            <div class="quiz__a">
+              <p>强周期股顶点盈利不可持续，市场提前预期煤价与利润回落而压低倍数，形成“低 PE 见顶”陷阱。拿周期峰值盈利直接与稳态盈利比 PE 口径不可比，评估周期股应结合底部 PB 与跨周期平均盈利。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某成熟公用事业公司预计明年自由现金流 FCF₁ = 5 亿元，此后按 g = 4% 永续增长。当折现率 r = 10% 时，按戈登模型其估值是多少？若 r 升至 11%，估值下跌百分之多少？</summary>
+            <div class="quiz__a">
+              <p>由 <code>V₀ = FCF₁ ÷ (r − g)</code>：当 <code>r = 10%</code> 时，<code>V₀ = 5 ÷ (0.10 − 0.04) ≈ 83.33 亿元</code>；当 <code>r = 11%</code> 时，<code>V₀' = 5 ÷ (0.11 − 0.04) ≈ 71.43 亿元</code>，折现率仅抬升 1 个百分点，估值便缩水 <strong>−14.29%</strong>。</p>
+            </div>
+          </details>
+        </div>
 
+        <p class="muted">
+          排在清偿瀑布末尾的股票，价格随盈利预期与折现率剧烈起伏。那么排在股东前面、把每期利息与本金写死在合同里的<strong>债券</strong>，就一定波澜不惊、稳赚不赔吗？翻开<a class="xref" href="chapter-05.html">第 5 章</a>，用微积分看透债券的价格曲线、久期与凸性。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
   </body>
 </html>

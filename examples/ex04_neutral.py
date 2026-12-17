@@ -20,10 +20,10 @@ REBALANCE_EVERY = 20
 WARMUP = 70
 
 
-def main():
-    stocks, bench = load_universe()
+def simulate_neutral(stocks, bench, beta=BETA):
+    """运行纯多头与 Beta 对冲后的市场中性对照模拟,返回 (long_nav, neutral_nav)。"""
     n_days = len(bench) - 1
-
+    by_code = {s.code: s for s in stocks}
     long_nav, neutral_nav = [1.0], [1.0]
     holdings = {}
 
@@ -32,12 +32,12 @@ def main():
         long_ret = 0.0
         if holdings:
             for code, w in holdings.items():
-                s = next(x for x in stocks if x.code == code)
+                s = by_code[code]
                 long_ret += w * (s.prices[t] / s.prices[t - 1] - 1)
         long_nav.append(long_nav[-1] * (1 + long_ret))
 
         # 空头指数在 Beta 口径下的盈亏 + 净暴露监控
-        hedge_pnl = -BETA * bench_ret
+        hedge_pnl = -beta * bench_ret
         neutral_ret = (long_ret + hedge_pnl) / 2          # 一半仓位做多、一半名义做空的教学口径
         neutral_nav.append(neutral_nav[-1] * (1 + neutral_ret))
 
@@ -45,6 +45,13 @@ def main():
             score = factors_at(stocks, t)
             ranked = sorted(stocks, key=lambda s: score[s.code], reverse=True)
             holdings = {s.code: 1.0 / HOLD_NUM for s in ranked[:HOLD_NUM]}
+
+    return long_nav, neutral_nav
+
+
+def main():
+    stocks, bench = load_universe()
+    long_nav, neutral_nav = simulate_neutral(stocks, bench)
 
     print("同一个多头组合,对冲前后:\n")
     report("纯多头", long_nav, bench=None)

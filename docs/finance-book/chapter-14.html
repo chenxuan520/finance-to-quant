@@ -3,197 +3,559 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 14 章 · 行情、K 线、成交量和复权: 先看懂屏幕上的数字 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="解释股票软件里最常见的价格、成交量、K 线、盘口和复权概念。" />
+    <title>第 14 章 · 有效市场、行为金融与超额收益来源 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="第四部分开篇：厘清有效市场假说三种形态与随机游走、拆解 Grossman–Stiglitz 信息租金悖论、用 CAPM 与 Fama–French 模型剥离真 Alpha 与高 Beta 幻觉、剖析卡尼曼前景理论与套利有限性，并确立量化超额收益的三大合法来源。" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
   <body data-chapter="14">
     <main class="chapter">
       <div class="chapter__inner">
-        <p class="chapter__eyebrow">第三部分 · 市场如何形成价格与数据 · 第 14 章</p>
-        <h1>行情、K 线、成交量和复权: 先看懂屏幕上的数字</h1>
-        <p class="lead">你第一次打开行情软件,多半会被满屏闪动的数字晃晕:最新价、涨跌幅、昨收、今开、最高、最低、成交量、成交额、换手率、买一卖一、内盘外盘、K 线、均线、前复权、后复权。这时候先别急着学任何技术指标,而是要回答三个更基础的问题:这些数字从哪里来?它们各自表示什么?更重要的是,它们不能说明什么?每个数字背后都站着一套生成规则:最新价来自撮合引擎的最后一笔配对,K 线是逐笔日志按窗口压成的四个聚合值,复权价是为对齐分红前后的计价口径而调整的序列。屏幕上每个数字都有自己的口径和脾气,看懂这层,才谈得上理解交易,也才谈得上用量化数据做研究。</p>
+        <p class="chapter__eyebrow">第 14 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>有效市场、行为金融与超额收益来源</h1>
 
-        <section class="chapter-context chapter-context--main">
-          <div class="chapter-context__meta">
-            <span class="chapter-context__badge">主线三</span>
-            <span>本部分第 3 / 8 章</span>
-          </div>
-          <p><strong>本部分的问题:</strong>一项金融权利怎样上市、成交、留下数据,又该怎样评价它的收益和风险?</p>
-          <p class="chapter-context__outcome">读完后,你能把交易界面上的数字还原为制度、现金流和可研究的数据口径。 </p>
-        </section>
+        <p class="lead">
+          在<a class="xref" href="chapter-13.html">第 13 章</a>里，我们磨好了复利、风险、分散化和凯利仓位四把数学尺子。从这一章开始，本书进入第四部分——量化研究的核心腹地。但在敲下第一行选股代码前，必须先正面回答一个关乎生死的底层问题：<strong>金融市场里有成千上万名职业交易员和计算机日夜盯盘，凭什么你还能稳定赚到超越大盘的钱？</strong>如果市场完全有效，量化研究岂非徒劳？如果市场漏洞百出，为何绝大多数主动基金长期跑不赢指数？这一章剖开半世纪的金融思想交锋，为你立起审视一切策略的第一道铁门。
+        </p>
 
         <section class="objectives reveal">
-          <h2>读完这一章,你会明白</h2>
+          <h2>读完这一章，你会明白</h2>
           <ul>
-            <li>行情数字是交易结果的记录,不是公司价值和未来走势的直接答案。</li>
-            <li>K 线、成交量、盘口、换手率、复权和技术指标都要先理解口径,再谈使用。</li>
+            <li>当市场频现泡沫与暴跌时，<span class="term">有效市场假说（EMH）</span>究竟在刻画什么？弱式、半强式与强式有效分别会淘汰哪些常见交易方法？</li>
+            <li>既然计算机与专业机构遍地都是，为什么市场在逻辑上不可能达到 100% 有效？研究者的超额回报究竟靠什么维系？</li>
+            <li>面对一只牛市大涨 25% 的基金，怎样用 <strong>CAPM 回归</strong>与 <strong>Fama–French 多因子框架</strong>剥离 <span class="term">Beta</span>，识别藏在高波动背后的“假 <span class="term">Alpha</span>”？</li>
+            <li>为什么投资者总在盈利时急于止盈、亏损时死扛不卖？行为偏差留下的价格异象，又为何不会被聪明资金瞬间套利抹平？</li>
+            <li>评审一条全新的量化策略时，如何用经济学对手盘逻辑核验其超额收益来源，在回测之前先筛掉没有根基的伪规律？</li>
           </ul>
         </section>
 
+        <h2>1. 有效市场假说：信息消化速度与“弯腰捡钱”的难度</h2>
+        <p>
+          1970 年，尤金·法玛（Eugene Fama）系统提出了<span class="term">有效市场假说（EMH）</span>，并借此获得 2013 年诺贝尔经济学奖。可它偏偏是金融学界被误解得最惨的理论——每当股市出现泡沫或暴跌，总有人嘲讽：“价格离谱成这样，有效市场假说早就破产了！”
+        </p>
+        <p>
+          这一批评打偏了靶心。法玛从未宣称“股价永远等于未来现金流的精确折现值”——未来充满不可知的冲击，没人能提前预知明天是否断供或爆发危机。EMH 真正主张的是：<strong>价格已迅速且无偏地吸收了某一范围内的已知信息，因此单凭这些信息，没人能持续赚取经风险调整后的超额收益。</strong>归根结底，EMH 讨论的核心在于<strong>“在公开信息面前，弯腰捡免费钞票到底有多难”</strong>。
+        </p>
 
-        <h2 class="case-heading reveal"><span class="case-study__label">金融现场</span> 1. 一夜跌了 5%,账户为什么没少一分钱</h2>
-<p>某只<a class="term term-link" href="glossary.html#g-股票" title="查看术语：股票">股票</a>收盘 <span class="num">100 元</span>,第二天每股派发 <span class="num">5 元</span>现金,除息参考价相应变成约 <span class="num">95 元</span>。只看未复权 K 线,屏幕上像是隔夜暴跌 <span class="num">5%</span>;可股东同时收到 <span class="num">5 元</span>现金,在不考虑税费和市场波动时,总财富并没有凭空蒸发。</p><p>这类<span class="hl">“假断崖”</span>不只来自分红。拆股、送股、配股和合并都会改写每股价格的刻度。原始价格记录的是当时真实成交价,<a class="term term-link" href="glossary.html#g-复权价格" title="查看术语：复权价格">复权价格</a>试图把公司行动接回一条可比较的收益序列;两者都对,只是回答的问题不同。</p><p>许多惊艳<a class="term term-link" href="glossary.html#g-因子" title="查看术语：因子">因子</a>就死在这里:模型把除息缺口学成暴跌信号,或者用后复权价格模拟当日可成交价。数据清洗不是把曲线画得顺眼,而是明确每一列到底能不能拿去算收益、发订单和做归因。</p>
+        <h3>随机游走与信息瞬时消化：为何“好消息公布后再追”往往已经晚了</h3>
+        <p>
+          来看一次典型的 A 股财报夜。假设某电子龙头昨日收盘 50.00 元，全市场一致预期它全年净利润增长 <strong>+15%</strong>——请注意，这 +15% 的好消息早就通过买卖竞价，严丝合缝地写进了昨天 50.00 元的股价里。当晚 19:00 正式年报出炉：净利润大增 <strong>+35%</strong>！散户次日早起看到重磅利好，兴冲冲准备开盘抢筹。可 9:25 集合竞价（<a class="xref" href="chapter-11.html">第 11 章</a>）直接把开盘价一步顶到 <strong>54.80 元（+9.6%）</strong>甚至一字涨停。你根本买不到昨天的 50.00 元；若在 9:31 硬追，买入的已是提前透支完利好的高价。反过来，若昨晚公布净利增长 <strong>+12%</strong>，虽仍是双位数增长，但低于早已计价的 +15%，次日开盘反而直接低开 −5%。真正驱动价格跳动的，从来取决于<span class="term">预期差</span>（实际新信息减去市场共识），而非消息表面的绝对好坏。
+        </p>
+        <p>
+          沿着这条逻辑立刻推出经典的<strong>随机游走（Random Walk）</strong>结论：明天能推动股价波动的，只能是“今天还不知道的真正新消息”。凡今天就能预测到的确定事件，聪明资金今天就会抢跑买进价格里。既然真正的新消息按定义不可预测、正负随机，短期涨跌便表现得如同醉汉漫步——短期走势之所以显得无序，恰恰源于市场消化信息太过迅猛，留给未来的才全是不可预测的新冲击。
+        </p>
 
-        <h2>2. 最新价不是公司真实价值</h2>
-<p>行情软件把哪个数字放得最大最显眼,哪个数字就最容易被误解——最新价就是这么个角色。先弄清它从哪来:交易所的<a class="term term-link" href="glossary.html#g-撮合" title="查看术语：撮合">撮合</a>引擎按价格优先、时间优先的规则,把不断涌入的买单和卖单两两配对,每配出一对就产生一笔成交;最新价就是最近这一笔被撮合出来的价格。它既不是交易所给这家公司盖的官方估值章,也不是把公司<a class="term term-link" href="glossary.html#g-资产负债表" title="查看术语：资产负债表">资产负债表</a>里里外外算一遍得到的精确价值。</p><p>既然是最后一笔成交,它的局限也很明显:那一笔可能只有一百股,背后可能是一笔情绪单、一次误操作,或者一条还没被消化的消息。算一笔账:某股全天成交额 <span class="num">2 亿元</span>,尾盘有人用市价单扫走卖一上的 <span class="num">100 手</span>,价格从 <span class="num">20.00 元</span>被打到 <span class="num">20.10 元</span>。这一单金额约 <span class="num">20 万元</span>,只占全天成交的万分之一,却把最新价抬高了 <span class="num">0.5%</span>——反算一下,20.10 除以 20.00 再减 1,正好 <span class="num">0.5%</span>。常有人以为最新价是全市场共识的体现,其实它只是边际上最后一笔的价格,有足够耐心的资金足以挪动它。</p><p>量化研究每天要吃进海量价格数据,入门的第一个纪律就是尊重价格的含义:价格是可观察的结果,不是因果解释。用程序员的话说,它是系统输出的日志,不是源代码。策略不能因为价格涨了,就自动推导<span class="hl">“公司变好了”</span>;也不能因为跌了,就自动宣布<span class="hl">“公司变差了”</span>。价格变化的背后,可能是<a class="term term-link" href="glossary.html#g-基本面" title="查看术语：基本面">基本面</a>,可能是资金流,可能是交易限制、情绪、指数调仓,也可能只是<a class="term term-link" href="glossary.html#g-流动性" title="查看术语：流动性">流动性</a>被临时抽走了。看到日志先别急着下结论,这是读行情的第一课。</p>
+        <h3>三种有效形态与联合检验难题</h3>
+        <p>
+          法玛把信息划成三层嵌套同心圆，定义了弱式、半强式与强式有效。对量化研究者来说，表 14-1 就是一张淘金路线排除图：
+        </p>
 
-        <h2>3. 一天被压成四个价格</h2>
-<p>一天四五个小时的交易,几千笔、几万笔成交,最后落到日线数据里只剩四个数:开盘价、最高价、最低价、收盘价,英文缩写 OHLC。这四个数不是谁拍脑袋登记的,而是从全天逐笔成交里聚合出来的:开盘价来自早盘<a class="term term-link" href="glossary.html#g-集合竞价" title="查看术语：集合竞价">集合竞价</a>的撮合一锤,最高价和最低价是全天成交价格扫出来的上下边界,收盘价来自收盘阶段的集合竞价或最后几笔成交。用程序员的话说,这是按交易日这个窗口对逐笔日志做了一次 first、last、max、min 聚合——压缩得很优雅,但压掉的东西你得心里有数。</p><p>动手算一遍就明白聚合的含义。假设某股第一笔成交 <span class="num">9.90 元</span>,随后依次是 <span class="num">10.05 元</span>、<span class="num">10.20 元</span>、<span class="num">9.95 元</span>,尾盘定在 <span class="num">10.10 元</span>,这一天的 OHLC 就是开 9.90、高 10.20、低 9.90、收 10.10。反着验证:开盘取第一笔、收盘取最后一笔、高低取极值,四个数各有出处。再假设另一只股票同一天也收出完全相同的 OHLC,但它是上午一路拉升、下午跳水后尾盘才拉回——两根 K 线骨架一模一样,股民的心跳曲线天差地别,只看聚合结果根本分不出来。</p><p>这对量化不是小事,而是坑。日线策略通常只能假设自己在某些价格附近成交,可真实成交发生在分钟、秒甚至逐笔层面。最典型的错误是:策略信号用当天收盘价计算,<a class="term term-link" href="glossary.html#g-回测" title="查看术语：回测">回测</a>里却假设自己也按当天收盘价买入——可收盘价是收盘那一刻才知道的,你等于先看到了答案再答题。反直觉的是,数据压缩得越狠、回测代码越简洁,这种偷看的机会反而越多。这类<a class="term term-link" href="glossary.html#g-未来函数" title="查看术语：未来函数">未来函数</a>,是全书反复要防的头号敌人。</p>
-
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 305" role="img" aria-label="K线构成示意:阳线收盘高于开盘,阴线收盘低于开盘,上下影线是最高价和最低价">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">一根 K 线,记录一段时间里的四个价格</text>
-            <!-- 阳线 -->
-            <text x="250" y="76" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">阳线(收盘 &gt; 开盘)</text>
-            <line x1="250" y1="96" x2="250" y2="130" stroke="#a8c6ff" stroke-width="2"/>
-            <line x1="250" y1="230" x2="250" y2="262" stroke="#a8c6ff" stroke-width="2"/>
-            <rect x="222" y="130" width="56" height="100" rx="3" fill="rgba(122,167,240,0.30)" stroke="#a8c6ff" stroke-width="2"/>
-            <text x="300" y="104" fill="#c9d4e8" font-size="12.5">最高价</text>
-            <text x="300" y="140" fill="#c9d4e8" font-size="12.5">收盘价(上沿)</text>
-            <text x="300" y="228" fill="#c9d4e8" font-size="12.5">开盘价(下沿)</text>
-            <text x="300" y="262" fill="#c9d4e8" font-size="12.5">最低价</text>
-            <!-- 阴线 -->
-            <text x="620" y="76" text-anchor="middle" fill="#ffb4b4" font-size="15" font-weight="800">阴线(收盘 &lt; 开盘)</text>
-            <line x1="620" y1="96" x2="620" y2="130" stroke="#ffb4b4" stroke-width="2"/>
-            <line x1="620" y1="230" x2="620" y2="262" stroke="#ffb4b4" stroke-width="2"/>
-            <rect x="592" y="130" width="56" height="100" rx="3" fill="rgba(232,120,120,0.28)" stroke="#ffb4b4" stroke-width="2"/>
-            <text x="670" y="104" fill="#c9d4e8" font-size="12.5">最高价</text>
-            <text x="670" y="140" fill="#c9d4e8" font-size="12.5">开盘价(上沿)</text>
-            <text x="670" y="228" fill="#c9d4e8" font-size="12.5">收盘价(下沿)</text>
-            <text x="670" y="262" fill="#c9d4e8" font-size="12.5">最低价</text>
-            <text x="450" y="292" text-anchor="middle" fill="#8499bd" font-size="13">实体是开盘和收盘,上下影线是这段时间摸到的最高和最低</text>
-          </svg>
-          <p class="figure__cap">一根 K 线把一段时间压缩成四个数:开盘、收盘、最高、最低。实体两端是开盘和收盘,细细的影线是期间摸到过的最高和最低价。</p>
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>有效形态</th>
+                <th>价格已反映的信息集</th>
+                <th>理论上失效的策略类型</th>
+                <th>仍可能有效的策略方向</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>弱式有效</strong><br />（Weak-Form）</td>
+                <td>全部历史量价信息（开高低收、成交量、均线、K 线形态）</td>
+                <td>传统手工技术分析（金叉死叉、头肩顶、波浪理论）</td>
+                <td>基本面深度研究、财报因子、另类数据、高频盘口微结构（<a class="xref" href="chapter-10.html">第 10 章</a>）</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>半强式有效</strong><br />（Semi-Strong）</td>
+                <td>全部公开信息（历史量价 + 财报、公告、宏观数据、新闻研报）</td>
+                <td>照搬公开财报简单筛股、看到利好公告后追买</td>
+                <td>公开信息的深度交叉加工（复杂因子）、另类数据、风险溢价与行为偏差收割</td>
+              </tr>
+              <tr>
+                <td class="is-neg"><strong>强式有效</strong><br />（Strong-Form）</td>
+                <td>全部公私信息（含未披露并购、内部订单等内幕）</td>
+                <td>连公司董事长也无法获取超额收益（现实中明显不成立）</td>
+                <td>若成立则一切主动管理无意义，唯一最优解是永久持有低费率宽基指数基金</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 14-1：有效市场假说三种形态对比。现实主流股市大致落在“接近弱式、部分逼近半强式、远未达强式”的区间。</p>
         </div>
-        <h2>4. K 线实体和影线只是压缩图</h2>
-<p>很多新手看 K 线的姿势,像极了古人看星象:这根是<span class="hl">“仙人指路”</span>,那根是<span class="hl">“乌云盖顶”</span>,仿佛每根线里都藏着预言。我们先把这份神秘感拆掉。K 线只是把开、收、高、低四个价格画成一根柱子:实体是开盘和收盘之间的区间,影线是全天最高和最低摸到的位置。收盘高于开盘,画成上涨颜色;收盘低于开盘,画成下跌颜色。注意,红绿的含义各地习惯不同,A 股里常见的是红涨绿跌,和外盘正好相反,别记岔了。</p><p>看一根具体的线。某股当天开 <span class="num">10.00 元</span>、收 <span class="num">11.00 元</span>、最高 <span class="num">11.50 元</span>、最低 <span class="num">9.80 元</span>:实体高 <span class="num">1.00 元</span>,上影线 <span class="num">0.50 元</span>,下影线 <span class="num">0.20 元</span>,全天区间 <span class="num">1.70 元</span>,实体占了约 <span class="num">59%</span>。反算验证:1.00 加 0.50 加 0.20,恰好等于 1.70,账目自洽。稳妥的读法是把 K 线当成交易过程的压缩记录:大实体说明多空打得激烈且一方明显占优,上影线说明冲高过但没守住,下影线说明跳水过但被拉了回来。常有人以为长上影是见顶预告,其实它只是<span class="hl">“冲高未守住”</span>这五个字的事后记录,本身不预测明天。</p><p>对量化来说,K 线形态确实可以变成特征:实体长度、上下影线比例、开盘跳空幅度、收盘在全天区间里的位置,都能变成数值喂给模型。但这些特征必须经过样本外检验和交易成本检验,绝不能靠翻十几张漂亮的图就拍脑袋相信。图形语言适合建立直觉,统计检验才决定它有没有资格进入策略——这条界线,贯穿全书。</p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 340" role="img" aria-label="OHLC 聚合示意:五笔成交 9.90/10.05/10.20/9.95/10.10 聚合成一根阳线,开 9.90、高 10.20、低 9.90、收 10.10,实体约 +2.0%">
-            <text x="450" y="32" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">五笔真实成交,聚合成一根 K 线</text>
-            <defs><marker id="c7a" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#f0c96a"/></marker><marker id="c7b" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#46587a"/></marker></defs>
-            <rect x="40" y="56" width="400" height="232" rx="14" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="240" y="82" text-anchor="middle" fill="#a8c6ff" font-size="13.5" font-weight="800">全天 5 笔成交(按时间顺序)</text>
-            <path d="M 90 250 L 155 175 L 220 100 L 285 225 L 350 150" fill="none" stroke="#7aa7f0" stroke-width="2.5"/>
-            <circle cx="90" cy="250" r="6" fill="#f0c96a"/>
-            <circle cx="155" cy="175" r="4.5" fill="#a8c6ff"/>
-            <circle cx="220" cy="100" r="6" fill="#f0c96a"/>
-            <circle cx="285" cy="225" r="4.5" fill="#a8c6ff"/>
-            <circle cx="350" cy="150" r="6" fill="#f0c96a"/>
-            <text x="76" y="254" text-anchor="end" fill="#f0c96a" font-size="11.5" font-weight="800">① 9.90</text>
-            <text x="147" y="197" text-anchor="middle" fill="#eef4f8" font-size="11.5">② 10.05</text>
-            <text x="232" y="104" fill="#f0c96a" font-size="11.5" font-weight="800">③ 10.20 最高</text>
-            <text x="293" y="249" text-anchor="middle" fill="#eef4f8" font-size="11.5">④ 9.95</text>
-            <text x="362" y="152" fill="#f0c96a" font-size="11.5" font-weight="800">⑤ 10.10</text>
-            <line x1="60" y1="270" x2="398" y2="270" stroke="#46587a" stroke-width="1.5" marker-end="url(#c7b)"/>
-            <text x="402" y="274" fill="#8499bd" font-size="11">时间</text>
-            <path d="M 448 165 L 512 165" stroke="#f0c96a" stroke-width="3" fill="none" marker-end="url(#c7a)"/>
-            <text x="480" y="148" text-anchor="middle" fill="#f0c96a" font-size="11.5">聚合</text>
-            <rect x="520" y="56" width="340" height="232" rx="14" fill="rgba(18,29,49,0.70)" stroke="rgba(122,167,240,0.28)"/>
-            <text x="690" y="82" text-anchor="middle" fill="#a8c6ff" font-size="13.5" font-weight="800">得到一根阳线(收盘 &gt; 开盘)</text>
-            <line x1="640" y1="100" x2="640" y2="250" stroke="#a8c6ff" stroke-width="2.5"/>
-            <rect x="612" y="150" width="56" height="100" rx="3" fill="rgba(122,167,240,0.30)" stroke="#a8c6ff" stroke-width="2"/>
-            <text x="692" y="104" fill="#eef4f8" font-size="12">最高 10.20 ← 第③笔</text>
-            <text x="692" y="154" fill="#eef4f8" font-size="12">收盘 10.10 ← 末笔⑤</text>
-            <text x="692" y="254" fill="#eef4f8" font-size="12">开盘=最低 9.90 ← 首笔①</text>
-            <text x="640" y="278" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="800">实体 +0.20 元 ≈ +2.0%</text>
-            <text x="450" y="320" text-anchor="middle" fill="#c9d4e8" font-size="12.5">四个数各有着落:开=首笔、高低=极值、收=末笔;被压掉的是路径——上午拉升下午跳水,也可能得到同样的四个数</text>
-          </svg>
-          <p class="figure__cap">日线上的四个价格来自一次 first/max/min/last 聚合:开是首笔、收是末笔、高低是极值。这只股票恰好最低=开盘,所以下影线长度为零。聚合很优雅,但路径被压掉了——看 K 线时心里要装着这个前提。</p>
+        <p>
+          现实里，各国重拳打击内幕交易恰恰反证<strong>强式有效不成立</strong>（但内幕路径在合规上彻底封死，见<a class="xref" href="chapter-23.html">第 23 章</a>）；单根均线这类粗放技术形态早被程序抹平，可精细量价反转、特质低波与盘口失衡在散户占比高的 A 股依然有效；半强式则是基本面与多因子量化的主战场。
+        </p>
+        <p>
+          实证检验 EMH 还卡着一个著名哲学死结——<strong>联合检验难题</strong>：判断某策略是否赚到“异常超额”，必须先假设一个公允定价模型（如下节的 CAPM）。若低市盈率股票长期跑赢 CAPM 预测 4%，统计上无法直接区分究竟是“市场无效错杀”，还是“CAPM 漏掉了一项真实的困境风险”。这个死结直接催生了后文的多因子定价与行为金融学。
+        </p>
+        <p>
+          此外，威廉·夏普在 1991 年写过一篇仅两页纸、却令整个主动资管业沉默的名文——<strong>《主动投资的算术》</strong>（<a class="xref" href="chapter-06.html">第 6 章</a>）：因为市场指数就是全市场所有股票的市值加权总和，而被动指数基金严格复制市场权重，扣除被动基金后，<strong>全体主动投资者合在一起持有的也必然是同一份市场组合</strong>。所以在扣费之前，主动投资的资金加权平均收益必然严丝合缝等于市场平均；一旦扣掉更高的管理费、托管费、研究开销与高频换手带来的印花税和滑点（<a class="xref" href="chapter-10.html">第 10 章</a>），<strong>全体主动资金扣费后的平均业绩在数学上必然跑输低费率被动指数！</strong>这意味着主动超额收益是一个极其残酷的零和博弈（扣费后甚至是负和博弈）——有人稳定赚走 +5% 超额，另一端就一定有别人稳定吐出超过 −5% 的超额。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">地上的百元钞票：金融教授与学生的经典悖论</span>
+          <p>
+            有效市场教授和学生在校园散步，学生指着地面说：“有张百元真钞！”教授头也不回：“别犯傻，要是真的早被前面的人捡走了。”学生默默弯腰捡起装进口袋。段子道尽了双面真相：大街上确实不会长期躺着人人可见的真钞；可正因为总有人更敏锐地低头搜寻、第一时间弯腰，钞票才会被迅速清走。
+          </p>
         </div>
-        <h2>5. 有多少筹码换了手</h2>
-<p>价格告诉你成交在什么位置,成交量和成交额告诉你那个位置上到底有多少<span class="hl">“真金白银的交接”</span>。成交量是成交了多少股或多少手,成交额是成交了多少钱,两者联动:成交额等于每笔成交价格乘数量再加总,<a class="term term-link" href="glossary.html#g-换手率" title="查看术语：换手率">换手率</a>则是成交量除以流通股本。一个价格蹭蹭上涨但成交量很小,可能只是几笔小单推上去的,地基不稳;同样上涨若伴随巨大成交,说明大量资金在那个价格区域完成了换手,这个价是被真金白银投票投出来的。</p><p>算一笔联动账:某股流通股本 <span class="num">2 亿</span>股,今天成交 <span class="num">2000 万</span>股,成交均价 <span class="num">15 元</span>,那么成交额就是 <span class="num">2000 万</span>乘 15,等于 <span class="num">3 亿元</span>,换手率就是 <span class="num">2000 万</span>除以 <span class="num">2 亿</span>,等于 <span class="num">10%</span>。反算验证:成交额除以均价回到 <span class="num">2000 万</span>股的成交量,两个口径互相咬合。再纠正一个最常见的误读:成交量放大,不等于<span class="hl">“买的人比卖的人多”</span>——每一笔成交都是一个买家配一个卖家,缺一不可。成交量放大的真正含义是分歧加大、交易活跃:多空两边在这个价位上激烈地互道珍重。</p><p>量化拿成交量主要干两件事:判断流动性,估算容量。流动性好的股票,策略进出如风;流动性差的股票,你一点资金就能掀起波浪。举个回测里必须算清楚的账:策略计划买入 <span class="num">1000 万元</span>的小盘股,可这只股票当天总成交额只有 <span class="num">3000 万元</span>——你一笔就买走全天三分之一的量,价格不可能纹丝不动地等你成交。回测里假装自己毫无冲击,实盘就会教你做人。</p>
 
-        <h2>6. 同一批股票换了多少主人</h2>
-<p>把成交量再除以流通股本,就得到换手率。它大致回答一个问题:在一个时间段里,这批可以自由买卖的股票里,有多大比例的筹码换了主人。换手率高,说明这只股票门庭若市;换手率低,说明持有人和观望者都在按兵不动。这个指标的妙处是把成交量标准化:不看绝对股数,看相对盘子的比例。</p><p>举个具体例子。某公司有 <span class="num">1 亿</span>股流通股,今天成交 <span class="num">1000 万</span>股,换手率就是 <span class="num">10%</span>。再体会成交量和换手率的联动:换一只流通盘只有 <span class="num">2000 万</span>股的小盘股,同样成交 <span class="num">300 万</span>股,换手率是 <span class="num">15%</span>;换成流通盘 <span class="num">60 亿</span>股的大蓝筹,同样 <span class="num">300 万</span>股,换手只有 <span class="num">0.05%</span>。反算:<span class="num">300 万</span>除以 <span class="num">2000 万</span>是 0.15,除以 <span class="num">60 亿</span>是 0.0005,都对得上。同一笔成交量,在不同盘子上讲出完全不同的故事——这就是两个口径必须联动着看的原因。</p><p>反直觉的是,<span class="num">10%</span> 的换手率绝不等于<span class="hl">“十分之一的股东换人了”</span>:同一只股票一天之内可能被反复买卖多次,成交量统计的是流转次数,不是不同的股东数;也不能反过来说剩下 <span class="num">90%</span> 的持有人不关心后市,他们只是今天没出手。换手率在小盘股、题材股和事件驱动行情里特别常用,但也最容易被读歪:高换手可能是资金蜂拥关注,也可能是多空分歧大到掀桌子;低换手可能是筹码锁定良好,也可能是根本没人愿意来交易。所以它从不能孤立地用,要拉上市值、<a class="term term-link" href="glossary.html#g-波动率" title="查看术语：波动率">波动率</a>、涨跌幅和公告事件一起看。</p>
+        <h2>2. Grossman–Stiglitz 悖论：为什么市场不可能 100% 有效</h2>
+        <p>
+          若有人断言“算力与量化普及终将让市场变成 100% 有效、再无超额收益”，1980 年桑福德·格罗斯曼（Sanford Grossman）与诺贝尔奖得主约瑟夫·斯蒂格利茨（Joseph Stiglitz）用一段锋利的归谬法直接击碎了这种极端设想：
+        </p>
+        <ol>
+          <li><strong>研究永远有成本</strong>：采购高频数据、清洗复权财报（<a class="xref" href="chapter-12.html">第 12 章</a>）、租算力与养研究团队都要花钱，记成本为 <var>c</var> &gt; 0。</li>
+          <li><strong>假设市场 100% 有效</strong>：所有信息零延迟进入价格，花成本 <var>c</var> 研究的人与闭眼买指数的人税前收益一模一样。</li>
+          <li><strong>理性研究者全员退出</strong>：既然花钱研究反而净亏一笔成本 <var>c</var>，所有理性投资者都会解散投研，全员转买低费率被动 ETF（<a class="xref" href="chapter-06.html">第 6 章</a>）。</li>
+          <li><strong>市场瞬间崩塌为极度无效</strong>：当场上再没人看财报、核估值，信息失去进入价格的通道，股价剧烈偏离基本面——就在这一刻，只要有人重新掏出成本 <var>c</var>，就能在遍地错杀里收割暴利，吸引研究者潮水般回归！</li>
+        </ol>
 
-        <h2>7. 买一卖一不是装饰</h2>
-<p>行情软件右上方那两列跳动的价格和数量——买一到买五、卖一到卖五——很多新手当它们是装饰。其实那是此刻市场上最真实的<span class="hl">“讨价还价现场”</span>。买一是当前最高的买入报价和排队的数量,卖一是当前最低的卖出报价和排队数量。买一和卖一之间的缝隙,叫买卖价差:缝越小,交易越顺畅;缝越大,你一进一出就要白送市场一笔钱。</p><p>拿一组数字感受一下。假设买一 <span class="num">9.99 元</span>,卖一 <span class="num">10.00 元</span>。你想立刻买入,就得去敲卖一的 <span class="num">10.00 元</span>;想立刻卖出,就得去敲买一的 <span class="num">9.99 元</span>。买完马上后悔卖出,哪怕行情纹丝不动,你也因为这道价差亏了每股 <span class="num">0.01 元</span>,相对 <span class="num">10 元</span>的成本就是 <span class="num">0.1%</span>。若一个短周期策略一天来回 <span class="num">20 次</span>,光价差就磨掉约 <span class="num">2%</span> 的本金,还没算<a class="term term-link" href="glossary.html#g-佣金" title="查看术语：佣金">佣金</a>——反算:<span class="num">0.1%</span> 乘 <span class="num">20 次</span>,恰是 <span class="num">2%</span>。反直觉的是,同一道窄缝,拿三年的长线投资者几乎无感,对高频或短周期策略却是决定生死的成本线,毒性全看你的交易频率。</p><p>盘口上的数量也不是你看到的静态表格。卖一挂着 <span class="num">10 万</span>股,不代表你下单买 <span class="num">10 万</span>股就能全按卖一价拿走:行情数据有延迟,你前面排着别人的订单,挂单的还随时可以撤单。实盘交易系统必须处理部分成交、排队未成交、撤单失败这些破事——盘口更像一张不断刷新的弹幕,而不是一张静止的报价单。</p>
+        <div class="mathblock reveal">
+          长期均衡：主动研究者的税前超额收益 ≈ 边际研究成本 <var>c</var> + 交易摩擦成本
+          <span class="label">Grossman–Stiglitz 动态均衡：市场停留在“适度无效”的平衡点，既不彻底失真，也绝不 100% 有效</span>
+        </div>
 
-        <h2>8. 一天波动有多大</h2>
-<p>涨跌幅回答的是<span class="hl">“终点比起点走了多远”</span>:当前价格或收盘价相对昨收价的变化比例。昨天收盘 <span class="num">10 元</span>,今天收盘 <span class="num">10.5 元</span>,涨幅就是 <span class="num">5%</span>——反算,10.5 除以 10 再减 1,正是 <span class="num">5%</span>。振幅回答的是<span class="hl">“过程有多颠簸”</span>:用当天最高价和最低价的差相对某个基准价格计算。假设今天最高 <span class="num">11 元</span>、最低 <span class="num">9.5 元</span>,振幅就是 11 减 9.5 再除以 10,等于 <span class="num">15%</span>。一个看结果,一个看过程。</p><p>常有人以为振幅大就意味着涨跌幅大,其实两者完全可以分离。一只股票收盘只涨了 <span class="num">1%</span>,看着岁月静好;可它盘中最高冲到过涨 <span class="num">8%</span>、最惨时跌到 <span class="num">-5%</span>,振幅巨大——这说明持有人这一天坐了一整圈过山车,抄底的人和追高的人心情完全不同。终点平静,不代表路上平静。</p><p>这条直觉在量化里会被一再用到:不能只看最终收益,还要看过程风险。两个策略一年下来都赚 <span class="num">10%</span>,一个中间<a class="term term-link" href="glossary.html#g-最大回撤" title="查看术语：最大回撤">最大回撤</a>只有 <span class="num">3%</span>,另一个中间最大回撤达到 <span class="num">40%</span>——纸面收益相同,持有体验和承担的风险完全是两个物种。价格数据从第一天起就在提醒你:到达终点的路径本身,就是风险的一部分。</p>
+        <p>
+          这段证明彻底改变了我们对超额收益的认知：<strong>超额收益并非系统漏洞，而是市场为维持价格发现功能，必须支付给主动研究者的<span class="term">信息租金（Information Rent）</span>。</strong>被动指数基金是坐享价格发现成果的“搭便车者”，而量化与主动基金通过竞价把信息敲进股价、换取这笔劳务费。信息租金还会随资金结构动态伸缩：当被动基金占比上升、盯着个股定价的眼睛变少时，定价偏离略微拉宽；反之，当某条简单量价信号全网公开、几百亿资金蜂拥而入时，信息租金瞬间被压穿交易成本（<a class="xref" href="chapter-10.html">第 10 章</a>），直到拥挤资金亏损离场才重归均衡。
+        </p>
 
-        <h2>9. 分红送股后,价格为什么要重新调整</h2>
-<p>为什么分红送股之后,名义价格非要跳空一下?因为公司确实把一部分钱或权益还给了股东:每股派现 <span class="num">0.5 元</span>,公司账上就少了这笔现金,每股权益相应薄了 <span class="num">0.5 元</span>,交易所便把除息基准价从 <span class="num">10 元</span>直接调成 <span class="num">9.5 元</span>;10 送 10 之后股数翻倍,每股理论价对折。这个跳空是计量口径的规则性调整,不是市场当天恐慌抛售——你的总资产一分没少,只是每股价格的计量单位换了。</p><p>算一笔完整账。你持有 <span class="num">1000 股</span>,成本每股 <span class="num">10 元</span>,总资产 <span class="num">1 万元</span>。除息后价格 <span class="num">9.5 元</span>,市值变成 <span class="num">9500 元</span>,但账户里多了 <span class="num">500 元</span>现金分红,合计仍是 <span class="num">1 万元</span>。可如果直接把原始价格 9.5 除以 10 算收益率,会算出 <span class="num">-5%</span> 的假亏损;反算验证:9500 加 500,再除以 10000,恰好等于 1,真实回报是 <span class="num">0%</span>。常有人以为那个断崖是暴跌,其实它全由口径造成。要让收益率算得对,历史价格必须按每一次分红送股逐次调整——这就是复权存在的理由。</p><p>于是有了前复权和后复权:前复权把历史价格调整到和当前同一口径,方便你看长期走势的形状;后复权把当前价格折算到历史持有收益口径,方便算长期累计回报,不同数据源的算法和精度还可能有差异,用时务必写清楚。对量化这是高频错题:用未复权价格算收益,会把分红硬生生算成亏损;拿前复权价格模拟成交,又会用到历史上根本不存在的价格——那是事后调整出来的,当时的交易者从没见过。通常的做法是:算收益、算因子用复权口径,模拟成交、算订单用当时真实可交易的价格口径,混用必出问题。</p>
+        <div class="callout callout--note reveal">
+          <span class="callout__title">有效性不是 0/1 开关，而是一条连续光谱</span>
+          <p>
+            不要笼统问“A 股有不有效”，而要问“哪个板块有多有效”。分析师扎堆、日成交百亿、衍生品完备的超大盘蓝筹（如沪深 300 核心龙头、标普 500 巨头）高度逼近半强式有效；而研报覆盖极少、散户成交主导、融券受限的中小市值股票或新兴品种，信息租金厚得多——代价则是流动性更差、冲击成本更高。
+          </p>
+        </div>
 
-        <h2>10. 先理解它只是加工后的价格</h2>
-<p>行情软件里层层叠叠的彩色均线,看着高深,拆开看其实朴素得很:<span class="num">5 日</span>均线就是最近 <span class="num">5 个交易日</span>收盘价的平均值。亲手算一条:最近 <span class="num">5 日</span>收盘依次是 10.0、10.2、10.1、10.4、<span class="num">10.3 元</span>,和为 51.0,均线就是 <span class="num">10.2 元</span>。明天若收在 <span class="num">11.0 元</span>,旧窗口里最老的 <span class="num">10.0 元</span>退出,新均线就是 51 减 10 加 11 再除以 5,等于 <span class="num">10.4 元</span>——反算,10.2 加 10.1 加 10.4 加 10.3 加 11.0 是 52,除以 5 正好 10.4。均线的作用只是平滑短期抖动,让趋势的轮廓更清楚。</p><p>所以指标不是水晶球,它们不会凭空创造信息,只是把已有的数据换个方式摆给你看。均线向上倾斜,说明过去一段时间价格整体在走高;短期均线上穿长期均线的<span class="hl">“金叉”</span>,说明短期平均涨速超过了长期平均。常有人以为金叉出现就该涨,其实它只陈述一个关于过去的事实,没有一条能保证<span class="hl">“未来”</span>一定上涨。MACD、RSI、布林带这些也一样,本质上都是对价格、成交量或波动的数学加工。</p><p>对程序员来说,最准确的类比是特征工程:原始价格是一列数据,均线、涨跌幅、波动率、成交量均值都是从这列数据加工出来的派生特征。一个特征有没有用,不看名字专不专业、写法玄不玄乎,只看它在严格回测和样本外测试里能不能稳定贡献信息。把技术指标当特征,而不是当信仰,是这门课的基本心法。</p>
+        <h2>3. 拆解收益的解剖刀：CAPM、Alpha 与 Beta，以及多因子演进</h2>
+        <p>
+          弄清超额收益为何存在后，实战中最迫切的问题来了：<strong>拿到一份亮眼的年度业绩单，如何分清基金经理是真有选股功夫，还是纯靠碰上牛市、加了高波动杠杆？</strong>如果不先剥离大盘潮水，收益率排行就只是一锅糊涂账。
+        </p>
+        <p>
+          1964 年，威廉·夏普等人提出的<span class="term">资本资产定价模型（CAPM）</span>，给了我们一把经典的收益解剖刀——<strong>证券特征线（SCL）回归方程</strong>：
+        </p>
+        <div class="mathblock reveal">
+          <var>R</var><sub>p</sub> − <var>r</var><sub>f</sub> = <var>α</var> + <var>β</var> · (<var>R</var><sub>m</sub> − <var>r</var><sub>f</sub>) + <var>ε</var>
+          <span class="label">组合超额收益 = 真实超额能力（α） + 市场敞口斜率（β）× 大盘超额收益 + 均值 0 的特质残差（ε）</span>
+        </div>
+        <ul>
+          <li><strong><var>R</var><sub>p</sub> − <var>r</var><sub>f</sub> 与 <var>R</var><sub>m</sub> − <var>r</var><sub>f</sub></strong>：组合与市场基准各自扣除无风险利率 <var>r</var><sub>f</sub>（本书统一按<a class="xref" href="chapter-13.html">第 13 章</a>取年化 3%）后的超额收益。</li>
+          <li><strong><span class="term">Beta</span>（<var>β</var>）</strong>：回归直线斜率，等于 <code>Cov(R<sub>p</sub>, R<sub>m</sub>) / Var(R<sub>m</sub>)</code>，刻画对大盘的弹性。<var>β</var> = 1.6 意味大盘涨 10% 你平均涨 16%，跌 10% 你也平均摔 −16%。Beta 极廉价，用指数 ETF 或股指期货（<a class="xref" href="chapter-07.html">第 7 章</a>）几乎零门槛复制。</li>
+          <li><strong><span class="term">Alpha</span>（<var>α</var>）</strong>：回归直线纵轴截距，代表剥离大盘潮水后凭借选股与风控凭空创造的纯超额，大盘横盘时仍能赚钱，才是量化真正追逐的稀缺资产。</li>
+          <li><strong><var>ε</var>（残差）</strong>：无法被大盘解释的随机特质波动，期望为 0 且与市场无关，波动越小说明 Alpha 越稳。</li>
+        </ul>
 
-        <h2>11. 时间戳、停牌、缺失和供应商差异</h2>
-<p>量化新人最大的幻觉,是以为行情数据是一张干干净净的 Excel:每只股票每天一行,开高低收成交量一应俱全,读进来就能跑。真实世界要粗糙得多:停牌的日子可能根本没有成交记录;新上市的股票历史短得可怜;退市的公司会悄悄从数据源里蒸发;不同供应商对复权算法、涨跌停处理、成交额口径、指数成分的历史版本,处理方式可能全都不一样。</p><p>时间戳是另一个重灾区。日线数据里的<span class="hl">“日期”</span>指交易日;到了分钟线和逐笔数据,还要分清交易所时间、接收时间、落库时间——三个时间可能互不相同。算一笔亏给你看:某公司今晚收盘后公布超预期财报,明天高开 <span class="num">5%</span>、盘中再涨 <span class="num">3%</span>。若回测让策略<span class="hl">“在公布当日收盘买入”</span>,全天 <span class="num">8%</span> 的收益就全记上了;可真实世界你最早只能明天开盘进场,能拿到手的只有 <span class="num">3%</span>——反算,高开已吃掉 <span class="num">5%</span>,8 减 5 剩 3。反直觉的是,报告漂亮得不像话,往往就因为这 <span class="num">5 个百分点</span>的偷看:这就是未来函数最隐蔽的一种长相。</p><p>所以<span class="hl">“看懂行情”</span>远不只是会看图。真正进入量化,你要对每一条数据连环发问:这条数据在当时的那个时点能不能被看到?价格是未复权还是复权口径?停牌的日子在数据里怎么表示?缺失值是当天没交易,还是数据本身坏了?指数成分是当时的真实成分,还是拿今天的名单回填的?这些问题的答案,决定了回测究竟是研究,还是自娱自乐。</p>
+        <h3>手算对比：涨 25% 的基金 A vs 涨 12% 的基金 B，到底谁真有 Alpha？</h3>
+        <p>
+          假设某年无风险利率 <strong><var>r</var><sub>f</sub> = 3%</strong>，大盘基准涨 <strong><var>R</var><sub>m</sub> = +15%</strong>（市场超额 <code>R<sub>m</sub> − r<sub>f</sub> = +12.0%</code>）。三只权益基金同时交卷：<strong>基金 A</strong> 暴涨 +25.0%（<var>β</var> = 1.6）；<strong>基金 B</strong> 仅涨 +12.0%（<var>β</var> = 0.3）；<strong>基金 C</strong> 涨 +20.0%（<var>β</var> = 1.6，账面跑赢大盘 5%）。代入公式 <code>α = (R<sub>p</sub> − r<sub>f</sub>) − β(R<sub>m</sub> − r<sub>f</sub>)</code> 逐一解剖：
+        </p>
 
-        <div class="figure figure--reading reveal">
-          <svg class="chapter-diagram" viewBox="0 0 900 390" role="img" aria-label="行情数据的四个坑:时间戳漂移、停牌处理、缺失填充决策、供应商差异">
-            <text x="450" y="34" text-anchor="middle" fill="#eef4f8" font-size="19" font-weight="800">行情数据的四个坑:同一个 K 线图在不同供应商眼里有四个版本</text>
-            <rect x="70" y="80" width="360" height="120" rx="10" fill="rgba(238,136,119,0.15)" stroke="#ee8877"/>
-            <text x="250" y="108" text-anchor="middle" fill="#ffb4b4" font-size="15" font-weight="800">坑 1:时间戳打架</text>
-            <text x="250" y="136" text-anchor="middle" fill="#bcc9dd" font-size="12">跨平台同样的分钟线可能错了一分钟</text>
-            <text x="250" y="158" text-anchor="middle" fill="#bcc9dd" font-size="12">分钟级策略能直接因此产生未来函数</text>
-            <text x="250" y="184" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">分钟策略的死穴</text>
-            <rect x="470" y="80" width="360" height="120" rx="10" fill="rgba(240,201,106,0.15)" stroke="#f0c96a"/>
-            <text x="650" y="108" text-anchor="middle" fill="#f0c96a" font-size="15" font-weight="800">坑 2:停牌填不填?</text>
-            <text x="650" y="136" text-anchor="middle" fill="#bcc9dd" font-size="12">停牌当期该用 0 填补还是当行值填充?</text>
-            <text x="650" y="158" text-anchor="middle" fill="#bcc9dd" font-size="12">填 0 vs 填摸一条线 —— 回测结论直接反</text>
-            <text x="650" y="184" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="800">主观决定差一分,量化结果差千里</text>
-            <rect x="70" y="220" width="360" height="120" rx="10" fill="rgba(238,136,119,0.15)" stroke="#ee8877"/>
-            <text x="250" y="248" text-anchor="middle" fill="#ffb4b4" font-size="15" font-weight="800">坑 3:缺失/增补的不同性子</text>
-            <text x="250" y="276" text-anchor="middle" fill="#bcc9dd" font-size="12"> 某只股这一天真的没有数据,或被人事根本回填?</text>
-            <text x="250" y="298" text-anchor="middle" fill="#bcc9dd" font-size="12">回填会扭移到未来函数</text>
-            <text x="250" y="324" text-anchor="middle" fill="#ee8877" font-size="13" font-weight="800">填充号 = 偷看未来</text>
-            <rect x="470" y="220" width="360" height="120" rx="10" fill="rgba(122,167,240,0.15)" stroke="#7aa7f0"/>
-            <text x="650" y="248" text-anchor="middle" fill="#a8c6ff" font-size="15" font-weight="800">坑 4:供应商差异是常态</text>
-            <text x="650" y="276" text-anchor="middle" fill="#bcc9dd" font-size="12">Wind 的和 JoinQuant 的价格列常常差 >0.1%</text>
-            <text x="650" y="298" text-anchor="middle" fill="#bcc9dd" font-size="12">同样的策略在两个数据源上两个结果</text>
-            <text x="650" y="324" text-anchor="middle" fill="#a8c6ff" font-size="13" font-weight="800">你必须选一个做基准,而不是“谁在变”</text>
-            <text x="450" y="362" text-anchor="middle" fill="#bcc9dd" font-size="12.5">这四个坑不是任何一家供应商能完全透明的——想脏就脏,彻底错未必错在 hk券商,可能错在你同时吃了两家的吐纳</text>
-          </svg>
-          <p class="figure__cap">行情数据四个坑分别要你回答一分钟对应、停牌怎么存、缺失怎么填、供应商是哪个的全套问题——研究的第一步是先建一套可重现的答案。</p>
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>基金</th>
+                <th>账面收益 <var>R</var><sub>p</sub></th>
+                <th>弹性 <var>β</var></th>
+                <th>总超额 <var>R</var><sub>p</sub> − <var>r</var><sub>f</sub></th>
+                <th>Beta 贡献 <var>β</var>(<var>R</var><sub>m</sub> − <var>r</var><sub>f</sub>)</th>
+                <th>真实 CAPM <var>α</var></th>
+                <th>若次年大盘跌 −15% 预期</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>基金 A</td>
+                <td>+25.0%</td>
+                <td>1.6</td>
+                <td>+22.0%</td>
+                <td>1.6 × 12.0% = +19.2%</td>
+                <td class="is-gold">+2.8%</td>
+                <td class="is-neg">−23.0%</td>
+              </tr>
+              <tr>
+                <td class="is-pos">基金 B</td>
+                <td>+12.0%</td>
+                <td class="is-pos">0.3</td>
+                <td>+9.0%</td>
+                <td>0.3 × 12.0% = +3.6%</td>
+                <td class="is-pos">+5.4%（真冠军）</td>
+                <td class="is-pos">+3.0%（逆市收红）</td>
+              </tr>
+              <tr>
+                <td class="is-neg">基金 C</td>
+                <td>+20.0%</td>
+                <td class="is-neg">1.6</td>
+                <td>+17.0%</td>
+                <td>1.6 × 12.0% = +19.2%</td>
+                <td class="is-neg">−2.2%（假 Alpha）</td>
+                <td class="is-neg">−28.0%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 14-2：三只基金 CAPM 拆解手算对照（r<sub>f</sub> = 3%，牛市 R<sub>m</sub> = +15%；熊市情景 R<sub>m</sub> = −15% 即市场超额 −18%）。</p>
+        </div>
+
+        <p>
+          解剖结果大反转！基金 A 耀眼的 +22% 超额收益里，近九成（+19.2%）来自 1.6 倍高 Beta 蹭牛市电梯，真 Alpha 仅 <strong>+2.8%</strong>；表面“跑输大盘 3 个点”的基金 B，仅担 0.3 倍风险却凭硬实力赚出 <strong>+5.4%</strong> 纯 Alpha，接近 A 的两倍！最坑人的是基金 C：账面大涨 +20% 跑赢大盘，按 1.6 倍风险本该赚 <code>3% + 19.2% = 22.2%</code>，真实 Alpha 竟是 <strong>−2.2%</strong>！一旦次年大盘跌 −15%（市场超额 −18%），基金 A 预期亏 −23.0%、基金 C 暴跌 −28.0%，唯独基金 B 按 <code>3% + 5.4% + 0.3×(−18%) = +3.0%</code> 稳稳正收益。图 14-1 把回归散点与截距画在同一坐标系，一眼分清斜率与截距的本质：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 405" role="img" aria-label="CAPM 证券特征线回归散点图：对比低 Beta 真 Alpha 的基金 B 与高 Beta 假 Alpha 的基金 C">
+              <defs>
+                <marker id="capm-up" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="80" y1="96.7" x2="660" y2="96.7" />
+                <line x1="80" y1="149.5" x2="660" y2="149.5" />
+                <line x1="80" y1="254.9" x2="660" y2="254.9" />
+                <line x1="80" y1="307.6" x2="660" y2="307.6" />
+                <line x1="162.9" y1="44" x2="162.9" y2="334" />
+                <line x1="245.7" y1="44" x2="245.7" y2="334" />
+                <line x1="411.4" y1="44" x2="411.4" y2="334" />
+                <line x1="494.3" y1="44" x2="494.3" y2="334" />
+                <line x1="577.1" y1="44" x2="577.1" y2="334" />
+              </g>
+
+              <line x1="80" y1="334" x2="668" y2="334" stroke="#46587a" stroke-width="1.4" />
+              <line x1="80" y1="38" x2="80" y2="334" stroke="#46587a" stroke-width="1.4" />
+              <line x1="80" y1="202.2" x2="664" y2="202.2" stroke="#5c749e" stroke-width="1.5" />
+              <line x1="328.6" y1="40" x2="328.6" y2="334" stroke="#5c749e" stroke-width="1.5" />
+
+              <text x="80" y="26" fill="#eef4ff" font-size="12.5" font-weight="700">策略超额收益 R_p − r_f (%)</text>
+              <text x="664" y="384" text-anchor="end" fill="#eef4ff" font-size="12.5" font-weight="700">大盘超额收益 R_m − r_f (%) →</text>
+
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="72" y="48">+30%</text>
+                <text x="72" y="101">+20%</text>
+                <text x="72" y="153">+10%</text>
+                <text x="72" y="206">0%</text>
+                <text x="72" y="259">−10%</text>
+                <text x="72" y="311">−20%</text>
+              </g>
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="80" y="352">−15%</text>
+                <text x="162.9" y="352">−10%</text>
+                <text x="245.7" y="352">−5%</text>
+                <text x="328.6" y="352">0%</text>
+                <text x="411.4" y="352">+5%</text>
+                <text x="494.3" y="352">+10%</text>
+                <text x="577.1" y="352">+15%</text>
+                <text x="660" y="352">+20%</text>
+              </g>
+
+              <line x1="80" y1="281.3" x2="660" y2="96.7" stroke="#6ac3ff" stroke-width="1.6" stroke-dasharray="6 5" opacity="0.7" />
+              <text x="654" y="114" text-anchor="end" fill="#6ac3ff" font-size="11">基准 β = 1.0, α = 0</text>
+
+              <line x1="527.4" y1="86.2" x2="527.4" y2="334" stroke="#f0c96a" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.7" />
+              <text x="527.4" y="368" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">牛市切片 +12%</text>
+
+              <g fill="#8ef0d1" opacity="0.75">
+                <circle cx="129.7" cy="203.5" r="3.8" />
+                <circle cx="171.1" cy="184.6" r="3.8" />
+                <circle cx="212.6" cy="191.1" r="3.8" />
+                <circle cx="254.0" cy="174.4" r="3.8" />
+                <circle cx="295.4" cy="182.3" r="3.8" />
+                <circle cx="336.9" cy="175.8" r="3.8" />
+                <circle cx="378.3" cy="179.4" r="3.8" />
+                <circle cx="419.7" cy="154.0" r="3.8" />
+                <circle cx="461.1" cy="167.6" r="3.8" />
+                <circle cx="502.6" cy="153.5" r="3.8" />
+                <circle cx="544.0" cy="151.7" r="3.8" />
+                <circle cx="585.4" cy="158.4" r="3.8" />
+                <circle cx="626.9" cy="155.6" r="3.8" />
+              </g>
+              <line x1="80" y1="197.4" x2="660" y2="142.1" stroke="#8ef0d1" stroke-width="3" />
+
+              <g fill="#ff8fa3" opacity="0.75">
+                <circle cx="129.7" cy="308.2" r="3.8" />
+                <circle cx="171.1" cy="279.1" r="3.8" />
+                <circle cx="212.6" cy="281.1" r="3.8" />
+                <circle cx="254.0" cy="246.4" r="3.8" />
+                <circle cx="295.4" cy="224.4" r="3.8" />
+                <circle cx="336.9" cy="200.2" r="3.8" />
+                <circle cx="378.3" cy="197.8" r="3.8" />
+                <circle cx="419.7" cy="172.2" r="3.8" />
+                <circle cx="461.1" cy="136.0" r="3.8" />
+                <circle cx="502.6" cy="137.0" r="3.8" />
+                <circle cx="544.0" cy="98.6" r="3.8" />
+                <circle cx="585.4" cy="77.9" r="3.8" />
+                <circle cx="626.9" cy="67.4" r="3.8" />
+              </g>
+              <line x1="92.4" y1="334.0" x2="660" y2="45.1" stroke="#ff8fa3" stroke-width="3" />
+
+              <line x1="328.6" y1="201" x2="328.6" y2="178" stroke="#8ef0d1" stroke-width="2.4" marker-end="url(#capm-up)" />
+              <circle cx="328.6" cy="173.7" r="5" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
+              <text x="318" y="164" text-anchor="end" fill="#8ef0d1" font-size="11.5" font-weight="700">α_B = +5.4%（正截距）</text>
+
+              <circle cx="328.6" cy="213.8" r="5" fill="#ff8fa3" stroke="#08111f" stroke-width="1.5" />
+              <text x="340" y="226" text-anchor="start" fill="#ff8fa3" font-size="11.5" font-weight="700">α_C = −2.2%（负截距）</text>
+
+              <circle cx="527.4" cy="86.2" r="5.5" fill="#f0c96a" stroke="#08111f" stroke-width="1.6" />
+              <text x="515" y="75" text-anchor="end" fill="#f0c96a" font-size="11.5" font-weight="700">基金 A (+22%, α=+2.8%)</text>
+
+              <rect x="96" y="48" width="256" height="82" rx="10" fill="rgba(12, 24, 44, 0.9)" stroke="#354b70" stroke-width="1.1" />
+              <line x1="110" y1="70" x2="136" y2="70" stroke="#8ef0d1" stroke-width="3" />
+              <text x="144" y="74" fill="#eef4ff" font-size="11.5" font-weight="700">基金 B：β = 0.3（平缓真 Alpha）</text>
+              <line x1="110" y1="94" x2="136" y2="94" stroke="#ff8fa3" stroke-width="3" />
+              <text x="144" y="98" fill="#eef4ff" font-size="11.5" font-weight="700">基金 C：β = 1.6（陡峭假 Alpha）</text>
+              <text x="110" y="118" fill="#8499bd" font-size="10.5">截距看真本事，斜率只看跟涨跟跌</text>
+
+              <rect x="404" y="242" width="248" height="66" rx="10" fill="rgba(240, 201, 106, 0.08)" stroke="#f0c96a" stroke-width="1" />
+              <text x="528" y="263" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">牛市单年涨幅为什么会骗人？</text>
+              <text x="528" y="281" text-anchor="middle" fill="#b6c5e1" font-size="10.5">大盘涨 +12% 时基金 C (+17%) 远超 B (+9%)；</text>
+              <text x="528" y="297" text-anchor="middle" fill="#b6c5e1" font-size="10.5">但纵轴负截距一眼揭穿它在毁灭价值！</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 14-1：CAPM 证券特征线回归示意图。绿线（基金 B）斜率低且截距显著为正，红线（基金 C）靠高斜率在牛市风光无限，大盘转跌即深陷亏损。</p>
+        </div>
+
+        <h3>从单因子 CAPM 到 Fama–French 三因子与五因子</h3>
+        <p>
+          1993 年，法玛与弗伦奇（Kenneth French）用几十年实证数据亲手升级了 CAPM：扣除大盘 Beta 后，<strong>小市值股票</strong>与<strong>低市净率（高账面市值比）价值股</strong>仍长期留有显著正截距。他们把单一市场因子扩成 <strong>Fama–French 三因子模型</strong>：
+        </p>
+        <div class="mathblock reveal">
+          <var>R</var><sub>p</sub> − <var>r</var><sub>f</sub> = <var>α</var> + <var>β</var><sub>M</sub>(<var>R</var><sub>m</sub> − <var>r</var><sub>f</sub>) + <var>β</var><sub>S</sub> · SMB + <var>β</var><sub>V</sub> · HML + <var>ε</var>
+          <span class="label">SMB = 小盘减大盘收益；HML = 高账面市值比（价值）减低账面市值比（成长）收益</span>
+        </div>
+        <p>
+          1997 年卡哈特补入<strong>动量因子（UMD）</strong>；2015 年法玛与弗伦奇再添<strong>盈利能力（RMW，高盈利减低盈利）</strong>和<strong>投资风格（CMA，保守扩张减激进扩张）</strong>构成<strong>五因子模型</strong>。这段演进印证了量化名言：<strong>“昨天的 Alpha，就是今天的 Smart Beta。”</strong>
+        </p>
+        <p>
+          拿一道具体数字看清这份威力：假设某主动基金过去五年在单因子 CAPM 回归里拿到惊艳的 <strong>+6.0%</strong> 年化截距，听起来像是选股奇才。可把它塞进 Fama–French 三因子回归一照，发现它常年深度暴露在小盘与价值风格上——规模暴露 <code>β<sub>S</sub> = 0.8</code>（同期 SMB 年化 +4.0%），价值暴露 <code>β<sub>V</sub> = 0.6</code>（同期 HML 年化 +4.0%）。仅这两项公开风格因子就解释了 <code>0.8 × 4.0% + 0.6 × 4.0% = +5.6%</code> 的收益，剥离之后残余的纯选股 Alpha 瞬间塌缩到微不足道的 <strong>+0.4%</strong>！客户根本没必要为一套能用千分之三费率买到的 Smart Beta 风格敞口，去支付每年 1.5% 的主动管理费加 20% 业绩报酬。把纯 Alpha 与常见风格 Beta 干净剥离，正是<a class="xref" href="chapter-15.html">第 15 章</a>因子中性化与<a class="xref" href="chapter-19.html">第 19 章</a>多因子风险模型的立身之本。
+        </p>
+
+        <h2>4. 行为金融学：人性的系统性偏差与套利有限性</h2>
+        <p>
+          经典金融学假设交易者全是冷酷无情的“完全理性经济人”。可真实人脑是在草原求生中演化出来的——更重要的是，<strong>人类的非理性不是彼此抵消的随机噪声，而是朝同一方向倾斜的系统性偏差</strong>。
+        </p>
+
+        <h3>4.1 卡尼曼前景理论：亏损 1 元的痛，约是盈利 1 元快感的 2.25 倍</h3>
+        <p>
+          1979 年，心理学家丹尼尔·卡尼曼（2002 年诺贝尔经济学奖得主）与阿莫斯·特沃斯基提出<span class="term">前景理论（Prospect Theory）</span>，用三条铁律取代了经典效用假设：
+        </p>
+        <ol>
+          <li><strong>参考点依赖</strong>：人们不在乎银行卡绝对余额，只在乎相对某个心理锚点（通常是股票买入成本）赚了还是亏了。</li>
+          <li><strong>损失厌恶</strong>：价值函数在原点骤然折弯。经典拟合方程在盈利区为 <code>v(x) = x<sup>0.88</sup></code>，亏损区为 <code>v(x) = −2.25·(−x)<sup>0.88</sup></code>——<strong>亏损 1 元的痛苦约是盈利 1 元快感的 2.25 倍！</strong></li>
+          <li><strong>凹凸反转</strong>：盈利区呈<strong>凹函数</strong>（边际快感递减），人在浮盈时厌恶风险、急于落袋为安；亏损区呈<strong>凸函数</strong>（边际痛感递减），人在浮亏时反倒偏好赌博、死扛幻想回本。</li>
+        </ol>
+        <p>
+          把一组经典赌局直接代进卡尼曼公式验算，数字会立刻印证你的直觉：面对<strong>“稳拿 +9,000 元”</strong>与<strong>“90% 概率拿 +10,000 元、10% 概率拿 0 元”</strong>（数学期望同为 +9,000 元），稳拿的主观心理效用是 <code>9000<sup>0.88</sup> = +3,018.1</code>，赌一把的期望效用只有 <code>0.9 × 10000<sup>0.88</sup> = +2,980.2</code>——稳拿多出 +37.9 的心理舒适感，因此绝大多数人见好就收！把正负号反过来，面对<strong>“确定赔 −9,000 元”</strong>与<strong>“90% 概率赔 −10,000 元、10% 概率全身而退”</strong>，确定赔的心理剧痛高达 <code>−2.25 × 9000<sup>0.88</sup> = −6,790.7</code>，赌一把的期望痛苦反倒轻了 85.3 个单位（<code>0.9 × (−2.25) × 10000<sup>0.88</sup> = −6,705.4</code>）——大脑立刻倒戈成亡命赌徒！
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 405" role="img" aria-label="卡尼曼前景理论非对称 S 形价值函数曲线：盈利区凹函数、亏损区凸函数且斜率陡峭达 2.25 倍">
+              <defs>
+                <marker id="pt-axis" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#5c749e" />
+                </marker>
+              </defs>
+
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="68" y1="97" x2="656" y2="97" />
+                <line x1="68" y1="253" x2="656" y2="253" />
+                <line x1="230" y1="44" x2="230" y2="366" />
+                <line x1="490" y1="44" x2="490" y2="366" />
+              </g>
+
+              <line x1="62" y1="145" x2="664" y2="145" stroke="#5c749e" stroke-width="1.6" marker-end="url(#pt-axis)" />
+              <line x1="360" y1="372" x2="360" y2="34" stroke="#5c749e" stroke-width="1.6" marker-end="url(#pt-axis)" />
+
+              <text x="664" y="133" text-anchor="end" fill="#eef4ff" font-size="12" font-weight="700">相对参考点的客观盈亏 x</text>
+              <text x="372" y="38" fill="#eef4ff" font-size="12" font-weight="700">主观心理价值 v(x) ↑</text>
+              <text x="72" y="133" fill="#ff8fa3" font-size="11.5" font-weight="700">← 亏损区 (x &lt; 0)</text>
+              <text x="650" y="164" text-anchor="end" fill="#8ef0d1" font-size="11.5" font-weight="700">盈利区 (x &gt; 0) →</text>
+
+              <circle cx="360" cy="145" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <text x="352" y="123" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">参考点</text>
+              <text x="352" y="137" text-anchor="end" fill="#f0c96a" font-size="10.5" font-weight="700">（买入成本）</text>
+
+              <polyline
+                points="360.0,145.0 373.0,138.7 386.0,133.4 399.0,128.4 412.0,123.6 425.0,118.9 438.0,114.4 451.0,109.9 464.0,105.6 477.0,101.3 490.0,97.0 503.0,92.8 516.0,88.6 529.0,84.5 542.0,80.5 555.0,76.4 568.0,72.4 581.0,68.4 594.0,64.5 607.0,60.6 620.0,56.7 633.0,52.8 646.0,48.9"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="3.4"
+                stroke-linecap="round"
+              />
+              <polyline
+                points="74.0,361.2 87.0,352.5 100.0,343.8 113.0,335.0 126.0,326.2 139.0,317.3 152.0,308.3 165.0,299.3 178.0,290.2 191.0,281.0 204.0,271.8 217.0,262.4 230.0,253.0 243.0,243.4 256.0,233.7 269.0,223.9 282.0,213.9 295.0,203.7 308.0,193.2 321.0,182.4 334.0,171.2 347.0,159.2 360.0,145.0"
+                fill="none"
+                stroke="#ff8fa3"
+                stroke-width="3.4"
+                stroke-linecap="round"
+              />
+
+              <line x1="490" y1="145" x2="490" y2="97" stroke="#8ef0d1" stroke-width="1.8" stroke-dasharray="4 3" />
+              <line x1="360" y1="97" x2="490" y2="97" stroke="#8ef0d1" stroke-width="1.4" stroke-dasharray="4 3" />
+              <circle cx="490" cy="97" r="5.5" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
+              <text x="490" y="164" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">+1 单位盈利</text>
+              <text x="352" y="101" text-anchor="end" fill="#8ef0d1" font-size="11.5" font-weight="700">+1.00</text>
+
+              <line x1="230" y1="145" x2="230" y2="253" stroke="#ff8fa3" stroke-width="1.8" stroke-dasharray="4 3" />
+              <line x1="230" y1="253" x2="360" y2="253" stroke="#ff8fa3" stroke-width="1.4" stroke-dasharray="4 3" />
+              <circle cx="230" cy="253" r="5.5" fill="#ff8fa3" stroke="#08111f" stroke-width="1.5" />
+              <text x="230" y="136" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">−1 单位亏损</text>
+              <text x="352" y="270" text-anchor="end" fill="#ff8fa3" font-size="11.5" font-weight="700">−2.25</text>
+              <text x="352" y="286" text-anchor="end" fill="#ff8fa3" font-size="10.8" font-weight="700">（痛感 2.25 倍！）</text>
+
+              <rect x="68" y="42" width="244" height="72" rx="10" fill="rgba(240, 201, 106, 0.09)" stroke="#f0c96a" stroke-width="1.1" />
+              <text x="190" y="64" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">非对称折角：损失厌恶系数 λ ≈ 2.25</text>
+              <text x="190" y="83" text-anchor="middle" fill="#b6c5e1" font-size="10.8">赚 1 元的快感 (+1.00) 远抵不上</text>
+              <text x="190" y="100" text-anchor="middle" fill="#b6c5e1" font-size="10.8">亏 1 元的剧痛 (−2.25)，决定交易者畏惧止损</text>
+
+              <rect x="404" y="200" width="268" height="72" rx="10" fill="rgba(142, 240, 209, 0.08)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="418" y="221" fill="#8ef0d1" font-size="11.5" font-weight="700">盈利区 · 凹函数（边际快感递减）</text>
+              <text x="418" y="239" fill="#b6c5e1" font-size="10.5">→ 风险厌恶：浮盈怕回吐，过早卖出赢家</text>
+              <text x="418" y="256" fill="#b6c5e1" font-size="10.5">　阻碍利好股价一步到位（造就缓涨漂移）</text>
+
+              <rect x="404" y="286" width="268" height="72" rx="10" fill="rgba(255, 143, 163, 0.08)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="418" y="307" fill="#ff8fa3" font-size="11.5" font-weight="700">亏损区 · 凸函数（边际痛感递减）</text>
+              <text x="418" y="325" fill="#b6c5e1" font-size="10.5">→ 风险偏好：不愿兑现剧痛，死扛输家</text>
+              <text x="418" y="342" fill="#b6c5e1" font-size="10.5">　甚至补仓摊平博回本（造就漫长阴跌）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 14-2：卡尼曼前景理论价值函数精确曲线（v(x) = x<sup>0.88</sup> 与 −2.25(−x)<sup>0.88</sup>）。原点处陡峭的折角与凹凸反转，是处置效应的心理学根源。</p>
+        </div>
+
+        <h3>4.2 四大高频行为偏差：量化因子的地质矿脉</h3>
+        <ul>
+          <li><strong>处置效应（Disposition Effect）</strong>：图 14-2 的直接推论——急于卖赢家“落袋为安”、死扛输家“不卖不算亏”。百万散户在好消息股票刚浮盈时集体获利了结，人为压住涨幅，让基本面转强的股票随后持续缓涨；亏损股则因惜售拖慢止损，演变成阴跌。</li>
+          <li><strong>锚定效应与盈余公告后漂移（PEAD）</strong>：分析师与投资者死死锚定旧业绩或历史股价，面对结构性超预期财报时调高预期总是慢半拍。结果造就全球最持久的异象之一——<strong>PEAD</strong>：超预期财报公布后，即便首日已跳空大涨，未来 20–60 个交易日仍往往顺着惊喜方向继续漂移跑赢大盘。</li>
+          <li><strong>过度自信与彩票偏好</strong>：实证研究发现交易最频繁的散户净收益恰恰最低，大量本金烧在交易成本里；同时散户高估小概率暴富事件，愿为高波动“彩票股”支付过高溢价、冷落沉闷稳健股，长期喂养出<strong>低波动异象</strong>。</li>
+          <li><strong>羊群效应与情绪过冲</strong>：牛市怕踏空追涨制造短期泡沫，恐慌时踩踏砸出深坑。在散户换手率极高的 A 股，这种 5–20 日的情绪过冲往往迅速反向修复，成为强力的<strong>短期反转</strong>源泉。别以为只有散户会犯错——专业机构同样受<strong>职业风险与“粉饰橱窗”</strong>驱动：临近季末或年末披露持仓前，基金经理为了报表好看，常集体卖出刚大跌的尴尬标的、扎堆买进刚大涨的明星股；因为“跟着同行一起赔钱不会被解雇，独自逆势踏空却会丢饭碗”，机构抱团与反转踩踏同样在市场里刻下规律的脚印。</li>
+        </ul>
+
+        <h3>4.3 为何聪明钱不瞬间抹平偏差？——套利有限性</h3>
+        <p>
+          有效市场派会反问：“散户犯错没关系，理性对冲基金难道不会瞬间进场抄底做空、几小时抹平错价吗？”施莱弗与维什尼（1997）用<strong>套利有限性（Limits to Arbitrage）</strong>给出了无情答案——现实套利被四副铁镣铐锁死：
+        </p>
+        <ol>
+          <li><strong>基本面风险与替代品缺失</strong>：做空一只高估科技股时找不到完全同构的替代品对冲，万一对方技术突破，空头直接轧空。</li>
+          <li><strong>噪声交易者风险</strong>：凯恩斯名言——<em>“市场保持非理性的时间，可能比你保持偿付能力的时间更长。”</em>便宜股在回归前完全可能因情绪恐慌继续再跌 30% 一整年。</li>
+          <li><strong>做空壁垒与融资成本</strong>：在 A 股，融券券源稀缺、年化费率常达 8%–12%，叠加强平线与涨跌停板（<a class="xref" href="chapter-11.html">第 11 章</a>），看空泡沫极难变现。</li>
+          <li><strong>资金期限错配（客户赎回魔咒）</strong>：对冲基金拿的是外部客户的钱，按季考核。哪怕你算准某低估组合三年后必翻倍，只要第一年因市场继续非理性杀跌回撤 −20%，客户就会恐慌赎回，逼你在最便宜的谷底被迫砍仓！</li>
+        </ol>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">历史奇观：连“孪生股票”的价差都能偏离 35% 持续数年</span>
+          <p>
+            1990 年代，同属壳牌集团的皇家荷兰石油与壳牌运输在法律契约上永久约定利润严格按 <strong>60 : 40</strong> 分配，总市值比理应恒等于 1.5 倍。可现实里两者市值偏离竟长期高达 <strong>35%</strong> 且持续数年！1998 年危机中，押注价差回归的传奇基金 LTCM 反而遭遇偏离进一步拉宽叠加杠杆追缴保证金，最终轰然倒塌。连几乎零基本面风险的孪生套利都受制于期限与流动性，普通股票的偏差自然能长期存活。
+          </p>
+        </div>
+
+        <h2>5. 量化超额收益的三大合法来源：审视任何策略的第一关</h2>
+        <p>
+          在顶级量化机构的评审会上，面对一条回测夏普 3.0 的新策略，投资总监看曲线前永远只先问一句：<strong>“你的交易对手盘是谁？他凭什么反复把钱输给你？”</strong>排除非法内幕交易，一切真正能在样本外存活的超额收益，几乎必然归入以下<strong>三大合法来源</strong>：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>合法来源</th>
+                <th>经济学本质</th>
+                <th>主要对手盘</th>
+                <th>典型策略与因子</th>
+                <th>核心风险代价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-gold"><strong>① 系统性风险补偿</strong><br />（风险溢价）</td>
+                <td>替市场扛起大家嫌弃、经济寒冬里最难受的风险，赚取长期“保费”</td>
+                <td>厌恶波动的稳健资金、养老金、需要锁价套保的实体企业</td>
+                <td>价值（困境溢价）、小市值（流动性风险）、商品 Carry、卖波动率</td>
+                <td>绝非免费午餐；衰退或黑天鹅一来必遭剧烈回撤（<a class="xref" href="chapter-13.html">第 13 章</a>）</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>② 稳定行为偏差</strong><br />（人性红利）</td>
+                <td>收割受进化心理与机构排名考核束缚的参与者反复犯下的定价错误</td>
+                <td>追涨杀跌与拒不止损的散户、受季度排名和基准约束的机构经理</td>
+                <td>PEAD 盈余漂移、A 股短期反转、低波动异象、CTA 趋势跟踪（<a class="xref" href="chapter-22.html">第 22 章</a>）</td>
+                <td>公开后易遭同行涌入导致因子拥挤与踩踏（<a class="xref" href="chapter-15.html">第 15 章</a>）</td>
+              </tr>
+              <tr>
+                <td><strong>③ 流动性与制度摩擦</strong><br />（微结构红利）</td>
+                <td>充当市场缓冲垫，在急于成交者或制度强制换仓的接缝处赚劳务费</td>
+                <td>不计成本市价成交的交易者、按规则机械调仓的指数基金、受监管强卖的机构</td>
+                <td>做市赚价差、ETF 申赎套利（<a class="xref" href="chapter-06.html">第 6 章</a>）、指数调样套利、期现基差套利（<a class="xref" href="chapter-21.html">第 21 章</a>）</td>
+                <td>容量有限、极度依赖低费率与执行速度、易受规则修改冲击</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 14-3：量化超额收益的三大合法来源矩阵。三栏全对不上号的“神奇策略”，几乎必然是噪声过拟合。</p>
+        </div>
+
+        <p>
+          拿三个真实交易台场景对号入座，立刻能感受到这张表的实战价值：期权卖方或高息货币套息平时月月稳收权利金与息差，赚的是<strong>来源①（风险补偿）</strong>——本质上在给市场兜售极端崩盘保险，危机降临时必将迎来巨额赔付；超预期财报公布后未来一两个月持续跑赢的 PEAD 策略，赚的是<strong>来源②（行为偏差）</strong>——收割分析师与散户锚定旧业绩的反应迟钝；而沪深 300 每次半年度成分股调整生效收盘时刻的短期错杀修复，赚的则是<strong>来源③（制度摩擦）</strong>——上千亿被动 ETF 为了把跟踪误差死死锁在零，哪怕明知被调出的好公司已经被砸到超跌，也必须在生效日收盘集合竞价机械式甩卖，把确定的流动性价差拱手送给愿意充当接盘缓冲垫的量化资金。
+        </p>
+        <p>
+          反过来，如果有人用暴力搜索在历史 K 线里挖出一条规则——“每周二下午 14:15 买入代码尾号为偶数且前三天成交量呈倒三角的股票，年化 60%！”——根本不必等实盘亏钱，拿表 14-3 一照即可枪毙：它既没承担任何经济风险，也不对应任何人类心理偏差，更没跨越流动性或制度摩擦，只能是<strong>数据挖掘制造的过拟合幻觉</strong>（<a class="xref" href="chapter-17.html">第 17 章</a>将系统拆解过拟合陷阱）。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">写下第一行因子代码前的“灵魂三问”</span>
+          <p>
+            每一条准备立项的量化思路，先在笔记开头用三句话答清：<br />
+            <strong>一问归因</strong>：赚的是风险补偿、行为偏差还是微结构摩擦？<br />
+            <strong>二问对手盘</strong>：谁在另一边持续输钱，为什么他不会明天突然改掉？<br />
+            <strong>三问失效场景</strong>：在什么宏观或流动性环境下，这个策略必然进入痛苦回撤？
+          </p>
         </div>
 
         <section class="summary reveal">
           <h2>小结</h2>
-          <p>这一章的正文不是让你记住几个孤立名词,而是要把它们放回同一条因果链里。读完后,先用自己的话复述下面几条判断,再顺着“小节回看”检查是否能解释每一步。</p>
           <ul>
-            <li>行情数字是交易结果的记录,不是公司价值和未来走势的直接答案。</li>
-            <li>K 线、成交量、盘口、换手率、复权和技术指标都要先理解口径,再谈使用。</li>
-          </ul>
-          <h3>小节回看</h3>
-          <ul>
-            <li><strong>1.</strong> 一夜跌了 5%,账户为什么没少一分钱</li>
-            <li><strong>2.</strong> 最新价不是公司真实价值</li>
-            <li><strong>3.</strong> 一天被压成四个价格</li>
-            <li><strong>4.</strong> K 线实体和影线只是压缩图</li>
-            <li><strong>5.</strong> 有多少筹码换了手</li>
-            <li><strong>6.</strong> 同一批股票换了多少主人</li>
-            <li><strong>7.</strong> 买一卖一不是装饰</li>
-            <li><strong>8.</strong> 一天波动有多大</li>
-            <li><strong>9.</strong> 分红送股后,价格为什么要重新调整</li>
-            <li><strong>10.</strong> 先理解它只是加工后的价格</li>
-            <li><strong>11.</strong> 时间戳、停牌、缺失和供应商差异</li>
+            <li><span class="term">有效市场假说（EMH）</span>衡量的不是价格是否等于内在价值，而是信息融入价格的速度；驱动股价跳动的是<strong>预期差</strong>。弱式、半强式、强式逐层收紧信息集，现实股市位于弱式与半强式之间。</li>
+            <li><strong>Grossman–Stiglitz 悖论</strong>证明：信息研究有成本，市场不可能 100% 有效，否则无人研究、价格反而失真；超额收益本质上是市场支付给价格发现者的动态<strong>信息租金</strong>。</li>
+            <li><strong>CAPM 回归</strong>（<code>R<sub>p</sub> − r<sub>f</sub> = α + β(R<sub>m</sub> − r<sub>f</sub>) + ε</code>）剥离廉价的大盘敞口（Beta）与稀缺能力（Alpha）；演进到 <strong>Fama–French 三/五因子</strong>后，规模、价值、盈利、投资风格归为 Smart Beta，推动纯 Alpha 提纯。</li>
+            <li><strong>卡尼曼前景理论</strong>揭示参考点依赖、损失厌恶（约 <strong>2.25 倍</strong>）及盈利凹/亏损凸的非对称 S 曲线，解释了处置效应、锚定与 PEAD、过度自信与羊群效应；<strong>套利有限性</strong>让偏差能长期存活。</li>
+            <li>一切可持续的量化超额收益必源于<strong>系统性风险补偿、稳定行为偏差、流动性与制度摩擦</strong>三大合法来源；找不到经济学对手盘的漂亮回测大概率是过拟合。</li>
           </ul>
         </section>
-        <section class="quiz reveal">
-          <h2>自测</h2>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
           <details class="quiz__item">
-            <summary>最新价为什么不等于公司真实价值?</summary>
-            <p>它只是最近一笔成交的价格,会受流动性、情绪、消息和单笔订单的影响,而估值还要看利润、资产、行业、利率和风险偏好,它代替不了完整体检。</p>
+            <summary class="quiz__q">问题 1：设无风险利率 <var>r</var><sub>f</sub> = 3%，某年大盘涨 <var>R</var><sub>m</sub> = +15%。基金甲涨 +25%（β = 1.6），基金乙涨 +12%（β = 0.3）。手算两者 CAPM Alpha；若次年大盘跌 −10% 且真实 Alpha 与 Beta 不变，各自预期收益是多少？</summary>
+            <div class="quiz__a">
+              <p>第一年市场超额 <code>R<sub>m</sub> − r<sub>f</sub> = +12.0%</code>。基金甲：<code>α<sub>甲</sub> = (25% − 3%) − 1.6 × 12% = +2.8%</code>；基金乙：<code>α<sub>乙</sub> = (12% − 3%) − 0.3 × 12% = +5.4%</code>，乙的真本事接近甲的两倍。</p>
+              <p>次年大盘跌 −10%（市场超额 −13%）：基金甲预期 <code>3% + 2.8% + 1.6×(−13%) = −15.0%</code>；基金乙预期 <code>3% + 5.4% + 0.3×(−13%) = +4.5%</code>。</p>
+            </div>
           </details>
           <details class="quiz__item">
-            <summary>为什么日 K 线会丢失信息?</summary>
-            <p>它把一天成千上万笔交易压缩成开高低收四个价和成交量,盘中的路径、拉扯过程和排队细节全都被压掉了。</p>
+            <summary class="quiz__q">问题 2：下列三种做法分别检验哪类有效市场形态？（A）用 20 日均线金叉死叉交易；（B）年报公布次日买低 PE 股票；（C）公司高管在未公告并购前一周借亲属账户抢先买入。</summary>
+            <div class="quiz__a">
+              <p><strong>（A）弱式有效</strong>（仅用历史价格）；<strong>（B）半强式有效</strong>（使用已公开财报信息）；<strong>（C）强式有效</strong>（使用未公开内幕，现实中能暴利恰反证市场非强式有效，但构成严重内幕交易犯罪）。</p>
+            </div>
           </details>
-        </section>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：散户各花 10 万买入两只股票，甲涨到 12 万急忙卖出，乙跌到 8 万铁心装死扛单。用前景理论解释这一行为，并说明它在股价里留下何种可量化痕迹。</summary>
+            <div class="quiz__a">
+              <p>以 10 万成本为参考点：甲处于盈利凹区，边际快感递减、风险厌恶，急于落袋为安；乙处于亏损凸区且痛感斜率陡达 2.25 倍，不愿兑现确定剧痛而转向风险偏好赌回本——即<strong>处置效应</strong>。全市场散户一致的获利了结抛压会拖慢利好股的上涨节奏，留下可被量化的缓涨漂移（如 PEAD）；惜售则令基本面恶化股形成漫长阴跌。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：“一只消费股已明显低于合理估值，为何仍可能继续阴跌整整一年，甚至拖垮抄底的价值基金？”列举至少三条套利有限性机制。</summary>
+            <div class="quiz__a">
+              <p>① <strong>噪声交易者风险</strong>：悲观情绪与流动性抽离可令低估在回归前变得更极端；② <strong>资金期限错配与客户赎回</strong>：机构按季考核，第一年浮亏 −20% 就会触发客户恐慌赎回，被迫在最低谷砍仓；③ <strong>基本面风险与对冲不完美</strong>：行业可能真的结构性衰退（价值陷阱），且缺少完美替代品对冲宏观与板块风险。</p>
+            </div>
+          </details>
+        </div>
 
-        <section class="chapter-handoff">
-          <span class="chapter-handoff__label">下一章为什么接在这里</span>
-          <h2>指数、ETF 和基准: 你到底在和谁比较</h2>
-          <p>从指数编制、指数基金、ETF 申赎、跟踪误差和基准意识讲起。</p>
-        </section>
-
+        <p class="muted">
+          至此我们搞清了“超额收益从哪来、为何不会瞬间消失”。下一章正式进入核心实操——<a class="xref" href="chapter-15.html">第 15 章 · 因子研究：构建、标准化与 IC 检验</a>，把经济学洞见炼成标准化横截面因子，并逐行精讲仓库里的真实 Python 代码。
+        </p>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

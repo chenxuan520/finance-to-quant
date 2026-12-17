@@ -3,368 +3,190 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>术语表与参考资料 | 从金融零基础到量化研究者</title>
-    <meta name="description" content="金融与量化术语速查。" />
+    <title>术语表 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="收录百余条金融与量化核心术语，按七大专题归类，一句话讲清并直链对应章节。" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="术语表" />
+    <meta property="og:description" content="收录百余条金融与量化核心术语，按七大专题归类，一句话讲清并直链对应章节。" />
+    <meta property="og:url" content="https://books.androidftp.top/finance/glossary.html" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
   </head>
-  <body data-extra="glossary">
+  <body>
     <main class="chapter">
       <div class="chapter__inner">
         <p class="chapter__eyebrow">附录</p>
-        <h1>术语表与参考资料</h1>
-        <p class="lead">这里收录全书反复出现的概念。第一次读不必背,读章节时随时回来查。</p>
-        <section class="glossary-list reveal">
-          <h2>术语表</h2>
-          <ul>
-          <li id="g-真实财富">
-            <strong>真实财富</strong>
-            <p>能直接改善生活或提高生产力的东西——鱼、房子、机器、技术,不是纸币本身。</p>
-          </li>
-          <li id="g-头寸">
-            <strong>头寸</strong>
-            <p>你当前持有的仓位本身——账上那笔已经开在桌上的牌。头寸不分多空,持有的多头、空头都叫头寸。</p>
-          </li>
-          <li id="g-做多">
-            <strong>做多</strong>
-            <p>先买后卖,赌涨;价格涨了才有赚头。这是最熟悉的交易方向。</p>
-          </li>
-          <li id="g-做空">
-            <strong>做空</strong>
-            <p>先借来卖掉、跌了再买回来归还,赚“从高到低”的差价;股票端叫融券,期货端直接开空。</p>
-          </li>
-          <li id="g-开仓">
-            <strong>开仓</strong>
-            <p>从无到有地建立一笔头寸——第一次买入或第一次卖出合约的那个动作。</p>
-          </li>
-          <li id="g-平仓">
-            <strong>平仓</strong>
-            <p>把已经开在账上的头寸原路了结:多头平仓=卖掉,空头平仓=买回来还。爆仓、强平说到底都是别人替你做了这笔平仓。</p>
-          </li>
-          <li id="g-保证金">
-            <strong>保证金</strong>
-            <p>开仓前押在券商/交易所那里的一笔抵押金,用来证明你扛得住亏损。亏到保证金线以下,就要么补钱要么被强平。</p>
-          </li>
-          <li id="g-强制平仓">
-            <strong>强制平仓</strong>
-            <p>当你的保证金不够也没及时补钱,券商/交易所不等你同意,直接把头寸强平掉——这就是“爆仓”的那一下。</p>
-          </li>
-          <li id="g-储蓄">
-            <strong>储蓄</strong>
-            <p>今天不把资源全部消费掉,留给未来使用。是给未来留空间,不是抠门。</p>
-          </li>
-          <li id="g-资本">
-            <strong>资本</strong>
-            <p>能提高未来生产力的工具、系统、知识或组织——渔网是资本,你手边的框架和 CI 流水线也是。</p>
-          </li>
-          <li id="g-信用">
-            <strong>信用</strong>
-            <p>今天获得资源,未来按承诺偿还或履约。本质是把信任变成可以流通的凭证。</p>
-          </li>
-          <li id="g-通胀">
-            <strong>通胀</strong>
-            <p>钱变多而货没变多,每张票子换到的东西变少。物价普遍、持续上涨。</p>
-          </li>
-          <li id="g-通缩">
-            <strong>通缩</strong>
-            <p>需求塌陷后价格一跌再跌,越跌越没人买——经济冻结的过程。比通胀更难治。</p>
-          </li>
-          <li id="g-利率">
-            <strong>利率</strong>
-            <p>钱的时间价格:今天用明天的钱,要付出的代价。</p>
-          </li>
-          <li id="g-折现">
-            <strong>折现</strong>
-            <p>把未来的钱换算成今天的价格。未来的 105 元按 10% 折现,今天值约 95.45 元。</p>
-          </li>
-          <li id="g-久期">
-            <strong>久期</strong>
-            <p>债券价格对利率的敏感度。久期 7 的债,利率涨 1 个百分点,价格大约跌 7%。</p>
-          </li>
-          <li id="g-收益率曲线">
-            <strong>收益率曲线</strong>
-            <p>不同期限的利率连成一条线。短端高、长端低的倒挂,历史上常预示衰退。</p>
-          </li>
-          <li id="g-信用利差">
-            <strong>信用利差</strong>
-            <p>风险债券和国债的收益率差。债越危险,差价越大——是市场对风险的报价。</p>
-          </li>
-          <li id="g-中央银行">
-            <strong>中央银行</strong>
-            <p>管货币发行和利率的总闸,决定整个经济的钱是松还是紧。</p>
-          </li>
-          <li id="g-存款保险">
-            <strong>存款保险</strong>
-            <p>国家给你的存款兜底:同一个人在同一家银行 50 万元以内全赔(中国 2015 年起),保费银行交。作用是让你出事时不必去排队。</p>
-          </li>
-          <li id="g-最后贷款人">
-            <strong>最后贷款人</strong>
-            <p>央行把好资产接去抵押,借钱给一时缺现金但还没到破产的银行──好抵押、罚息价、额度管够(白芝浩规则)。</p>
-          </li>
-          <li id="g-资本充足率">
-            <strong>资本充足率</strong>
-            <p>银行的资本 ÷ 风险加权资产,巴塞尔Ⅲ要求不低于 8%。意思是每 100 元风险资产后面至少有 8 元股东自己的钱先垫着。</p>
-          </li>
-          <li id="g-流动性覆盖率">
-            <strong>流动性覆盖率</strong>
-            <p>LCR:银行手里随时能变现的高质量资产,至少要能覆盖未来 30 天压力场景下的全部资金流出(≥100%)。</p>
-          </li>
-          <li id="g-资产负债表">
-            <strong>资产负债表</strong>
-            <p>左边是你有什么(资产),右边是东西归谁(负债和净资产),两边永远相等。</p>
-          </li>
-          <li id="g-中等收入陷阱">
-            <strong>中等收入陷阱</strong>
-            <p>廉价劳动力用光、创新又没接上的中间卡位阶段——工资涨不动,订单又守不住。</p>
-          </li>
-          <li id="g-刘易斯拐点">
-            <strong>刘易斯拐点</strong>
-            <p>农村剩余劳动力被吸干的那一刻,涨工资才能继续招到人,红利开始换轨。</p>
-          </li>
-          <li id="g-有效市场假说">
-            <strong>有效市场假说</strong>
-            <p>价格已经反映了所有公开信息的假说。分弱式、半强式、强式三档。</p>
-          </li>
-          <li id="g-未来函数">
-            <strong>未来函数</strong>
-            <p>回测里用了当时还不存在的数据,比如拿今天的成分股名单回测十年前的选股。</p>
-          </li>
-          <li id="g-幸存者偏差">
-            <strong>幸存者偏差</strong>
-            <p>只统计活下来的样本——只采访留下来的创业公司,会得到失真的成功学。</p>
-          </li>
-          <li id="g-过拟合">
-            <strong>过拟合</strong>
-            <p>把历史噪声背成了规律。样本内完美、样本外现原形。</p>
-          </li>
-          <li id="g-样本外数据">
-            <strong>样本外数据</strong>
-            <p>建模时完全没碰过的数据。策略真不真,只能靠它验证。</p>
-          </li>
-          <li id="g-点时使用">
-            <strong>点时使用</strong>
-            <p>只使用那个时点真实可见的数据。做量化研究最基础也最容易犯规的纪律。</p>
-          </li>
-          <li id="g-一级市场">
-            <strong>一级市场</strong>
-            <p>公司第一次拿钱的市场:IPO、增资扩股。</p>
-          </li>
-          <li id="g-二级市场">
-            <strong>二级市场</strong>
-            <p>投资者之间互相买卖的市场:你在 App 里买到的每一笔股票都来自另一个卖家。</p>
-          </li>
-          <li id="g-基本面">
-            <strong>基本面</strong>
-            <p>公司本身的生意质量:收入、利润、现金流、负债。</p>
-          </li>
-          <li id="g-净资产收益率roe">
-            <strong>净资产收益率(ROE)</strong>
-            <p>净利润 ÷ 净资产。股东投的钱一年能挣回多少。</p>
-          </li>
-          <li id="g-市盈率pe">
-            <strong>市盈率(PE)</strong>
-            <p>市值 ÷ 净利润。市场愿意为一块钱年利润付多少钱。</p>
-          </li>
-          <li id="g-市净率pb">
-            <strong>市净率(PB)</strong>
-            <p>市值 ÷ 净资产。便宜不便宜的另一种量法。</p>
-          </li>
-          <li id="g-价值因子">
-            <strong>价值因子</strong>
-            <p>挑估值便宜的:PB、PE 的倒数那一类分越高越便宜。</p>
-          </li>
-          <li id="g-动量因子">
-            <strong>动量因子</strong>
-            <p>挑过去涨得顺的:过去一段收益率越高分越高。</p>
-          </li>
-          <li id="g-波动率">
-            <strong>波动率</strong>
-            <p>价格晃得有多剧烈。年化标准差,是风险最常用的代理。</p>
-          </li>
-          <li id="g-最大回撤">
-            <strong>最大回撤</strong>
-            <p>从历史最高点到最低点的最大跌幅。跌 50% 要涨 100% 才回本。</p>
-          </li>
-          <li id="g-夏普比率">
-            <strong>夏普比率</strong>
-            <p>每承担一份波动换来多少超额收益:(年化 - 无风险利率) ÷ 年化波动率。</p>
-          </li>
-          <li id="g-跟踪误差">
-            <strong>跟踪误差</strong>
-            <p>组合与基准偏离程度的波动率。指增产品的核心体检指标。</p>
-          </li>
-          <li id="g-信息比率">
-            <strong>信息比率</strong>
-            <p>超额年化收益 ÷ 跟踪误差,衡量经理“超额”在单位“偏离”上的效率。</p>
-          </li>
-          <li id="g-alpha">
-            <strong>Alpha</strong>
-            <p>剔除市场(Beta)之后真正来自选股/择时的超额收益。</p>
-          </li>
-          <li id="g-beta">
-            <strong>Beta</strong>
-            <p>对大盘或某因子的暴露系数。大盘涨 1%,你涨 Beta 个 1%。</p>
-          </li>
-          <li id="g-市场中性">
-            <strong>市场中性</strong>
-            <p>多空两边市场的方向暴露基本抵掉,剩下的涨跌只来自选股。</p>
-          </li>
-          <li id="g-对冲">
-            <strong>对冲</strong>
-            <p>用一个反向头寸抵掉不想要的风险。付成本,买确定性。</p>
-          </li>
-          <li id="g-基差">
-            <strong>基差</strong>
-            <p>期货价格与现货价格之差。到期日它必然归零,中途的方向就是套保的盈亏。</p>
-          </li>
-          <li id="g-升水贴水">
-            <strong>升水/贴水</strong>
-            <p>期货高于现货叫升水,低于现货叫贴水(须说清参照物)。</p>
-          </li>
-          <li id="g-展期">
-            <strong>展期</strong>
-            <p>期货合约快到期时从近月换到远月,换仓价差的盈亏是策略的一部分。</p>
-          </li>
-          <li id="g-股票">
-            <strong>股票</strong>
-            <p>公司所有权的一小份。你分享的不是当期利润,是老板离场后剩下的全部。</p>
-          </li>
-          <li id="g-债券">
-            <strong>债券</strong>
-            <p>写进合同的借条:利息几号付、本金几号还,白纸黑字。</p>
-          </li>
-          <li id="g-etf">
-            <strong>ETF</strong>
-            <p>像股票一样随时能买的一篮子资产份额。</p>
-          </li>
-          <li id="g-回购">
-            <strong>回购</strong>
-            <p>我卖给你证券,隔天加价买回来——本质是抵押借钱。</p>
-          </li>
-          <li id="g-集合竞价">
-            <strong>集合竞价</strong>
-            <p>集合一段时间内所有委托,一次撮合出最大成交量的价格。</p>
-          </li>
-          <li id="g-连续竞价">
-            <strong>连续竞价</strong>
-            <p>交易时段内委托逐笔进入,按价格优先、时间优先不断撮合。</p>
-          </li>
-          <li id="g-t1">
-            <strong>T+1</strong>
-            <p>今天买的要下一个交易日才能卖。A 股股票的现行规则。</p>
-          </li>
-          <li id="g-涨跌停板">
-            <strong>涨跌停板</strong>
-            <p>单日允许的最大波动范围。主板 ±10%,创业/科创 ±20%。</p>
-          </li>
-          <li id="g-整手">
-            <strong>整手</strong>
-            <p>股票的最小交易单位是 100 股;买入数量必须按手数整取。</p>
-          </li>
-          <li id="g-佣金">
-            <strong>佣金</strong>
-            <p>券商收取的交易手续费,常带“最低 5 元”的起步价——小资金的比例杀手。</p>
-          </li>
-          <li id="g-印花税">
-            <strong>印花税</strong>
-            <p>证券交易的国家税,A 股只在卖出端收取。</p>
-          </li>
-          <li id="g-过户费">
-            <strong>过户费</strong>
-            <p>登记结算机构更改证券户主名字时收的费。</p>
-          </li>
-          <li id="g-滑点">
-            <strong>滑点</strong>
-            <p>你看到的价格和你实际成交的价格之间的缝。</p>
-          </li>
-          <li id="g-流动性">
-            <strong>流动性</strong>
-            <p>能以多快、多小代价把手里的东西换成现金。平时像空气,出事时是氧气。</p>
-          </li>
-          <li id="g-换手率">
-            <strong>换手率</strong>
-            <p>一段时间成交股数 ÷ 流通总股数。</p>
-          </li>
-          <li id="g-市值加权">
-            <strong>市值加权</strong>
-            <p>按总市值分配权重。大公司涨 1%,指数就被拉 1%×它的权重。</p>
-          </li>
-          <li id="g-复权价格">
-            <strong>复权价格</strong>
-            <p>剔除分红配股影响的连续价格;不复权的价根本算不了真收益。</p>
-          </li>
-          <li id="g-因子">
-            <strong>因子</strong>
-            <p>把投资判断变成一列有口径、可排序、可检验的数据。</p>
-          </li>
-          <li id="g-bp-因子">
-            <strong>BP 因子</strong>
-            <p>BP = 账面/市值 = PE 的倒数,是价值类因子最常见的写法。</p>
-          </li>
-          <li id="g-ic">
-            <strong>IC</strong>
-            <p>某一期因子排序和未来收益的相关性。0.03-0.05 已经算能用。</p>
-          </li>
-          <li id="g-分层回测">
-            <strong>分层回测</strong>
-            <p>按因子值把股票分成 5-10 组,看未来收益是不是单调。单调才算有用。</p>
-          </li>
-          <li id="g-中性化">
-            <strong>中性化</strong>
-            <p>把因子里别人(行业、市值)的风险剥离,只留因子自己的阿尔法。</p>
-          </li>
-          <li id="g-回测">
-            <strong>回测</strong>
-            <p>把交易策略放到历史数据里跑一遍,看会发生什么。是彩排,不是实战。</p>
-          </li>
-          <li id="g-撮合">
-            <strong>撮合</strong>
-            <p>交易所把买委托和卖委托配成对成交的过程。原则是价格优先、时间优先。</p>
-          </li>
-          <li id="g-冲击成本">
-            <strong>冲击成本</strong>
-            <p>单子大到影响市场价格,自己把自己的价格打歪了。</p>
-          </li>
-          <li id="g-做市商">
-            <strong>做市商</strong>
-            <p>持续报出买卖双边价格赚差价的人。价差的另一面就是他的收入。</p>
-          </li>
-          <li id="g-可转债">
-            <strong>可转债</strong>
-            <p>可以按约定价格转成股票的债券。下有债底,上有股性。</p>
-          </li>
-          <li id="g-结构化产品">
-            <strong>结构化产品</strong>
-            <p>把债券、期权等若干原料拼出一张定制化的收益结构图。雪球是其中一种。</p>
-          </li>
-          <li id="g-var">
-            <strong>VaR</strong>
-            <p>在险值:在一定概率下,一天最多大约亏多少。不是最坏情形的边界。</p>
-          </li>
-          <li id="g-压力测试">
-            <strong>压力测试</strong>
-            <p>故意挑历史上最坏的天气,看组合能不能活——不是预测,是体检。</p>
-          </li>
-          <li id="g-再平衡">
-            <strong>再平衡</strong>
-            <p>回到目标比例的动作。涨多了卖、跌多了买,是纪律性高抛低吸。</p>
-          </li>
-          <li id="g-预期差">
-            <strong>预期差</strong>
-            <p>价格反应的不是事实,是事实和预期的差距。利好兑现反而跌,就是这个原因。</p>
-          </li>
-          </ul>
-        </section>
-        <section class="references reveal">
-          <h2>参考资料与延伸阅读</h2>
-          <p>以下链接用于核对监管、机构公开资料和两本启发性读物。部分行业资料会随时间变化,后续版本应定期刷新。</p>
-          <ul>
-          <li><a class="xref" href="https://www.wiley.com/en-us/How+an+Economy+Grows+and+Why+It+Crashes-p-9781118770204" target="_blank" rel="noopener">How an Economy Grows and Why It Crashes</a></li>
-          <li><a class="xref" href="https://wwnorton.com/books/9781324051131" target="_blank" rel="noopener">A Random Walk Down Wall Street</a></li>
-          </ul>
-        </section>
+        <h1>术语表</h1>
+
+        <p class="lead">
+          按七大专题收录全书高频且关键的<strong>金融基础与量化工程</strong>核心名词，每条用一句话说清物理或数学本质，并直链到详解章节。日常泛称（价格、市场、公司、收益等）不在此列；阅读正文时，带有<strong>蓝色虚线</strong>的专业词均可直接点击弹出释义卡。
+        </p>
+
+        <h2>货币、利率与银行</h2>
+        <ul class="glossary">
+          <li id="g-real-wealth" data-aliases="真实财富,Real Wealth"><strong>真实财富 Real Wealth</strong> — 真正能够改善人类生活或放大未来产出的实物商品、生产工具与服务能力，而非单纯印在账本上的货币数字。<a href="chapter-00.html">→ 第 0 章</a></li>
+          <li id="g-marginal-utility" data-aliases="边际效用,Marginal Utility"><strong>边际效用 Marginal Utility</strong> — 额外多获得一单位商品所带来的新增满足感；市场成交价由买卖双方在边际上的效用敲定，而非总用处。<a href="chapter-00.html">→ 第 0 章</a></li>
+          <li id="g-deferred-consumption" data-aliases="延期消费,生产率"><strong>储蓄与资本 Saving &amp; Capital</strong> — 储蓄是今天少消费留出的实物余粮（延期消费），资本则是由储蓄转化而来、能持续抬升社会生产率的工具与基础设施。<a href="chapter-00.html">→ 第 0 章</a></li>
+          <li id="g-gresham-law" data-aliases="格雷欣法则,劣币驱逐良币,Gresham's Law"><strong>格雷欣法则 Gresham's Law</strong> — 当法定兑换比例偏离实际价值时，人们倾向于囤积成色更高的“良币”、优先花掉成色更差的“劣币”，导致良币退出流通。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-inflation" data-aliases="通货膨胀,消费者物价指数,CPI,Inflation"><strong>通货膨胀 Inflation</strong> — 货币供给相对实物产出持续扩张引发的整体物价普遍上涨与购买力缩水，现实中常以消费者物价指数（CPI）追踪。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-deflation" data-aliases="通货紧缩,Deflation"><strong>通货紧缩 Deflation</strong> — 总需求塌陷导致的物价持续下跌，常伴随延迟消费、真实债务负担加重与企业裁员的螺旋收缩。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-fisher-equation" data-aliases="费雪公式,名义利率,实际利率,Fisher Equation"><strong>费雪公式 Fisher Equation</strong> — 用精确关系 <code>(1 + r<sub>名义</sub>) = (1 + r<sub>实际</sub>)(1 + π)</code> 把账面名义利率剔除通胀影响，还原为真实购买力增长率。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-equation-of-exchange" data-aliases="费雪交易方程式,交易方程式,Equation of Exchange"><strong>费雪交易方程式 Equation of Exchange</strong> — <code>M·V = P·Q</code>，把货币供给 M、流通速度 V 与物价水平 P、真实产出 Q 联系起来的经典恒等式。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-compound-interest" data-aliases="72 法则,72法则,连续复利,Compound Interest"><strong>复利与 72 法则 Compound Interest</strong> — 每期利息自动并入本金继续生息所形成的指数增长；用 72 除以年化利率百分点即可快速估算本金翻倍所需年数。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-discounting" data-aliases="折现率,净现值,NPV,Net Present Value"><strong>折现与净现值 Discounting &amp; NPV</strong> — 用折现率把未来各期现金流统一换算成今天的现值并加总（扣除期初投入即净现值 NPV），是一切金融资产定价的母公式。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-irr" data-aliases="内部收益率,IRR,Internal Rate of Return"><strong>内部收益率 IRR</strong> — 让一个项目全部现金流净现值恰好归零的临界折现率，可穿透分期还款与储蓄险话术算出真实年化资金成本或回报。<a href="chapter-01.html">→ 第 1 章</a></li>
+          <li id="g-apr-apy" data-aliases="APR,APY,名义年化利率,有效年化利率"><strong>名义与有效年化利率 APR / APY</strong> — APR 是未计入年内复利滚动的简单年化报价，APY 则是把按月或按日复利滚存纳入后的真实年化收益率。<a href="chapter-02.html">→ 第 2 章</a></li>
+          <li id="g-risk-free-rate" data-aliases="无风险利率,无风险基准,Risk-Free Rate"><strong>无风险利率 Risk-Free Rate</strong> — 几乎不存在违约风险的主权国债收益率（本书量化案例统一取年化 3%），是一切风险资产折现与超额收益度量的基准锚。<a href="chapter-02.html">→ 第 2 章</a></li>
+          <li id="g-yield-curve" data-aliases="收益率曲线,曲线倒挂,Yield Curve"><strong>收益率曲线 Yield Curve</strong> — 同一主权发行人在同一时点、不同剩余期限国债的到期收益率连线；短端利率高于长端的“倒挂”历史上常预示衰退压力。<a href="chapter-02.html">→ 第 2 章</a></li>
+          <li id="g-credit-spread" data-aliases="信用利差,Credit Spread"><strong>信用利差 Credit Spread</strong> — 信用债收益率高出同期限无风险国债收益率的差额，代表市场对违约风险与流动性折扣的实时报价。<a href="chapter-02.html">→ 第 2 章</a></li>
+          <li id="g-money-multiplier" data-aliases="货币乘数,部分准备金,法定准备金率,基础货币,Money Multiplier"><strong>部分准备金与货币乘数 Money Multiplier</strong> — 商业银行只需将存款的一小部分留作准备金即可对外放贷，反复存贷循环使广义货币总量远超央行投放的基础货币。<a href="chapter-03.html">→ 第 3 章</a></li>
+          <li id="g-maturity-mismatch" data-aliases="期限错配,资本充足率,流动性覆盖率,LCR,Maturity Mismatch"><strong>期限错配 Maturity Mismatch</strong> — 金融机构用随时可取的短期负债去配置长期债券或贷款的结构特征；一旦遭遇集中赎回或利率急升极易触发挤兑。<a href="chapter-03.html">→ 第 3 章</a></li>
+          <li id="g-rate-corridor" data-aliases="利率走廊,OMO,MLF,SLF,LPR,Interest Rate Corridor"><strong>利率走廊 Interest Rate Corridor</strong> — 央行通过公开市场操作（OMO）与常备借贷便利（SLF）等工具，为银行间短期市场利率设定上下限边界的调控机制。<a href="chapter-03.html">→ 第 3 章</a></li>
+          <li id="g-lender-of-last-resort" data-aliases="存款保险,最后贷款人,白芝浩规则,Lender of Last Resort"><strong>存款保险与最后贷款人 Lender of Last Resort</strong> — 存款保险事前稳住中小储户（中国限额 50 万元），央行则在系统性流动性枯竭时依白芝浩规则充当最后贷款人阻断挤兑。<a href="chapter-03.html">→ 第 3 章</a></li>
+          <li id="g-shadow-banking" data-aliases="影子银行,Shadow Banking"><strong>影子银行 Shadow Banking</strong> — 处于传统商业银行表内监管之外、却实质承担信用中介、期限错配与高杠杆融资功能的表外理财、回购及证券化通道。<a href="chapter-03.html">→ 第 3 章</a></li>
+        </ul>
+
+        <h2>股票、债券与基金</h2>
+        <ul class="glossary">
+          <li id="g-residual-claim" data-aliases="剩余索取权,Residual Claim"><strong>剩余索取权 Residual Claim</strong> — 股东在清偿瀑布中排在员工、税务与债权人之后，对公司偿清一切固定债务后的全部剩余利润与净资产享有上行不受封顶的剩余收益索取权。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-principal-agent" data-aliases="委托—代理问题,委托代理问题,Principal-Agent Problem"><strong>委托—代理问题 Principal-Agent Problem</strong> — 股份制下股东（委托人）与管理层（代理人）因目标不完全一致、信息不对称而引发的治理摩擦与道德风险。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-primary-secondary-market" data-aliases="一级市场,二级市场,首次公开募股,IPO,股权稀释"><strong>一级市场与二级市场 Primary &amp; Secondary Market</strong> — 一级市场负责公司增发新股与 IPO 融资（钱进公司账本），二级市场负责既有股份在投资者之间公开流通与实时定价。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-share-buyback" data-aliases="股票回购,公司行为,Share Buyback,Corporate Actions"><strong>公司行为与股票回购 Share Buyback</strong> — 分红、送转、增发与回购等改写股本与权益的事项；以合理估值回购并注销股票可直接抬升留存股东的每股收益。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-pe-pb-ps" data-aliases="市盈率,市净率,市销率,股息率,盈利收益率"><strong>市盈率 / 市净率 / 市销率 PE / PB / PS</strong> — 将市值分别与净利润、净资产、营业收入做比的相对估值倍数，是压缩盈利增速、资本回报与风险预期的横向比价语言。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-ev-ebitda" data-aliases="EV/EBITDA,企业价值倍数,EBITDA"><strong>企业价值倍数 EV/EBITDA</strong> — 用含债净收购价（市值 + 有息负债 − 现金）除以息税折旧摊销前利润，剥离杠杆与折旧口径差异以对比重资产企业。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-roe-dupont" data-aliases="净资产收益率,ROE,杜邦分析,DuPont Analysis"><strong>净资产收益率与杜邦分析 ROE &amp; DuPont</strong> — 衡量股东单位净资产盈利能力的 ROE，经杜邦分析可恒等拆解为“销售净利率 × 总资产周转率 × 权益乘数”三台引擎。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-dcf" data-aliases="自由现金流折现,现金流折现,DCF,WACC,戈登增长模型"><strong>自由现金流折现模型 DCF</strong> — 用加权平均资本成本（WACC）把企业显性预测期自由现金流与永续终值全部折现回今天，求得不依赖市场情绪的内在价值锚。<a href="chapter-04.html">→ 第 4 章</a></li>
+          <li id="g-accrued-interest" data-aliases="应计利息,票面利率,Accrued Interest"><strong>全价、净价与应计利息 Accrued Interest</strong> — 两个付息日之间交易债券时，买家需额外补偿卖家自上一付息日已累积的应计利息；全价等于净价加上应计利息。<a href="chapter-05.html">→ 第 5 章</a></li>
+          <li id="g-ytm" data-aliases="到期收益率,YTM,Yield to Maturity,当期收益率"><strong>到期收益率 YTM</strong> — 按现价买入债券并持有到期、每期票息按同利率再投资时的综合年化内部收益率，是不同期限票息债券统一比价的标准标尺。<a href="chapter-05.html">→ 第 5 章</a></li>
+          <li id="g-duration" data-aliases="麦考利久期,修正久期,Macaulay Duration,Modified Duration"><strong>久期 Duration</strong> — 麦考利久期衡量债券现金流的加权平均回收年限，修正久期则近似刻画市场收益率每变动 1 个百分点时债券价格的反向变动幅度。<a href="chapter-05.html">→ 第 5 章</a></li>
+          <li id="g-convexity" data-aliases="负凸性,Convexity,Negative Convexity"><strong>凸性与负凸性 Convexity</strong> — 不含权债券的价格—收益率曲线向上弯曲（正凸性，涨多跌少）；含提前赎回条款的债券在利率大降时上涨封顶，呈现负凸性。<a href="chapter-05.html">→ 第 5 章</a></li>
+          <li id="g-convertible-bond" data-aliases="可转换公司债券,可转债,Convertible Bond"><strong>可转换公司债券 Convertible Bond</strong> — 由“纯债底”与“股票看涨期权”焊成的混合资产，具备下跌有债底保护、上涨跟随正股弹性的非对称收益结构。<a href="chapter-05.html">→ 第 5 章</a></li>
+          <li id="g-nav" data-aliases="单位净值,累计净值,复权单位净值,NAV,红利再投资"><strong>单位净值与复权净值 NAV</strong> — 基金总净资产除以总份额得到单位净值；复权单位净值假设每次分红全部按除权日净值红利再投资，才能真实衡量长期复利业绩。<a href="chapter-06.html">→ 第 6 章</a></li>
+          <li id="g-index-divisor" data-aliases="除数修正法,全收益指数,价格指数,Divisor Adjustment"><strong>除数修正法与全收益指数 Divisor Adjustment</strong> — 指数调样或除权时动态调整除数以消除无交易跳空；全收益指数将成分股分红再投入，长期显著高于普通价格指数。<a href="chapter-06.html">→ 第 6 章</a></li>
+          <li id="g-etf" data-aliases="交易型开放式指数基金,ETF,参考单位净值,IOPV"><strong>交易型开放式指数基金 ETF</strong> — 在交易所场内像股票一样实时买卖的指数基金，交易所每 15 秒刷新一次底层篮子实时估值（IOPV）供盘中比价。<a href="chapter-06.html">→ 第 6 章</a></li>
+          <li id="g-etf-creation-redemption" data-aliases="实物申赎,授权参与人,申购赎回清单,PCF"><strong>实物申赎与授权参与人 AP / PCF</strong> — 授权参与人按每日申购赎回清单（PCF）用一篮子成分股在一级市场申赎 ETF 份额，瞬间抹平二级市场折溢价。<a href="chapter-06.html">→ 第 6 章</a></li>
+          <li id="g-fof" data-aliases="基金中基金,FOF,双重收费"><strong>基金中基金 FOF</strong> — 专门投资于一篮子子基金的母基金，通过二次分散平滑波动，但实务中需仔细核查双重管理费与私募业绩报酬不对称问题。<a href="chapter-06.html">→ 第 6 章</a></li>
+          <li id="g-twr-mwr" data-aliases="时间加权收益率,资金加权收益率,TWR,MWR"><strong>时间加权与资金加权收益率 TWR / MWR</strong> — TWR 剔除申赎时点干扰以评价基金经理投资能力，MWR（内部收益率）计入买卖时机与金额以衡量基民真实到手回报。<a href="chapter-06.html">→ 第 6 章</a></li>
+        </ul>
+
+        <h2>期货、期权与宏观</h2>
+        <ul class="glossary">
+          <li id="g-forward-futures" data-aliases="场外远期合约,标准化期货合约,中央对手方,CCP"><strong>远期与标准化期货 Forward &amp; Futures</strong> — 远期是场外定制的未来交割合约，期货则在交易所标准化挂牌并由中央对手方（CCP）统一清算以近乎消除违约风险。<a href="chapter-07.html">→ 第 7 章</a></li>
+          <li id="g-cost-of-carry" data-aliases="持有成本定价模型,持有成本模型,期现套利,便利收益"><strong>持有成本模型与基差 Cost of Carry &amp; Basis</strong> — 期货理论价由现货价叠加融资与仓储成本、扣除股息或便利收益决定；基差为现货减期货，靠期现套利在交割日收敛归零。<a href="chapter-07.html">→ 第 7 章</a></li>
+          <li id="g-mark-to-market" data-aliases="逐日盯市,初始保证金,维持保证金,追加保证金,强行平仓,强制平仓,Margin Call"><strong>保证金与逐日盯市 Mark-to-Market</strong> — 期货交易只需缴纳少量保证金撬动杠杆，每日收盘按结算价划转盈亏；权益跌破维持保证金且未及时追保将被强行平仓。<a href="chapter-07.html">→ 第 7 章</a></li>
+          <li id="g-term-structure" data-aliases="期限结构,展期收益,展期损耗,正向市场,反向市场,远月升水,远月贴水,Contango,Backwardation,Roll Yield"><strong>期限结构与展期收益 Term Structure &amp; Roll Yield</strong> — 同品种各到期月期货价格连成的曲线；远月贵于近月为升水（Contango，多头移仓失血），远月便宜于近月为贴水（Backwardation，多头享正展期收益）。<a href="chapter-07.html">→ 第 7 章</a></li>
+          <li id="g-option-premium" data-aliases="权利金,欧式期权,美式期权,看涨期权,看跌期权,行权价,在值程度,Moneyness"><strong>期权与权利金 Option &amp; Premium</strong> — 买方支付权利金换取到期（欧式）或到期前（美式）按行权价买进或卖出的选择权，最大亏损锁死于权利金；卖方收取权利金并承担履约义务。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-intrinsic-time-value" data-aliases="内在价值,期权时间价值,备兑开仓,买入跨式组合,Covered Call,Long Straddle"><strong>内在价值与时间价值 Intrinsic &amp; Time Value</strong> — 期权价格等于立即行权可得的内在价值，加上到期前标的波动带来额外想象空间的时间价值；两者可通过备兑开仓或跨式组合进行交易。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-put-call-parity" data-aliases="看涨—看跌平价,看涨看跌平价,Put-Call Parity"><strong>看涨—看跌平价 Put-Call Parity</strong> — 同标的、同行权价、同到期日的欧式看涨与看跌期权满足严格无套利恒等式 <code>C − P = S − K e<sup>−rT</sup></code>。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-black-scholes" data-aliases="Black-Scholes,动态 Delta 对冲,Delta 对冲"><strong>Black-Scholes 模型与动态对冲</strong> — 通过连续调整标的现货仓位（动态 Delta 对冲）消除方向风险，导出仅依赖现价、行权价、期限、无风险利率与波动率的期权理论定价公式。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-implied-volatility" data-aliases="隐含波动率,波动率微笑,波动率偏斜,VIX,Implied Volatility,Volatility Smile,Volatility Skew"><strong>隐含波动率与波动率微笑 IV &amp; Smile</strong> — 由期权市场成交价反解出的未来波动率预期；因肥尾与避险买盘，现实中不同行权价的隐含波动率常呈微笑或左高右低偏斜。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-greeks" data-aliases="希腊字母,Greeks,Gamma,Vega,Theta"><strong>希腊字母 Greeks</strong> — 期权价格对标的价（Delta/Gamma）、波动率（Vega）、时间流逝（Theta）与利率（Rho）的敏感度仪表盘，用于分解与对冲非线性风险。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-snowball" data-aliases="雪球结构,雪球期权,Snowball"><strong>雪球结构 Snowball</strong> — 实质为投资者向券商卖出带上下障碍条件的奇异看跌期权：震荡市按年化票息拿稳收益，跌破敲入线且未敲出时将承担指数跌幅亏损。<a href="chapter-08.html">→ 第 8 章</a></li>
+          <li id="g-interest-rate-parity" data-aliases="抛补利率平价,利率平价,套息交易,直接标价法,Carry Trade,CIP"><strong>抛补利率平价与套息交易 CIP &amp; Carry Trade</strong> — 无套利决定了远期汇率贴升水必然匹配两国利差；撤掉远期对冲、借低息货币买高息资产即为高胜率但惧怕急跌反转的套息交易。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-ppp" data-aliases="购买力平价,PPP,Purchasing Power Parity"><strong>购买力平价 PPP</strong> — 长期均衡下同一篮子可贸易商品折成同一货币的价格应趋于一致，用于衡量汇率的长期估值中枢与高通胀国的名义贬值压力。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-impossible-trinity" data-aliases="不可能三角,三元悖论,Impossible Trinity"><strong>不可能三角 Impossible Trinity</strong> — 蒙代尔三元悖论指出，一国在固定汇率、资本自由流动与独立货币政策三项制度目标中最多只能同时实现两项。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-reits" data-aliases="不动产投资信托基金,REITs"><strong>不动产投资信托基金 REITs</strong> — 将写字楼、物流园、高速公路等成熟收租资产切分上市的场内工具，监管通常强制将九成以上可供分配现金流用于高比例分红。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-merrill-lynch-clock" data-aliases="美林投资时钟,美林时钟,Investment Clock"><strong>美林投资时钟 Investment Clock</strong> — 以经济增长与通货膨胀为双轴，将宏观周期划分为复苏、过热、滞胀、衰退四象限的跨资产轮动框架，但供给冲击期可能失灵。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-mbs-cdo" data-aliases="住房抵押贷款支持证券,担保债务凭证,MBS,CDO,ABS"><strong>资产证券化 MBS 与 CDO</strong> — 把大量房贷或债券打包分级（优先、夹层、劣后）出售的金融工程工具；2008 年危机中因底层相关性误判导致高评级次贷产品集体崩塌。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-cds" data-aliases="信用违约互换,CDS,Credit Default Swap"><strong>信用违约互换 CDS</strong> — 买方定期付保费、卖方在标的债券违约时赔付本金损失的信用衍生品，既可用于信用对冲也会在危机中放大名义风险敞口。<a href="chapter-09.html">→ 第 9 章</a></li>
+          <li id="g-ldi" data-aliases="负债驱动型投资,LDI"><strong>负债驱动型投资 LDI</strong> — 养老金等机构用长债叠加利率互换与回购杠杆匹配超长久期刚性负债的配置方法，在利率单日暴涨时会触发抵押品追保踩踏。<a href="chapter-09.html">→ 第 9 章</a></li>
+        </ul>
+
+        <h2>市场微结构与 A 股制度</h2>
+        <ul class="glossary">
+          <li id="g-microstructure" data-aliases="市场微结构,Market Microstructure"><strong>市场微结构 Market Microstructure</strong> — 研究交易规则、报价排队、撮合算法与流动性供给如何将买卖意图转化为真实成交价与交易成本的学科。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-lob" data-aliases="限价订单簿,订单簿,LOB,Limit Order Book,盘口深度,中间价"><strong>限价订单簿 Limit Order Book</strong> — 交易所内存里实时维护的买卖挂单双向队列，直观展示买一卖一中间价与各价位上的盘口深度。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-bid-ask-spread" data-aliases="买卖价差,Bid-Ask Spread"><strong>买卖价差 Bid-Ask Spread</strong> — 卖一价与买一价之间的差额，是市价单立刻成交必须支付的第一层隐性摩擦，也是做市商的毛利来源。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-maker-taker" data-aliases="限价单,市价单,流动性提供者,流动性消耗者,Limit Order,Market Order"><strong>限价单与市价单 Maker / Taker</strong> — 挂限价单排队等待成交者提供流动性（Maker），发市价单立刻扫盘成交者消耗流动性（Taker）并承担滑点代价。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-continuous-auction" data-aliases="连续竞价,价格优先,时间优先,Continuous Auction"><strong>连续竞价 Continuous Auction</strong> — 盘中交易时段按“价格优先、时间优先”原则对新抵达委托逐笔即时撮合成交的核心机制。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-call-auction" data-aliases="集合竞价,Call Auction"><strong>集合竞价 Call Auction</strong> — 在开盘或收盘前集中收集委托不即时撮合，待截止时按最大成交量原则敲定唯一统一成交价的拍卖机制。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-slippage" data-aliases="市场冲击,市场冲击平方根法则,平方根法则,Slippage,Market Impact"><strong>滑点与市场冲击 Slippage &amp; Market Impact</strong> — 真实成交均价劣于下单决策参考价的偏差；大单推高自身成交价的冲击成本经验上与下单量占成交量比例的平方根成正比。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-market-maker" data-aliases="做市商,逆向选择,库存风险,Market Maker,Adverse Selection,Inventory Risk"><strong>做市商与逆向选择 Market Maker &amp; Adverse Selection</strong> — 持续双向报价赚取价差的流动性提供者，面临被知情交易者单边吃单（逆向选择）以及仓位堆积难脱手（库存风险）两大天敌。<a href="chapter-10.html">→ 第 10 章</a></li>
+          <li id="g-dvp" data-aliases="银货对付,DVP,多边净额清算"><strong>银货对付 DVP</strong> — 登记结算机构（中登）在日终清算时保证资金划转与证券过户同步完成，杜绝交钱拿不到股或交股收不到钱的对手方违约。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-t-plus-one" data-aliases="T+1 交易制度,T+1 制度,可用资金,可取资金,冻结资金"><strong>T+1 交易与资金状态机</strong> — A 股实行当日买入的股票次一交易日方可卖出的 T+1 规则，资金账本亦严格区分可用、冻结与次日可取三种状态。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-price-limit" data-aliases="涨跌停板,一字涨停,一字跌停,Price Limit"><strong>涨跌停板 Price Limit</strong> — A 股按主板 10%、创业板/科创板 20%、北交所 30% 限制单日涨跌幅；封死一字涨跌停时盘口流动性瞬间枯竭，回测必须禁止虚构成交。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-margin-trading" data-aliases="融资融券,维持担保比例,两融账户"><strong>融资融券与维持担保比例 Margin Trading</strong> — 信用账户向券商借钱做多（融资）或借股先卖（融券）的杠杆机制，担保物与负债之比跌破平仓线将触发强制平仓。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-stamp-duty" data-aliases="印花税,过户费,交易佣金,双边费用"><strong>交易费用与印花税 Transaction Costs</strong> — A 股显性成本由双边券商佣金、双边过户费与卖出单边印花税构成，叠加滑点后决定高频调仓策略的生死线。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-st-delisting" data-aliases="风险警示,退市制度,强制退市"><strong>ST 风险警示与退市制度 Delisting</strong> — 对主板股票实施涨跌幅缩窄至 ±5%（创业板与科创板 ST 仍维持 ±20%）的风险警示，直至触发退市指标摘牌；回测样本池必须如实保留退市股。<a href="chapter-11.html">→ 第 11 章</a></li>
+          <li id="g-lot-size" data-aliases="最小变动价位,申报单位,注册制"><strong>申报单位与最小变动价位 Lot Size &amp; Tick Size</strong> — A 股通常以 100 股（1 手）为买入整手申报单位、0.01 元为最小报价阶梯，注册制下新股发行与退市出清节奏更为市场化。<a href="chapter-11.html">→ 第 11 章</a></li>
+        </ul>
+
+        <h2>财务指标与风险收益</h2>
+        <ul class="glossary">
+          <li id="g-ohlcv" data-aliases="OHLCV,逐笔成交,快照行情"><strong>OHLCV 与行情粒度</strong> — 将逐笔成交按时间桶聚合为开盘价、最高价、最低价、收盘价、成交量（A 股行情常附加成交额 Amount 字段）的标准 K 线结构，压缩体量的同时也抹去了盘内路径信息。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-price-adjustment" data-aliases="前复权,后复权,复权因子,后复权因子,除权除息"><strong>前复权与后复权 Price Adjustment</strong> — 通过累乘除权除息复权因子修复分红送转造成的价格断崖；前复权便于直观对比现价，历史回测计算收益率则推荐保持不变的后复权序列。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-balance-sheet" data-aliases="资产负债表,所有者权益,资产负债率,Balance Sheet"><strong>资产负债表 Balance Sheet</strong> — 刻画企业在某一静态时点资源与资金来源的财务快照，永远遵循“资产 = 负债 + 所有者权益”会计恒等式。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-income-statement" data-aliases="利润表,权责发生制,扣非净利润,Income Statement,Accrual Basis"><strong>利润表与权责发生制 Income Statement</strong> — 反映一段时期经营盈亏的流量表，按权责发生制确认收入与费用，因此必须结合扣非净利润与现金流防范“纸面富贵”。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-cash-flow-statement" data-aliases="现金流量表,收付实现制,经营性现金流,自由现金流,FCF,Free Cash Flow"><strong>现金流量表与自由现金流 Cash Flow &amp; FCF</strong> — 按收付实现制记录经营、投资与筹资现金进出；经营性现金流减去维持扩张所需的资本开支即为真正可分配给股东的自由现金流（FCF）。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-ttm" data-aliases="滚动十二个月,TTM,Trailing Twelve Months"><strong>滚动十二个月 TTM</strong> — 以最新一期累计值 + 上一年年报全年值 − 上一年同期累计值，拼接出最近连续四个完整季度的流量口径，既消除强季节性干扰又保持数据新鲜度。<a href="chapter-12.html">→ 第 12 章</a></li>
+          <li id="g-volatility-drag" data-aliases="波动率拖累,方差税,Volatility Drag"><strong>波动率拖累 Volatility Drag</strong> — 由于复利是连乘而非相加，资产剧烈上下起伏会直接拉低几何复利增速（近似损失 <code>σ² / 2</code>），行内亦称“方差税”。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-cagr" data-aliases="复利年化收益率,年化收益率,CAGR"><strong>复利年化收益率 CAGR</strong> — 按 252 个交易日几何复利折算的标准年化回报率，是将不同运行长度策略放上同一把尺子比较的唯一合理收益口径。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-annualized-volatility" data-aliases="年化波动率,下行波动率,实现波动率,Downside Deviation"><strong>年化波动率与下行波动率 Volatility</strong> — 日收益率标准差乘以 <code>√252</code> 得到年化波动率；下行波动率则只惩罚跌破目标收益的负向波动，避免误伤向上暴涨。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-max-drawdown" data-aliases="最大回撤,水下回撤,MDD,Max Drawdown"><strong>最大回撤 MDD</strong> — 净值曲线从任意历史最高点跌到随后最低谷底的最大跌幅百分比，直观衡量持有者最坏情况下的痛感与清盘压力。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-var-cvar" data-aliases="在险价值,条件在险价值,VaR,CVaR,尾部风险"><strong>在险价值 VaR 与条件在险价值 CVaR</strong> — VaR 刻画给定置信度下的最大可能亏损阈值，CVaR（预期亏空）进一步计算突破阈值后的尾部平均损失，更能捕捉黑天鹅肥尾风险。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-sharpe-ratio" data-aliases="夏普比率,Sharpe Ratio"><strong>夏普比率 Sharpe Ratio</strong> — 策略超过无风险利率的年化超额收益除以年化总波动率，衡量每承担一单位波动风险所换取的回报效率。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-sortino-calmar" data-aliases="索提诺比率,卡玛比率,Sortino Ratio,Calmar Ratio"><strong>索提诺比率与卡玛比率 Sortino &amp; Calmar</strong> — 索提诺比率用下行波动率替代总波动率，卡玛比率则用年化收益除以最大回撤，两者分别侧重下行保护与回撤性价比。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-information-ratio" data-aliases="信息比率,Information Ratio"><strong>信息比率 Information Ratio</strong> — 组合相对业绩基准的年化超额收益除以跟踪误差，是评价指数增强与主动选股策略稳定战胜基准能力的核心标尺。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-efficient-frontier" data-aliases="现代组合理论,有效前沿,切点组合,两基金分离定理,MPT,Efficient Frontier,Tangency Portfolio"><strong>现代组合理论与有效前沿 MPT &amp; Efficient Frontier</strong> — 马科维茨证明低相关资产组合可在不降收益下压低波动；同等波动下收益最高的一段组合弧线即有效前沿，其夏普最大点为切点组合。<a href="chapter-13.html">→ 第 13 章</a></li>
+          <li id="g-kelly-criterion" data-aliases="凯利公式,半凯利,Kelly Criterion"><strong>凯利公式 Kelly Criterion</strong> — 在正期望重复博弈中最大化长期复利增速的最优下注仓位比例；因实盘参数存在估计误差，工程上常取更稳健的半凯利。<a href="chapter-13.html">→ 第 13 章</a></li>
+        </ul>
+
+        <h2>因子、数据与回测风控</h2>
+        <ul class="glossary">
+          <li id="g-emh" data-aliases="有效市场假说,EMH,随机游走,预期差"><strong>有效市场假说 EMH</strong> — 刻画历史价量、公开信息与内幕信息融入资产价格的速度；驱动股价跳动的从来不是绝对好坏，而是超出市场共识的预期差。<a href="chapter-14.html">→ 第 14 章</a></li>
+          <li id="g-information-rent" data-aliases="信息租金,Grossman–Stiglitz,Information Rent"><strong>信息租金 Information Rent</strong> — Grossman–Stiglitz 悖论指出市场不可能免费 100% 有效，超额收益正是市场为奖励研究定价而向主动投资者支付的信息租金。<a href="chapter-14.html">→ 第 14 章</a></li>
+          <li id="g-capm-alpha-beta" data-aliases="资本资产定价模型,CAPM,证券特征线,超额收益,Alpha,Beta"><strong>CAPM、Alpha 与 Beta</strong> — 资本资产定价模型将组合收益拆为跟随大盘涨跌的 Beta（廉价市场暴露）与剥离市场方向后的纯选股超额 Alpha。<a href="chapter-14.html">→ 第 14 章</a></li>
+          <li id="g-fama-french" data-aliases="Fama–French,三因子模型,五因子模型"><strong>Fama–French 多因子模型</strong> — 在市场 Beta 之外补充规模、价值、盈利与投资等系统性风险因子，揭示了许多昔日“明星 Alpha”实为风格暴露。<a href="chapter-14.html">→ 第 14 章</a></li>
+          <li id="g-prospect-theory" data-aliases="前景理论,行为金融学,套利有限性,处置效应,损失厌恶,Prospect Theory"><strong>前景理论与套利有限性 Behavioral Finance</strong> — 卡尼曼等揭示人类存在损失厌恶与过早止盈死扛亏损的处置效应；加上做空成本与赎回压力（套利有限性），定价偏差得以阶段性存续。<a href="chapter-14.html">→ 第 14 章</a></li>
+          <li id="g-factor-preprocessing" data-aliases="因子中性化,行业市值中性化,去极值,MAD,Z-Score,横截面标准化"><strong>因子预处理与中性化 Factor Neutralization</strong> — 因子入模前须依次完成缺失值处理、MAD 去极值、横截面 Z-Score 标准化与行业市值 OLS 残差中性化，洗出纯粹选股信号。<a href="chapter-15.html">→ 第 15 章</a></li>
+          <li id="g-ic-rankic" data-aliases="信息系数,RankIC,ICIR,Pearson IC,Spearman RankIC,Information Coefficient"><strong>信息系数 IC / RankIC / ICIR</strong> — 当期因子与下期股票收益的横截面相关系数（RankIC 取排序相关更抗异常值），其均值除以标准差即衡量稳定性的 ICIR。<a href="chapter-15.html">→ 第 15 章</a></li>
+          <li id="g-quantile-backtest" data-aliases="分层回测,五组分层,多空组合,IC 衰减,因子拥挤"><strong>分层回测与 IC 衰减 Quantile Backtest</strong> — 按因子值将股票等分为五组或十组追踪各组净值单调性，并检查因子预测力随持有期拉长的衰减速度及同质化拥挤风险。<a href="chapter-15.html">→ 第 15 章</a></li>
+          <li id="g-pit" data-aliases="点时可见性,点时数据,Point-in-Time,PIT,公告日"><strong>点时可见性 Point-in-Time（PIT）</strong> — 量化数据工程第一铁律：回测任意决策时刻只能访问当时在物理世界已正式公告入库的历史版本，严禁按报告期末日偷看未来财报。<a href="chapter-16.html">→ 第 16 章</a></li>
+          <li id="g-survivorship-bias" data-aliases="幸存者偏差,Survivorship Bias,动态股票池"><strong>幸存者偏差 Survivorship Bias</strong> — 只用今日仍在上市的成分股名单回测历史、忽略当年中途退市或暴雷标的，从而凭空虚增策略收益的系统性数据错误。<a href="chapter-16.html">→ 第 16 章</a></li>
+          <li id="g-purged-cv" data-aliases="净化交叉验证,Purged CV,Embargo,滚动窗口,扩展窗口,样本外"><strong>净化与隔离时序切分 Purged &amp; Embargoed CV</strong> — 金融序列存在标签重叠与自相关，严禁随机打乱 K-Fold，必须采用滚动/扩展窗口并在训练与验证边界删除重叠样本并留出隔离带。<a href="chapter-16.html">→ 第 16 章</a></li>
+          <li id="g-lookahead-bias" data-aliases="未来函数,前视偏差,数据泄漏,Look-Ahead Bias"><strong>未来函数 Look-Ahead Bias</strong> — 在下单决策逻辑中无意使用了尚未发生的收盘价、次日行情、事后重述财报或全样本统计量，是制造纸面暴利幻觉的头号元凶。<a href="chapter-17.html">→ 第 17 章</a></li>
+          <li id="g-turnover-capacity" data-aliases="换手率,双边换手,资金容量,Strategy Capacity"><strong>换手率与资金容量 Turnover &amp; Capacity</strong> — 换手率衡量调仓频繁度与成本消耗；随管理规模放大，市场冲击成本吞噬超额直至策略失效的临界规模即资金容量。<a href="chapter-17.html">→ 第 17 章</a></li>
+          <li id="g-dsr" data-aliases="过拟合,多重检验,多重检验偏差,折减夏普比率,Deflated Sharpe Ratio,DSR"><strong>回测过拟合与折减夏普比率 DSR</strong> — 反复尝试成百上千组参数总能靠运气撞出高夏普策略；折减夏普比率（DSR）将尝试次数与收益偏度峰度纳入惩罚，检验样本外真伪。<a href="chapter-17.html">→ 第 17 章</a></li>
+          <li id="g-ridge-lasso" data-aliases="岭回归,Lasso 回归,多重共线性,L2 正则,L1 正则"><strong>岭回归与 Lasso 正则化 Ridge &amp; Lasso</strong> — 在最小二乘损失后分别施加权重平方和（L2）或绝对值和（L1）罚单，在低信噪比、高共线性的多因子合成中显著抑制过拟合。<a href="chapter-18.html">→ 第 18 章</a></li>
+          <li id="g-gbdt" data-aliases="梯度提升决策树,梯度提升树,GBDT,LightGBM,XGBoost,CatBoost"><strong>梯度提升决策树 GBDT</strong> — 通过数百棵浅树串行拟合残差、自动捕捉因子非线性交互的表格主力模型，代表框架为 LightGBM、XGBoost 与 CatBoost。<a href="chapter-18.html">→ 第 18 章</a></li>
+          <li id="g-psi" data-aliases="群体稳定性指标,特征分布漂移,PSI"><strong>群体稳定性指标 PSI</strong> — 对比线上实盘特征分布与历史训练集分箱占比的偏离度，用于第一时间捕捉数据接口改版或市场状态剧变导致的模型退化。<a href="chapter-18.html">→ 第 18 章</a></li>
+          <li id="g-mvo" data-aliases="均值—方差优化,均值方差优化,马科维茨均值—方差优化,组合优化器,MVO"><strong>均值—方差优化 MVO</strong> — 综合预期 Alpha、收益协方差风险惩罚、换手成本与行业风格约束，将模型打分翻译为可落地目标权重的组合求解器。<a href="chapter-19.html">→ 第 19 章</a></li>
+          <li id="g-barra-risk-model" data-aliases="结构化风险模型,多因子风险模型,特质风险,风格因子,Barra"><strong>Barra 结构化风险模型</strong> — 把数千只股票的共同波动降维至行业与十余个横截面风格因子，将其余个股独立波动归为特质风险，从而稳健估计高维协方差矩阵。<a href="chapter-19.html">→ 第 19 章</a></li>
+          <li id="g-risk-parity" data-aliases="风险平价,Risk Parity,ERC,欧拉风险分解"><strong>风险平价 Risk Parity / ERC</strong> — 不依赖脆弱的收益预测，仅利用协方差矩阵与欧拉风险分解调整仓位，使组合中每类资产对总波动的风险贡献（<code>RC<sub>i</sub> = w<sub>i</sub> · ∂σ/∂w<sub>i</sub></code>）完全相等。<a href="chapter-19.html">→ 第 19 章</a></li>
+          <li id="g-execution-algo" data-aliases="执行缺口,实现缺口,实现落差,TWAP,VWAP,POV,Almgren–Chriss,Implementation Shortfall"><strong>算法拆单与执行缺口（实现缺口） TWAP / VWAP / IS</strong> — 按时间均匀（TWAP）、成交量分布（VWAP）或参与率（POV）拆分母单以平衡冲击成本与价格漂移，综合损耗由执行缺口（亦称实现缺口 / 实现落差，IS）统一度量。<a href="chapter-19.html">→ 第 19 章</a></li>
+        </ul>
+
+        <h2>量化策略与个人底盘</h2>
+        <ul class="glossary">
+          <li id="g-index-enhancement" data-aliases="指数增强,主动权重,成分股约束,Index Enhancement"><strong>指数增强 Index Enhancement</strong> — 保持满仓对标宽基指数获取市场 Beta，同时在成分股、行业与风格偏离约束内微调主动权重以稳健叠加选股 Alpha 的基石策略。<a href="chapter-20.html">→ 第 20 章</a></li>
+          <li id="g-tracking-error" data-aliases="跟踪误差,主动管理基本定律,传递系数,Tracking Error"><strong>跟踪误差与主动管理基本定律 Tracking Error</strong> — 每日超额收益的年化标准差即为跟踪误差；主动管理基本定律以 <code>IR ≈ TC · IC · √BR</code> 揭示预测力、交易广度与约束传递的乘数关系。<a href="chapter-20.html">→ 第 20 章</a></li>
+          <li id="g-style-drift" data-aliases="风格漂移,空气指增,Style Drift"><strong>风格漂移与空气指增 Style Drift</strong> — 表面挂靠宽基指数为基准、实则放任市值或行业大幅偏离去重仓拥挤小微盘的违规做法，一旦风格剧烈反转将遭遇惨烈超额回撤。<a href="chapter-20.html">→ 第 20 章</a></li>
+          <li id="g-market-neutral" data-aliases="市场中性,市场中性策略,Beta 对冲,Market Neutral"><strong>市场中性策略 Market Neutral</strong> — 持有量化选股多头组合的同时做空等 Beta 股指期货，剥离大盘涨跌方向暴露、力图只赚纯粹选股 Alpha 的绝对收益策略。<a href="chapter-21.html">→ 第 21 章</a></li>
+          <li id="g-negative-basis" data-aliases="负基差贴水,股指期货贴水,基差贴水,Negative Basis"><strong>负基差贴水 Negative Basis</strong> — 股指期货价格长期低于现货指数的现象；市场中性空头每次移仓展期都须向市场支付这笔隐性对冲成本，常决定产品生死线。<a href="chapter-21.html">→ 第 21 章</a></li>
+          <li id="g-dma" data-aliases="多空收益互换,DMA,Direct Market Access"><strong>多空收益互换 DMA</strong> — 量化私募以自有资金作保证金通过券商场外收益互换将市场中性策略放大至 2–4 倍杠杆的工具，顺风放大收益，逆风触发连锁平仓踩踏。<a href="chapter-21.html">→ 第 21 章</a></li>
+          <li id="g-cta-trend" data-aliases="趋势跟踪,危机 Alpha,危机阿尔法,CTA,Trend Following,Crisis Alpha"><strong>CTA 与趋势跟踪 Trend Following</strong> — 覆盖商品、股指、国债与外汇期货的多空系统化策略，不猜顶底只顺应已成型单边趋势，常在股市系统性危机期贡献危机 Alpha。<a href="chapter-22.html">→ 第 22 章</a></li>
+          <li id="g-vol-targeting" data-aliases="波动率目标定仓,平均真实波幅,调仓死区,ATR,Volatility Targeting"><strong>波动率目标定仓与 ATR</strong> — 按 20 日实现波动率或平均真实波幅（ATR）反比分配期货名义仓位并配调仓死区，使高波与低波品种站在同一风险起跑线上。<a href="chapter-22.html">→ 第 22 章</a></li>
+          <li id="g-cointegration-statarb" data-aliases="统计套利,配对交易,相对价值,Cointegration"><strong>统计套利与协整配对 Cointegration</strong> — 不赌单边涨跌，而是挖掘两条各自随机游走却存在平稳线性价差（协整）的绑定资产，做空高估、做多低估博取均值回归。<a href="chapter-22.html">→ 第 22 章</a></li>
+          <li id="g-hft" data-aliases="高频交易,延迟套利,订单流不平衡,HFT,OFI"><strong>高频交易与订单流不平衡 HFT &amp; OFI</strong> — 在毫秒至分钟级极短持仓内依靠电子做市、跨市场套利与盘口订单流不平衡（OFI）预测博取微薄高胜率价差的极速交易范式。<a href="chapter-23.html">→ 第 23 章</a></li>
+          <li id="g-circuit-breaker" data-aliases="熔断机制,闪电崩盘,程序化交易,事前风控,Circuit Breaker"><strong>熔断机制与事前合规闸门 Circuit Breaker</strong> — 交易所防止算法共振崩盘的自动暂停机制；量化发单网关前亦须设置防自成交、异常撤单率与价格笼子等硬风控闸门。<a href="chapter-23.html">→ 第 23 章</a></li>
+          <li id="g-high-water-mark" data-aliases="高水位线,业绩报酬,HWM,High-Water Mark"><strong>高水位线 High-Water Mark</strong> — 私募基金仅在净值创出历史新高时才能对超出前高的新增盈利计提业绩报酬的合同条款，防止管理人借净值来回震荡反复抽成。<a href="chapter-23.html">→ 第 23 章</a></li>
+          <li id="g-accounting-backtest" data-aliases="股数与现金账本,先卖后买,资金守恒"><strong>股数与现金双轨账本 Accounting Backtest</strong> — 按真实持股数、可用现金、开盘先卖后买顺序与双边费用逐笔核销的会计级回测架构，彻底杜绝理想权重换算隐藏的隔夜跳空与杠杆漏洞。<a href="chapter-24.html">→ 第 24 章</a></li>
+          <li id="g-paper-trading" data-aliases="模拟盘,Paper Trading"><strong>模拟盘 Paper Trading</strong> — 策略接入每日实时滚动行情、在未来价格物理上尚未存在的真实时间流中打卡运行 1–3 个月的零后视镜验真阶段。<a href="chapter-25.html">→ 第 25 章</a></li>
+          <li id="g-idempotency" data-aliases="订单幂等性,幂等性,Idempotency"><strong>订单幂等性 Idempotency</strong> — 用业务主键生成唯一客户端订单号并持久化状态机，确保实盘网络超时重试前先向柜台核单，根绝重复下单爆仓事故。<a href="chapter-26.html">→ 第 26 章</a></li>
+          <li id="g-four-buckets" data-aliases="现金流四桶法,动态再平衡,养老三支柱,五险一金,Rebalancing"><strong>现金流四桶法与动态再平衡 Four-Bucket Method</strong> — 按用钱期限与风险承受力将家庭资产切为应急活钱、保障保险、稳健固收与长期进取四桶，辅以机械再平衡实现纪律化低买高卖。<a href="chapter-27.html">→ 第 27 章</a></li>
+        </ul>
+
+        <div class="summary reveal" style="text-align: center">
+          <h2>继续探索</h2>
+          <p>读到任何拿不准的金融或量化名词，随时点开页面顶部搜索框（<code>⌘K</code> / <code>Ctrl+K</code> 或 <code>/</code>），或返回目录按章节脉络系统精读。</p>
+          <p style="margin-top: 1.4rem"><a class="button button--primary" href="index.html">回到全书目录</a></p>
+        </div>
       </div>
     </main>
-    <script src="assets/book.js"></script>
+
+    <script src="assets/book.js" defer></script>
   </body>
 </html>

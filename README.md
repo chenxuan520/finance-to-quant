@@ -1,62 +1,90 @@
 # 从金融零基础到量化研究者
 
-给计算机背景读者的金融与量化入门书。从货币、银行、股票、债券、基金、衍生品和 A 股交易制度讲起,一路走到因子、回测、机器学习、组合优化、交易执行、风控,以及量化行业现状和个人项目路线。全书用小岛经济学式的直觉起步,配真实历史案例(郁金香狂热、南海泡沫、雷曼、LTCM、西蒙斯、骑士资本)和手绘概念图,尽量做到通俗又不失专业。
+面向计算机与理工科背景读者的金融与量化交互式中文电子书（v2.0 架构）。全书从「真实财富与货币」的第一性原理出发，一路拆解股票、债券、基金、期货、期权、宏观传导、市场微结构、A 股交易制度、财报与风险收益、因子研究、点时数据工程、回测引擎、机器学习、组合优化、四大主流策略与工程实战；全书共 **7 部分 28 章**，配套原创原理图解、**12 个可拖动浏览器交互实验台** 与 **6 套零第三方依赖可运行 Python 量化代码**。
 
 ## 在线阅读
 
-- 📖 GitHub Pages: https://chenxuan520.github.io/finance-to-quant/
-- ⚡ Cloudflare Pages: https://finance-to-quant.pages.dev/
-- 📄 PDF 版: 见本仓库 [Releases](https://github.com/chenxuan520/finance-to-quant/releases)
+- 🚀 **国内高速站（推荐，EdgeOne 加速）**：[https://books.androidftp.top/finance/](https://books.androidftp.top/finance/)
+- 📖 **GitHub Pages**：[https://chenxuan520.github.io/finance-to-quant/](https://chenxuan520.github.io/finance-to-quant/)
+- ⚡ **Cloudflare Pages**：[https://finance-to-quant.pages.dev/](https://finance-to-quant.pages.dev/)
+- 📄 **PDF 版**：见本仓库 [Releases](https://github.com/chenxuan520/finance-to-quant/releases)
 
-## 本地预览
+## 7 部分 28 章内容结构
+
+全书沿一条工程化主线层层推进：`金融底层 → 核心资产 → 市场机器 → 量化核心 → 策略谱系 → 代码实战`（标 `★` 为 8 个核心枢纽章节）：
+
+| 部分 | 章节范围 | 核心脉络与重点章节 |
+|---|---|---|
+| 第一部分 · 金融底层：钱、信用与银行 | 第 0–3 章 | 真实财富与货币、通胀与现金流折现、利率与收益率曲线、商业银行账本与央行货币创造 |
+| 第二部分 · 核心资产：现金流、权利与定价 | 第 4–9 章 | `★`第 4 章股票与 DCF 估值、`★`第 5 章债券久期凸性、基金与 ETF 套利、期货保证金、`★`第 8 章期权与波动率定价、汇率黄金与宏观周期 |
+| 第三部分 · 市场机器：交易制度与数据 | 第 10–13 章 | `★`第 10 章限价订单簿与滑点、A 股制度与 T+1 账本、行情复权与三张财报、`★`第 13 章收益风险指标、有效前沿与凯利公式 |
+| 第四部分 · 量化核心：因子、数据与回测 | 第 14–19 章 | 有效市场与行为金融、`★`第 15 章因子标准化与 IC 检验、点时数据（PIT）与时序切分、`★`第 17 章回测引擎与防过拟合、量化机器学习、`★`第 19 章组合优化、风险模型与拆单执行 |
+| 第五部分 · 量化策略谱系 | 第 20–23 章 | 指数增强与风格约束、市场中性与负基差贴水账本、CTA 趋势跟踪与套利、高频交易与合规风控边界 |
+| 第六部分 · 从零代码实战 | 第 24–26 章 | 从零写完指数增强回测引擎、市场中性模拟盘与联合保证金总账、从模拟盘到小实盘的十项上线检查 |
+| 第七部分 · 番外与附录 | 第 27 章 + 附录 | 个人金融底盘（保险、社保与现金流四桶法）、百余条专业术语速查表（支持正文点击弹窗）与关于本书 |
+
+### 12 个浏览器交互实验台
+
+正文嵌入 12 个零依赖实时交互实验台（由 `docs/finance-book/assets/labs.js` 驱动），支持拖动参数即时观察曲线与账本变化：
+
+| 章节 | 实验台标识 | 动手体验内容 |
+|---|---|---|
+| 第 1 章 | `compound` | 复利终值与通胀购买力剪刀差 |
+| 第 3 章 | `bank-balance` | 部分准备金货币乘数与资本充足率挤兑临界点 |
+| 第 4 章 | `dcf-valuation` | DCF 现金流折现估值与折现率 WACC 敏感性 |
+| 第 5 章 | `bond-pricing` | 债券价格—收益率曲线、修正久期切线与凸性直观 |
+| 第 8 章 | `option-payoff` | 四种期权基础头寸、备兑开仓与跨式组合盈亏折线 |
+| 第 10 章 | `orderbook` | 限价订单簿大额市价单逐档扫盘与真实滑点冲击 |
+| 第 13 章 | `efficient-frontier` | 相关系数变化驱动的双资产马科维茨有效前沿弓起 |
+| 第 13 章 | `kelly` | 全凯利、半凯利与过量下注的多路径复利增长与回撤分化 |
+| 第 15 章 | `factor-ic` | 因子截面散点、五组分层柱状图与异常值对 Pearson IC / RankIC 的影响 |
+| 第 17 章 | `backtest-cost` | 毛收益、年换手倍数与单边综合费率对多年净收益的侵蚀 |
+| 第 17 章 | `lookahead` | 纯随机策略多重检验下样本内冠军与样本外塌缩对照 |
+| 第 21 章 | `beta-hedge` | 市场中性 Beta 对冲归因瀑布与暴涨行情追保缺口 |
+
+## 配套零依赖 Python 量化源码（`examples/`）
+
+[`examples/`](examples/) 目录内置 6 套纯 Python 3 标准库实现的量化教学脚本（零第三方依赖、无需联网、可逐行对照正文 `code-walk` 精读），以及覆盖会计口径、成本扣除与防未来函数的单元测试：
+
+| 脚本 | 对应章节 | 核心演示内容 |
+|---|---|---|
+| `examples/ex01_factors.py` | 第 15 章 | 价值、动量、低波、质量四因子横截面 Z-Score 合成、五组分层回测与 Spearman RankIC 检验 |
+| `examples/ex02_index_enhance.py` | 第 20 / 24 章 | 股数与现金双轨账本：T 日收盘出信号、T+1 开盘先卖后买成交、双边万 13 费率与超额/跟踪误差/IR 核算 |
+| `examples/ex03_lookahead.py` | 第 17 章 | 同一策略「偷看未来」与「诚实 T+1 成交」两条净值曲线对照，直击未来函数造假幻觉 |
+| `examples/ex04_neutral.py` | 第 21 / 25 章 | 市场中性对冲账本：Beta 对冲手数、净暴露、保证金占用及对冲前后波动对比 |
+| `examples/ex05_portfolio_opt.py` | 第 19 章 | 四类资产下等权（1/N）、逆波动率与真实风险平价（ERC）的权重、欧拉风险贡献占比与绩效对比 |
+| `examples/ex06_cta_trend.py` | 第 22 章 | 三品种期货 MA20/MA60 双均线多空趋势、20 日实现波动率反比定仓、T+1 开盘成交与滑点/换月展期成本 |
+
+一键运行全部示例与全量单元测试：
+
+```bash
+python3 examples/run_all.py
+python3 -m unittest discover -s examples -p 'test_*.py' -v
+```
+
+## 本地预览与构建校验
+
+本地启动静态服务预览全书（建议使用静态服务器而非 `file://` 打开，以完整启用全书搜索与术语自动弹窗）：
 
 ```bash
 cd docs/finance-book
 python3 -m http.server 8776 --bind 127.0.0.1
-# 浏览器打开 http://127.0.0.1:8776/index.html
+# 浏览器访问 http://127.0.0.1:8776/index.html
 ```
 
-## 内容结构
-
-全书只走一条主线:
-
-`真实财富 -> 金融权利 -> 市场价格与数据 -> 研究假设 -> 回测验证 -> 组合交易 -> 项目复盘`
-
-- 金融为什么存在:从真实财富、货币和信用走到银行、金融系统与证券市场。
-- 资产如何承载现金流与风险:股票、债券、基金、期货、期权、另类资产与结构性产品。
-- 市场如何形成价格与数据:账户、A 股制度、行情、指数、财务报表、收益风险与市场有效性。
-- 宏观环境如何改变资产:增长、通胀、央行、美元、金融危机与影子银行。
-- 量化研究如何产生可信结论:问题、因子、数据、回测、机器学习、组合、执行、风控与工程骨架。
-- 策略如何变成产品:指数增强、市场中性、CTA、套利、高频、产品文件与合规。
-- 把研究变成可运行项目:完整回测、模拟盘、小实盘、资金管理与正反案例。
-- 职业、复盘与长期成长:岗位、作品集、学习路线、全书自检与结语。
-- 专题和附录:个人金融安全底盘、术语、公式、最终检查表与参考资料。
-
-## 配套代码示例
-
-[examples/](examples/) 目录里有四个零第三方依赖的 Python 教学脚本,对应因子研究、
-指数增强、回测偏差和市场中性四个主题。
+构建与静态质量校验命令（需要 Python 3.9+）：
 
 ```bash
-cd examples && python3 run_all.py
+python3 docs/finance-book/tools/build_book.py       # 生成与更新静态电子书页面
+python3 docs/finance-book/tools/check_structure.py  # HTML 标签结构与章节模型校验
+python3 docs/finance-book/tools/check_anchors.py    # 页内与跨页锚点完整性校验
+python3 docs/finance-book/tools/check_links.py      # 本地链接与术语引用校验
+python3 docs/finance-book/tools/check_quality.py    # 正文体量、标点规范与质量校验
 ```
 
-## 从源码构建
+## 学习声明与许可
 
-书稿正文全部手写在 `docs/finance-book/tools/manual_manuscript.py`,静态站点由 `build_book.py` 生成。
-
-```bash
-python3 docs/finance-book/tools/build_book.py       # 生成全部 HTML
-python3 docs/finance-book/tools/check_structure.py  # 结构校验
-python3 docs/finance-book/tools/check_links.py      # 链接校验
-```
-
-推送到 `main` 后,GitHub Actions 会自动重建并部署到 GitHub Pages 和 Cloudflare Pages(见 `.github/workflows/deploy.yml`)。
-
-## 说明
-
-内容吸收《小岛经济学》的生产、储蓄、信用直觉,以及《漫步华尔街》的市场有效性、随机游走和指数投资思想;正文为原创整理。书中涉及的行业、机构和监管信息会随时间变化,实盘和引用前请以交易所、证监会、协会、券商和数据服务商的最新原文为准。本书仅用于学习,不构成任何投资建议。
-
-## 许可
-
-代码与文档以 MIT License 开源,见 [LICENSE](LICENSE)。
+- **免责声明**：本书全部文字、图解、交互实验与合成数据代码仅用于金融常识普及与量化工程学习研究，不构成任何投资建议或收益承诺。交易制度、税费与监管政策会随时间变化，任何实盘决策前请以交易所、监管机构及券商的最新官方文件为准。
+- **双重许可**：
+  - 电子书文字、图解与章节内容采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 授权（署名、非商业、相同方式共享，详见 `docs/finance-book/about.html`）。
+  - 仓库全部代码（`examples/`、`docs/finance-book/tools/` 与前端脚本样式）采用 [MIT License](LICENSE) 开源。

@@ -1,210 +1,254 @@
 #!/usr/bin/env python3
-"""Check generated ebook HTML for basic structural issues."""
+"""
+check_structure.py — 电子书 (docs/finance-book) 结构自查
 
-import glob
-import html
-import os
+校验项 (任一不通过即返回非零退出码):
+  1. 必需页面完整: chapter-00.html ~ chapter-27.html + index.html + glossary.html + about.html,
+     且磁盘上不存在超出 00..27 范围的游离 chapter-*.html。
+  2. HTML 标签栈平衡: 0 错位、0 多余闭合、0 未闭合残留 (正确处理 HTML void 标签与 SVG 自足标签)。
+  3. 章节编号一致: 每章 <body data-chapter="N"> 与文件名编号严格匹配。
+  4. 主小节编号连续: 每章正文 <h2>1. ...</h2> 编号必须连续 1..k (k >= 1)。
+  5. 教学骨架完整: 每章均具备 .objectives、.summary、.quiz, 且 .summary 内的 <li>
+     与 .objectives 内的 <li> 绝不逐字重复。
+
+用法:
+  python3 docs/finance-book/tools/check_structure.py
+"""
+
+from __future__ import annotations
+
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
 
-import build_book
+BASE_DIR = Path(__file__).resolve().parent.parent
+CHAPTER_COUNT = 28
+EXTRA_PAGES = ("index.html", "glossary.html", "about.html")
 
-
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VOID = {
+# HTML5 空元素 + SVG 自足/图元标签, 不参与标签栈配平
+VOID_TAGS: Set[str] = {
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
-    "meta", "param", "source", "track", "wbr", "path", "rect", "circle",
-    "line", "polyline", "polygon",
+    "meta", "param", "source", "track", "wbr",
+    "path", "line", "circle", "ellipse", "rect", "polyline", "polygon",
+    "marker", "text", "tspan", "stop", "use", "defs", "g",
+    "lineargradient", "radialgradient", "clippath", "filter",
+    "feoffset", "fegaussianblur", "feblend", "fedropshadow",
+    "pattern", "mask", "image", "symbol",
 }
 
+SKIP_TEXT_TAGS: Set[str] = {"script", "style", "svg", "pre"}
+RE_WS = re.compile(r"\s+")
+RE_H2_NUM = re.compile(r"^(\d+)\.")
+RE_TRAILING_PUNCT = re.compile(r"[。；;.,，：:\s]+$")
 
-class Balancer(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.stack = []
-        self.errors = []
 
-    def handle_starttag(self, tag, attrs):
-        if tag not in VOID:
-            self.stack.append(tag)
+def normalize_li(text: str) -> str:
+    cleaned = RE_WS.sub(" ", text).strip()
+    return RE_TRAILING_PUNCT.sub("", cleaned)
 
-    def handle_endtag(self, tag):
-        if tag in VOID:
+
+class StructureParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        # 元素栈: (tag, class_set, line)
+        self.stack: List[Tuple[str, Set[str], int]] = []
+        self.errors: List[str] = []
+        self.data_chapter: Optional[str] = None
+        self.has_objectives = False
+        self.has_summary = False
+        self.has_quiz = False
+        self.h2_headings: List[str] = []
+        self.objectives_lis: List[str] = []
+        self.summary_lis: List[str] = []
+        self._h2_buf: Optional[List[str]] = None
+        self._li_stack: List[Tuple[str, List[str]]] = []
+
+    def _has_ancestor_tag(self, tags: Set[str]) -> bool:
+        return any(t in tags for t, _, _ in self.stack)
+
+    def _has_ancestor_class(self, cls: str) -> bool:
+        return any(cls in c for _, c, _ in self.stack)
+
+    def _record_attrs(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> Set[str]:
+        attr_map: Dict[str, str] = {k.lower(): (v or "") for k, v in attrs}
+        classes = set(attr_map.get("class", "").split())
+        if tag == "body" and "data-chapter" in attr_map:
+            self.data_chapter = attr_map["data-chapter"].strip()
+        if "objectives" in classes:
+            self.has_objectives = True
+        if "summary" in classes:
+            self.has_summary = True
+        if "quiz" in classes:
+            self.has_quiz = True
+        return classes
+
+    def handle_startendtag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        self._record_attrs(tag.lower(), attrs)
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        t = tag.lower()
+        classes = self._record_attrs(t, attrs)
+        if t in VOID_TAGS:
             return
-        if self.stack and self.stack[-1] == tag:
+        line, _ = self.getpos()
+        in_skip = self._has_ancestor_tag(SKIP_TEXT_TAGS)
+        if (
+            t == "h2"
+            and not in_skip
+            and not self._has_ancestor_class("quiz")
+            and not self._has_ancestor_class("objectives")
+            and not self._has_ancestor_class("summary")
+        ):
+            self._h2_buf = []
+        elif t == "li" and not in_skip:
+            if self._has_ancestor_class("objectives"):
+                self._li_stack.append(("objectives", []))
+            elif self._has_ancestor_class("summary"):
+                self._li_stack.append(("summary", []))
+        self.stack.append((t, classes, line))
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in VOID_TAGS:
+            return
+        if t == "h2" and self._h2_buf is not None:
+            text = RE_WS.sub(" ", "".join(self._h2_buf)).strip()
+            if text:
+                self.h2_headings.append(text)
+            self._h2_buf = None
+        elif t == "li" and self._li_stack:
+            kind, buf = self._li_stack.pop()
+            text = RE_WS.sub(" ", "".join(buf)).strip()
+            if text:
+                if kind == "objectives":
+                    self.objectives_lis.append(text)
+                elif kind == "summary":
+                    self.summary_lis.append(text)
+
+        if self.stack and self.stack[-1][0] == t:
             self.stack.pop()
             return
-        if tag in self.stack:
-            self.errors.append(f"错位 </{tag}>")
-            while self.stack and self.stack[-1] != tag:
+        line, _ = self.getpos()
+        if any(item[0] == t for item in self.stack):
+            top_tag, _, top_line = self.stack[-1]
+            self.errors.append(
+                "第 {} 行错位 </{}> (栈顶为第 {} 行 <{}>)".format(line, t, top_line, top_tag)
+            )
+            while self.stack and self.stack[-1][0] != t:
                 self.stack.pop()
             if self.stack:
                 self.stack.pop()
-            return
-        self.errors.append(f"多余 </{tag}>")
+        else:
+            self.errors.append("第 {} 行多余 </{}>".format(line, t))
+
+    def handle_data(self, data: str) -> None:
+        if self._h2_buf is not None:
+            self._h2_buf.append(data)
+        if self._li_stack:
+            self._li_stack[-1][1].append(data)
 
 
-def check_file(path):
-    html = open(path, encoding="utf-8").read()
-    parser = Balancer()
-    parser.feed(html)
-    problems = []
-    leftovers = [tag for tag in parser.stack if tag not in ("html", "body", "main")]
+def check_file(path: Path, chapter_num: Optional[int]) -> List[str]:
+    raw = path.read_text(encoding="utf-8")
+    parser = StructureParser()
+    parser.feed(raw)
+    parser.close()
+
+    problems: List[str] = []
     if parser.errors:
-        problems.append("标签错位: " + "; ".join(parser.errors[:8]))
-    if leftovers:
-        problems.append("未闭合残留: " + ", ".join(leftovers[:8]))
-    nums = [int(x) for x in re.findall(r'<h2[^>]*>(?:<span class="case-study__label">[^<]*</span>\s*)?(\d+)\.', html)]
-    if nums and nums != list(range(1, len(nums) + 1)):
-        problems.append(f"h2 编号不连续: {nums}")
+        problems.append("HTML 标签错位: " + "; ".join(parser.errors[:6]))
+    if parser.stack:
+        leftover = ", ".join("<{}>@L{}".format(t, ln) for t, _, ln in parser.stack[:6])
+        problems.append("未闭合标签残留: " + leftover)
+
+    if chapter_num is not None:
+        expected_dc = str(chapter_num)
+        if parser.data_chapter != expected_dc:
+            problems.append(
+                '<body data-chapter> 不匹配: 期望 "{}"，实际 {!r}'.format(
+                    expected_dc, parser.data_chapter
+                )
+            )
+
+        nums: List[int] = []
+        for heading in parser.h2_headings:
+            m = RE_H2_NUM.match(heading)
+            if m:
+                nums.append(int(m.group(1)))
+        if not nums:
+            problems.append("缺少编号主小节 <h2>1. ...</h2>")
+        elif nums != list(range(1, len(nums) + 1)):
+            problems.append("h2 主小节编号不连续: {}".format(nums))
+
+        if not parser.has_objectives:
+            problems.append("缺少 .objectives 区块")
+        elif not parser.objectives_lis:
+            problems.append(".objectives 区块内缺少 <li> 条目")
+
+        if not parser.has_summary:
+            problems.append("缺少 .summary 区块")
+        elif not parser.summary_lis:
+            problems.append(".summary 区块内缺少 <li> 条目")
+
+        if not parser.has_quiz:
+            problems.append("缺少 .quiz 区块")
+
+        if parser.objectives_lis and parser.summary_lis:
+            obj_norm = {normalize_li(item) for item in parser.objectives_lis}
+            for item in parser.summary_lis:
+                if normalize_li(item) in obj_norm:
+                    preview = item[:48] + ("…" if len(item) > 48 else "")
+                    problems.append(".summary 与 .objectives 存在逐字重复 <li>: {}".format(preview))
+
     return problems
 
 
-def check_book_model():
-    problems = []
-    chapters = build_book.CHAPTERS
-    visible_nums = [ch["num"] for ch in chapters]
-    if visible_nums != list(range(len(chapters))):
-        problems.append(f"公开章号不连续: {visible_nums}")
-
-    used = [num for ch in chapters for num in ch["source_nums"]]
-    duplicates = sorted(num for num in set(used) if used.count(num) > 1)
-    source_nums = {ch["num"] for ch in build_book.SOURCE_CHAPTERS}
-    expected = source_nums - set(build_book.EXCLUDED_SOURCE_CHAPTERS)
-    missing = sorted(expected - set(used))
-    unexpected = sorted(set(used) - expected)
-    if duplicates:
-        problems.append(f"源单元重复映射: {duplicates}")
-    if missing:
-        problems.append(f"源单元未映射: {missing}")
-    if unexpected:
-        problems.append(f"排除单元仍被映射: {unexpected}")
-
-    for ch in chapters:
-        han = sum(build_book.html_han_count(body) for _, body in ch["sections"])
-        section_count = sum(
-            1
-            for unit in ch["units"]
-            for title, _ in unit["sections"]
-            if build_book.split_case_section_title(title)[0] is None
-        )
-        if han < 1200 or han > 10000:
-            problems.append(f"第 {ch['num']} 章体量异常: {han} 汉字")
-        if section_count > 25:
-            problems.append(f"第 {ch['num']} 章非案例小节过多: {section_count}")
-        for key in ("part", "part_badge", "part_question", "part_outcome"):
-            if not ch.get(key):
-                problems.append(f"第 {ch['num']} 章缺少 {key}")
-
-    figure_total = sum(len(build_book.figure_anchors_for_chapter(ch)) for ch in chapters)
-    expected_figures = sum(len(items) for items in build_book.CONCEPT_FIGURES.values())
-    if figure_total != expected_figures:
-        problems.append(f"概念图迁移不完整: {figure_total}/{expected_figures}")
-
-    by_num = {ch["num"]: ch for ch in build_book.SOURCE_CHAPTERS}
-    for legacy_num, anchors in build_book.CONCEPT_FIGURES.items():
-        legacy_sources = build_book.LEGACY_CHAPTER_GROUPS[legacy_num]
-        for keyword, _ in anchors:
-            owners = []
-            for source_num in legacy_sources:
-                titles = [
-                    build_book.clean_section_title(title)
-                    for title, _ in by_num[source_num]["sections"]
-                ]
-                if any(keyword in title for title in titles):
-                    owners.append(source_num)
-            override = build_book.FIGURE_SOURCE_OVERRIDES.get((legacy_num, keyword))
-            if not owners:
-                problems.append(f"概念图锚点未命中: 旧章 {legacy_num} / {keyword}")
-            elif len(owners) > 1 and override is None:
-                problems.append(f"概念图锚点归属不唯一: 旧章 {legacy_num} / {keyword} -> {owners}")
-            elif override is not None and override not in owners:
-                problems.append(f"概念图人工归属无效: 旧章 {legacy_num} / {keyword} -> {override}")
-
-    scan_paths = [
-        Path(build_book.MANUSCRIPT_PATH),
-        Path(build_book.ROOT).parents[1] / "README.md",
-        Path(build_book.ROOT).parents[1] / "examples" / "README.md",
-        *sorted((Path(build_book.ROOT).parents[1] / "examples").glob("*.py")),
+def main() -> int:
+    expected_chapters = [
+        ("chapter-{:02d}.html".format(i), i) for i in range(CHAPTER_COUNT)
     ]
-    stale_pattern = re.compile(
-        r"第(?:\s*\d+(?:\s*/\s*\d+)*\s*|[零一二三四五六七八九十百]+)章"
-    )
-    for path in scan_paths:
-        text = path.read_text(encoding="utf-8")
-        if stale_pattern.search(text):
-            problems.append(f"仍有易失效的硬编码章号: {path.relative_to(Path(build_book.ROOT).parents[1])}")
+    expected_chapter_names = {name for name, _ in expected_chapters}
 
-    return problems
-
-
-def check_generated_book():
-    problems = []
-    root = Path(BASE_DIR)
-    chapters = build_book.CHAPTERS
-    expected_files = {build_book.chapter_file(ch["num"]) for ch in chapters}
-    actual_files = {path.name for path in root.glob("chapter-*.html")}
-    if actual_files != expected_files:
-        missing = sorted(expected_files - actual_files)
-        extra = sorted(actual_files - expected_files)
-        problems.append(f"生成章节文件不一致: 缺少 {missing}, 多出 {extra}")
-
-    index_text = (root / "index.html").read_text(encoding="utf-8")
-    checks = [
-        (index_text.count('class="toc-card reveal"'), len(chapters), "首页章节卡"),
-        (index_text.count('class="toc-part-block '), len(build_book.BOOK_STRUCTURE), "首页分部"),
-        (
-            index_text.count('class="roadmap-card"'),
-            sum(part["kind"] == "main" for part in build_book.BOOK_STRUCTURE),
-            "首页主线路线卡",
-        ),
-    ]
-    for actual, expected, label in checks:
-        if actual != expected:
-            problems.append(f"{label}数量错误: {actual}/{expected}")
-
-    for ch in chapters:
-        path = root / build_book.chapter_file(ch["num"])
-        if not path.exists():
-            continue
-        page = path.read_text(encoding="utf-8")
-        expected_title = f"<h1>{html.escape(ch['title'], quote=True)}</h1>"
-        if expected_title not in page:
-            problems.append(f"第 {ch['num']} 章标题与模型不一致")
-        if page.count('class="chapter-context ') != 1:
-            problems.append(f"第 {ch['num']} 章路线定位缺失或重复")
-        if page.count('<section class="chapter-handoff') != 1:
-            problems.append(f"第 {ch['num']} 章承接说明缺失或重复")
-
-    return problems
-
-
-def main():
-    os.chdir(BASE_DIR)
-    files = sorted(glob.glob("chapter-*.html")) + ["index.html", "glossary.html"]
-    files = [f for f in files if os.path.exists(f)]
     bad = 0
-    model_problems = check_book_model() + check_generated_book()
-    if model_problems:
+    checked = 0
+
+    stray = sorted(
+        p.name for p in BASE_DIR.glob("chapter-*.html")
+        if p.name not in expected_chapter_names
+    )
+    if stray:
         bad += 1
-        print("整书叙事结构:")
-        for problem in model_problems:
-            print("  - " + problem)
-    for path in files:
-        problems = check_file(path)
+        print("游离章节文件:")
+        for name in stray:
+            print("  - 超出 00..27 范围: {}".format(name))
+
+    targets: List[Tuple[str, Optional[int]]] = list(expected_chapters) + [
+        (name, None) for name in EXTRA_PAGES
+    ]
+    for name, ch_num in targets:
+        path = BASE_DIR / name
+        if not path.exists():
+            bad += 1
+            print("{}:".format(name))
+            print("  - 缺少必需文件")
+            continue
+        checked += 1
+        problems = check_file(path, ch_num)
         if problems:
             bad += 1
-            print(path + ":")
-            for problem in problems:
-                print("  - " + problem)
+            print("{}:".format(name))
+            for item in problems:
+                print("  - {}".format(item))
+
     if bad:
-        print(f"结构校验失败: {bad} 个文件有问题")
+        print("--- 结构校验失败: {} 项存在问题 (已检查 {} 个文件) ---".format(bad, checked))
         return 1
     print(
-        f"结构校验通过: {len(files)} 个文件, {len(build_book.CHAPTERS)} 个公开章, "
-        f"{len({num for ch in build_book.CHAPTERS for num in ch['source_nums']})} 个源单元"
+        "结构校验通过: {} 个文件全部标签平衡、章号一致、h2 编号连续、教学骨架完整无重复".format(
+            checked
+        )
     )
     return 0
 
