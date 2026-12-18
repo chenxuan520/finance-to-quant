@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 4 章 · 股票与公司估值 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从剩余索取权与融资稀释讲起，拆解相对估值倍数、杜邦 ROE、戴维斯双击与 DCF 现金流折现模型，看懂股票价格背后的数学锚。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 4 章 · 股票与公司估值" />
+    <meta
+      property="og:description"
+      content="从剩余索取权与融资稀释讲起，拆解相对估值倍数、杜邦 ROE、戴维斯双击与 DCF 现金流折现模型。"
+    />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="4">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 4 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>股票与公司估值</h1>
+
+        <p class="lead">
+          前三章我们搭完了金融系统的底层：货币、时间价值、利率信用与银行体系。从这一章开始，我们走进真实市场里的核心资产。排在第一位的，是波动最大、也最容易让人把“价格”和“价值”混为一谈的资产——<span class="term">股票</span>。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>股票的本质是<strong>剩余索取权</strong>，为什么清偿顺位排在最后反而赋予了它“上不封顶、下可归零”的收益形态；</li>
+            <li>一级市场融资如何稀释持股比例，为什么老股比例降了总身价照涨，以及为何“十元股比百元股便宜”是价格幻觉；</li>
+            <li>分红除息、股票回购、定增与配股如何改变账户账本，以及为何量化回测必须做复权处理；</li>
+            <li>PE、PB、PS、EV/EBITDA 与股息率五大倍数的适用边界与经典盲区（含周期股“低 PE 见顶”之谜）；</li>
+            <li>杜邦分析如何把 ROE 拆成三种商业模式，以及“盈利 × 估值”如何制造戴维斯双击与双杀；</li>
+            <li>如何手算两阶段 DCF 自由现金流折现模型，看懂终值占比为何常超 70% 及加息 1% 对成长股的杀伤力。</li>
+          </ul>
+        </section>
+
+        <h2>1. 股票买了什么权利：从 1602 年到剩余索取权</h2>
+        <p>
+          脱离 K 线图回到法律本质：<strong>股票是公司所有权被标准化切分后的一小份凭证。</strong>现代股票诞生于 1602 年的<span class="term">荷兰东印度公司（VOC）</span>。远洋香料贸易造价极高、航程数年、随时可能沉船；传统合伙制下，只要一位合伙人中途要求退股，船队就得变卖清算。荷兰人想出了两个天才设计：第一，出资拆成标准份额永久留在公司，股东<strong>不能退股</strong>，但可以把股份在阿姆斯特丹交易所转卖给别人；第二，股东只以出资额为限承担亏损（有限责任）。这一制度把“企业需要的长期稳定资本”和“个人需要的随时退出流动性”彻底解耦。
+        </p>
+        <p>
+          今天你在券商软件里买入 100 股，买到的依然是这套权利包：按股比行使的<strong>投票表决权</strong>、<strong>财报知情权</strong>，以及定价上最核心的<strong><span class="term">剩余索取权（Residual Claim）</span></strong>。
+        </p>
+
+        <h3>清偿顺位瀑布：排在最后，拿走全部超额弹性</h3>
+        <p>
+          公司每年收到营业收入，绝不会直接归股东所有，在持续经营利润分配中必须按法定<strong>清偿顺位</strong>逐级支付：① <strong>供应商与员工</strong>（原材料、算力账单、工资社保）；② <strong>债权人</strong>（银行贷款与债券利息，享受税前抵扣的税盾效应，详见<a class="xref" href="chapter-05.html">第 5 章</a>）；③ <strong>税务机关</strong>（按税前利润缴纳企业所得税）；④ <strong>优先股股东</strong>（若有固定股息约定）；⑤ <strong>普通股股东</strong>（拿走结清前四项后剩下的全部余额）。
+        </p>
+        <p>
+          普通股处在资金分配队列的最末位，造就了高度不对称的盈亏结构：经营陷入困境时，收入刚够付工资和部分债息，股东分到手的余额就是 0，万一破产清算则本金归零（有限责任挡住倒贴）；反过来，一旦公司踩中大周期、收入暴增，员工工资、法定税率和债券票息相对刚性，<strong>超出固定偿付的所有超额利润全部归普通股股东独享，上不封顶</strong>。从金融工程视角看，普通股等价于一份以公司债务总额为行权价的资产看涨期权，这一点我们将在<a class="xref" href="chapter-08.html">第 8 章</a>展开。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 410" role="img" aria-label="公司现金流分配清偿顺位瀑布图：困境情景与丰收情景对比">
+              <text x="380" y="28" text-anchor="middle" fill="#eef4ff" font-size="15" font-weight="700">公司经营现金流清偿顺位瀑布：困境情景 vs 丰收情景（单位：万元）</text>
+
+              <!-- 左侧卡片：困境情景 -->
+              <rect x="18" y="48" width="348" height="346" rx="14" fill="rgba(255, 143, 163, 0.04)" stroke="#3b4f73" stroke-width="1.2" />
+              <text x="192" y="74" text-anchor="middle" fill="#ff8fa3" font-size="14" font-weight="700">情景 A · 困境年份（营收 100 万）</text>
+
+              <text x="34" y="114" fill="#eef4ff" font-size="12" font-weight="700">营业收入</text>
+              <rect x="156" y="96" width="90" height="26" rx="5" fill="#6ac3ff" opacity="0.88" />
+              <text x="254" y="114" fill="#6ac3ff" font-size="12" font-weight="700">100</text>
+
+              <text x="34" y="164" fill="#b6c5e1" font-size="12">① 员工与供应商</text>
+              <rect x="156" y="146" width="63" height="26" rx="5" fill="#8499bd" opacity="0.72" />
+              <text x="227" y="164" fill="#b6c5e1" font-size="12">−70（剩 30）</text>
+
+              <text x="34" y="214" fill="#ffcf72" font-size="12" font-weight="700">② 债权人利息</text>
+              <rect x="156" y="196" width="27" height="26" rx="5" fill="#ffcf72" opacity="0.88" />
+              <rect x="183" y="196" width="5" height="26" rx="2" fill="none" stroke="#ff8fa3" stroke-width="1.4" stroke-dasharray="3 2" />
+              <text x="196" y="214" fill="#ffcf72" font-size="12">实得 30（应付 35，缺口 5）</text>
+
+              <text x="34" y="264" fill="#b6c5e1" font-size="12">③ 企业所得税</text>
+              <rect x="156" y="246" width="16" height="26" rx="5" fill="none" stroke="#8b7bff" stroke-width="1.4" stroke-dasharray="4 3" />
+              <text x="180" y="264" fill="#8499bd" font-size="12">0（税前亏损免税）</text>
+
+              <text x="34" y="314" fill="#ff8fa3" font-size="12" font-weight="700">④ 普通股股东</text>
+              <rect x="156" y="296" width="188" height="26" rx="5" fill="rgba(255, 143, 163, 0.14)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="250" y="314" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">剩余 = 0（归零但止损于 0）</text>
+
+              <rect x="34" y="344" width="316" height="36" rx="8" fill="rgba(255, 255, 255, 0.035)" stroke="#2f4366" stroke-width="1" />
+              <text x="192" y="366" text-anchor="middle" fill="#b6c5e1" font-size="11.5">股东排在最后承受第一波冲击，靠有限责任挡住负数</text>
+
+              <!-- 右侧卡片：丰收情景 -->
+              <rect x="394" y="48" width="348" height="346" rx="14" fill="rgba(142, 240, 209, 0.04)" stroke="#3b4f73" stroke-width="1.2" />
+              <text x="568" y="74" text-anchor="middle" fill="#8ef0d1" font-size="14" font-weight="700">情景 B · 丰收年份（营收 200 万）</text>
+
+              <text x="410" y="114" fill="#eef4ff" font-size="12" font-weight="700">营业收入</text>
+              <rect x="522" y="96" width="180" height="26" rx="5" fill="#6ac3ff" opacity="0.88" />
+              <text x="708" y="114" fill="#6ac3ff" font-size="12" font-weight="700">200</text>
+
+              <text x="410" y="164" fill="#b6c5e1" font-size="12">① 员工与供应商</text>
+              <rect x="522" y="146" width="72" height="26" rx="5" fill="#8499bd" opacity="0.72" />
+              <text x="602" y="164" fill="#b6c5e1" font-size="12">−80（剩 120）</text>
+
+              <text x="410" y="214" fill="#ffcf72" font-size="12" font-weight="700">② 债权人利息</text>
+              <rect x="522" y="196" width="31.5" height="26" rx="5" fill="#ffcf72" opacity="0.88" />
+              <text x="562" y="214" fill="#ffcf72" font-size="12">固定 35（封顶，剩 85）</text>
+
+              <text x="410" y="264" fill="#b6c5e1" font-size="12">③ 企业所得税</text>
+              <rect x="522" y="246" width="18" height="26" rx="5" fill="#8b7bff" opacity="0.82" />
+              <text x="548" y="264" fill="#b6c5e1" font-size="12">−20（税后剩 65）</text>
+
+              <text x="410" y="314" fill="#8ef0d1" font-size="12" font-weight="700">④ 普通股股东</text>
+              <rect x="522" y="296" width="58.5" height="26" rx="5" fill="#8ef0d1" opacity="0.9" />
+              <text x="588" y="314" fill="#8ef0d1" font-size="12" font-weight="700">独享剩余 +65！</text>
+
+              <rect x="410" y="344" width="316" height="36" rx="8" fill="rgba(255, 255, 255, 0.035)" stroke="#2f4366" stroke-width="1" />
+              <text x="568" y="366" text-anchor="middle" fill="#b6c5e1" font-size="11.5">债券收益封顶于 35 万，其余增长全部归普通股股东</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 4-1：两张瀑布图采用同一比例尺（1 万元 = 0.9 像素）。债权人拿“优先但封顶”的承诺，普通股股东拿“垫底但不封顶”的剩余索取权，这正是股票长期回报与波动均远高于债券的根源。</p>
+        </div>
+
+        <h3>委托—代理问题：所有权与经营权的摩擦</h3>
+        <p>
+          股份制把成千上万名素不相识的股东聚在一起出钱，但显然不可能让十万名散户每天投票决定“今天采购哪批原材料、给哪位高管签合同”。于是股东选举董事会，董事会聘请职业经理人（CEO 与高管团队）负责日常经营。所有权与经营权分离后，立刻诞生了公司金融史上最核心的制度难题——<span class="term">委托—代理问题（Principal-Agent Problem）</span>。
+        </p>
+        <p>
+          股东（委托人）的目标是每股长期内在价值最大化；职业经理人（代理人）却也是理性经济人，他可能更关心自己掌控的团队和资产规模够不够庞大（热衷高溢价跨界并购建立“商业帝国”）、在职消费够不够体面，或者为了拿当年绩效奖金而刻意削减长期研发投入、强行做高短期账面利润。现代公司治理之所以设计出独立董事、外部审计、强制信息披露、股票期权与限制性股票激励，以及允许外部资本发起敌意收购，核心目标只有一个：<strong>降低代理成本，尽可能把管理层利益和普通股股东的长期利益绑在同一条船上</strong>。分析财报时，如果看到一家公司常年大额关联交易、高管持续套现离场却频频溢价收购无关资产，背后多半就是失控的代理风险。
+        </p>
+
+        <h2>2. 一级市场到二级市场：融资稀释与市值真相</h2>
+        <p>
+          股票从无到有、再到你在手机上随时买卖，横跨了两个功能完全不同的场所：<strong><span class="term">一级市场</span></strong>负责“发行与融资”，公司增发新股卖给投资人，真金白银打进公司对公账户，用来建厂、招人、买算力；<strong><span class="term">二级市场</span></strong>负责“流通与定价”，股东之间互相倒手已经存在的股份，你在 App 里买进 1 万元股票时，钱给了另一位卖家，公司账上一分没多。
+        </p>
+        <p>
+          既然二级市场交易不给公司送钱，上市公司老板为什么仍紧盯股价？原因有三：第一，二级市场股价是公司未来再融资（定增、配股、发可转债）的定价基准，股价越高，换取同等现金需要付出的股权代价越小；第二，核心员工股权激励与并购换股都以二级市场股价为尺子；第三，创始人与早期机构只有依托二级市场流通，才能把纸面股权变现退出——没有活跃的二级市场，就没人敢在一级市场投资早期创业公司。
+        </p>
+
+        <h3>多轮融资与股权稀释精确手算</h3>
+        <p>
+          创业公司经历天使、A、B 轮融资时，每次都要向新投资人增发新股，老股东持股比例必然下降，即<span class="term">股权稀释（Dilution）</span>。但比例降低绝不等于吃亏，拿真实数字算一笔账：假设创始人创立一家科技公司，初始 <strong>1,000 万股</strong>（占 100%）。
+        </p>
+        <ul>
+          <li><strong>A 轮融资</strong>：投资机构给出<strong>投前估值 1 亿元</strong>（折合每股 <code>1 亿 ÷ 1,000 万 = 10 元</code>），注资 <strong>2,500 万元</strong>。投后估值变为 <code>1 亿 + 2,500 万 = 1.25 亿元</code>；公司新发行 <code>2,500 万 ÷ 10 = 250 万股</code>，总股本增至 <strong>1,250 万股</strong>。新股东占 <code>250 ÷ 1,250 = 20%</code>，创始人比例降至 <strong>80%</strong>，但对应身价仍是整整 <strong>1.00 亿元</strong>。</li>
+          <li><strong>B 轮融资</strong>：两年后公司投前估值涨到 <strong>3.75 亿元</strong>（每股涨至 <code>3.75 亿 ÷ 1,250 万 = 30 元</code>），B 轮投资人注资 <strong>1.25 亿元</strong>，投后估值 <strong>5.00 亿元</strong>。新发 <code>1.25 亿 ÷ 30 ≈ 416.67 万股</code>，总股本达 <strong>1,666.67 万股</strong>。B 轮占 25%，A 轮稀释到 15%（身价从 2,500 万涨到 7,500 万），创始人稀释到 60%（身价从 1 亿飙至 <strong>3.00 亿元</strong>）。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>融资阶段</th>
+                <th>投前估值</th>
+                <th>新增融资</th>
+                <th>投后估值</th>
+                <th>每股价格</th>
+                <th>总股本（万股）</th>
+                <th>创始人占比 / 身价</th>
+                <th>A 轮占比 / 身价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>初始设立</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>1,000.00</td>
+                <td>100.00% / —</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>A 轮完成</td>
+                <td>1.00 亿</td>
+                <td>0.25 亿</td>
+                <td>1.25 亿</td>
+                <td>10.00 元</td>
+                <td>1,250.00</td>
+                <td>80.00% / <span class="is-gold">1.00 亿</span></td>
+                <td>20.00% / 0.25 亿</td>
+              </tr>
+              <tr>
+                <td>B 轮完成</td>
+                <td>3.75 亿</td>
+                <td>1.25 亿</td>
+                <td>5.00 亿</td>
+                <td class="is-pos">30.00 元</td>
+                <td>1,666.67</td>
+                <td>60.00% / <span class="is-pos">3.00 亿</span></td>
+                <td>15.00% / <span class="is-pos">0.75 亿</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-1：多轮融资稀释账本。只要新轮股价节节走高、蛋糕不断做大，老股东比例降低但总身价成倍增长；真正伤人的是低于前轮价格的折价流血融资（Down Round）。</p>
+        </div>
+
+        <h3>IPO 上市与市值恒等式：拆穿“十元股比百元股便宜”</h3>
+        <p>
+          公司通过<span class="term">首次公开募股（IPO）</span>登陆二级市场后，衡量贵贱的唯一基准是总市值，而非单股价格：
+        </p>
+        <div class="mathblock reveal">
+          总市值 = 每股股价 × 总股本
+          <span class="label">股价只是披萨切几块的刀法，总市值才是整块披萨的标价</span>
+        </div>
+        <p>
+          两家同样年赚 20 亿元净利润的公司：甲公司股价 10 元、总股本 100 亿股，总市值 <strong>1,000 亿元</strong>（50 倍年利润）；乙公司股价 100 元、总股本 2 亿股，总市值 <strong>200 亿元</strong>（10 倍年利润）。显然百元股乙公司比十元股甲公司便宜五倍！所谓“1 股拆 10 股”，只是把股价除以 10、股本乘以 10，不创造一分钱真实价值。
+        </p>
+
+        <h2>3. 公司行为如何改变股权：分红、回购与再融资</h2>
+        <p>
+          持有股票期间，分红、回购、定增和配股等<span class="term">公司行为（Corporate Actions）</span>会不断改写你的持仓账本。
+        </p>
+
+        <h3>现金分红与除权除息：为何分红当天总钱数不变</h3>
+        <p>
+          假设某公司总股本 10 亿股、股价 10 元（市值 100 亿元），宣布每股派发现金红利 1 元（共分出 10 亿元）。到<strong>除权除息日</strong>开盘前，交易所会强制将参考价扣除分红，下调至 <strong>9 元</strong>。你原本持有的 1,000 股（10,000 元），当天变成 <code>1,000 股 × 9 元股票 + 1,000 元现金 = 10,000 元</code>，账面总钱数丝毫未变——因为这 10 亿元本来就躺在公司的净资产里，分红只是把它从你按比例拥有的公司口袋转进你的个人银行卡。
+        </p>
+        <p>
+          不仅如此，A 股个人投资者还需按持股期限缴纳差别化<strong>红利税</strong>：持股 ≤ 1 个月税率 <strong>20%</strong>，1 个月到 1 年为 <strong>10%</strong>，超过 1 年免税。分红前突击买入“抢权”、分完立刻卖出，等于给自己左兜倒右兜的钱白交 20% 的税！分红后若股价涨回 10 元（填权），赚的是后续盈利或估值回升，而非分红动作本身。分红的真正价值，在于用真金白银检验利润真实性，并防止管理层乱花账上闲钱。
+        </p>
+
+        <h3>股票回购：减少股本抬高 EPS，为何有时优于分红</h3>
+        <p>
+          <span class="term">股票回购（Share Buyback）</span>并注销，是公司用账上现金在二级市场买回自家股票并永久注销。举例：公司年利润 10 亿元、总股本 10 亿股（<code>EPS = 1.00 元</code>，股价 10 元，PE = 10 倍）。花 10 亿元回购并注销 1 亿股后，股本缩至 <strong>9 亿股</strong>；次年利润不变，每股收益自动跃升至 <code>10 ÷ 9 = 1.111 元</code>（+11.1%），维持 10 倍 PE 时股价升至 <strong>11.11 元</strong>。回购不强制触发当期股息税，且在股价低估时以折价买回自家资产，能实质增厚留存股东的内在价值；但若在泡沫高点盲目回购，则是拿股东的钱高价接盘。
+        </p>
+
+        <h3>定增、配股稀释与复权口径预览</h3>
+        <p>
+          与分红、回购方向相反的公司行为，是上市公司向市场再伸手要钱或调整股本结构：
+        </p>
+        <ul>
+          <li><strong>定向增发（定增）</strong>：向不超过规定数量的特定机构发行新股募资。若发行价相对市价折价较多，且募投项目长期回报率低于公司原有 ROE，就会实质摊薄老股东的每股收益；只有当募投资金投入更高回报的新增产能时，增发才真正增厚价值。</li>
+          <li><strong>配股</strong>：按现有持股比例向全体老股东折价发行新股，是一条极容易让新手踩坑的规则。例如公司现价 10 元，宣布“每 10 股按 6 元配 3 股”，除权后理论参考价会跌至 <code>(10 × 10 + 6 × 3) ÷ 13 ≈ 9.08 元</code>；<strong>如果你持股却忘了在缴款期参与认购，账面会白白承受近 10% 的除权净值损失</strong>，这就是 A 股常说的“不配就亏”。</li>
+          <li><strong>送红股与资本公积转增股本</strong>：纯粹的会计分录拆细（把未分配利润或资本公积转成股本），等同于把 1 张 100 元换成 2 张 50 元，不增加一分经营现金流，除权日股价按比例精准下调。</li>
+        </ul>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化数据红线：裸价格不能直接算收益</span>
+          <p>
+            分红、送转股和配股都会在除权日制造价格断崖。若拿未复权收盘价直接算涨跌幅，回测程序会把“10 送 10”误判成单日暴跌 50%。量化工程必须使用<strong>前复权 / 后复权价格</strong>或全收益序列，具体计算与点时防坑留待<a class="xref" href="chapter-12.html">第 12 章</a>与<a class="xref" href="chapter-16.html">第 16 章</a>展开。
+          </p>
+        </div>
+
+        <h2>4. 相对估值倍数不是答案，是压缩语言</h2>
+        <p>
+          市场日常讨论估值，最常用的不是长篇现金流表，而是 PE、PB、PS、EV/EBITDA 与股息率五个倍数。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">工程视角：估值倍数是基本面的有损压缩</span>
+          <p>
+            一家公司的竞争壁垒、未来增速、资本开支与利率环境是一份高维原始数据；估值倍数则是把它暴力压成单个数字的<strong>有损哈希摘要</strong>。它适合做快速横向扫描，但丢掉了全部前提假设——脱离行业与周期直接比数字大小，必定踩坑。
+          </p>
+        </div>
+
+        <ol>
+          <li><strong><span class="term">市盈率（PE）</span></strong>：<code>PE = 总市值 ÷ 净利润 = 股价 ÷ EPS</code>。按盈利口径分为静态（上年年报）、滚动（TTM，近四季）与预测（Forward）。直观含义是利润不变时多少年回本；其倒数 <code>1/PE = E/P</code>（盈利收益率）可直接与<a class="xref" href="chapter-05.html">第 5 章</a>的国债收益率横向比价。</li>
+          <li><strong><span class="term">市净率（PB）</span></strong>：<code>PB = 总市值 ÷ 净资产</code>。适合银行、保险、航运、周期资源等账面资产扎实的行业；对软件、品牌消费等轻资产企业失真，因为代码和品牌心智不在资产负债表上。记住核心纽带：<code>PB = PE × ROE</code>。</li>
+          <li><strong><span class="term">市销率（PS）</span></strong>：<code>PS = 总市值 ÷ 营业收入</code>。用于尚未盈利的高增速软件（SaaS）与创新药公司，但盲区在于完全忽略毛利率——85% 毛利的软件和 4% 毛利的贸易商，合理 PS 相差二十倍。</li>
+          <li><strong><span class="term">企业价值倍数（EV/EBITDA）</span></strong>：分子 <code>EV = 股票总市值 + 有息负债 − 现金及等价物</code>，代表连股带债整体买下公司、再拿走账上现金的真实净收购价；分母 <code>EBITDA</code> 是息税折旧摊销前利润。举个直观对比：两家运营完全相同的发电厂每年 EBITDA 都是 20 亿元，甲厂零负债、市值 100 亿；乙厂背负 60 亿银行贷款、市值只值 40 亿。看市盈率时乙厂会被利息支出和杠杆严重扭曲，但算 <code>EV/EBITDA</code>，两家都是 <code>100 ÷ 20 = 5 倍</code>，瞬间剥离了资本结构、税率与折旧年限差异，是电信、能源、重资产制造与跨国并购的黄金标尺。它的盲区也恰恰藏在剔除掉的折旧里：机器设备终究会老化报废，需要源源不断的维持性资本开支（CapEx）去更新，如果一家公司每年赚的 EBITDA 全得砸回买新设备，偏低的 EV/EBITDA 其实是海市蜃楼。</li>
+          <li><strong><span class="term">股息率</span></strong>：<code>每股年度分红 ÷ 股价 = 分红率 ÷ PE</code>。适合水电、通信、大行等成熟高息企业；盲区是<strong>高股息价值陷阱</strong>——股价因基本面恶化腰斩后，用去年分红算出的历史股息率看似诱人，次年却直接削减分红。</li>
+        </ol>
+
+        <h3>周期股“低 PE 见顶、高 PE 见底”之谜</h3>
+        <p>
+          把“买低 PE”生搬硬套到航运、煤炭、钢铁、生猪养殖等强周期行业，是散户最经典的亏损路径。以一家海运公司为例：行业寒冬时运费跌穿成本，年利润缩水至 <strong>1 亿元</strong>，但市场深知运力出清后终会复苏，仍给 <strong>50 亿元</strong>市值，此时 <code>PE = 50 倍</code>（看似天价，实为周期底部）；三年后运费暴涨，年利润冲到 <strong>20 亿元</strong>，市场清醒地预期暴利不可持续，只给 <strong>120 亿元</strong>市值，此时 <code>PE = 6 倍</code>（看似白菜价，却是景气顶点，次年利润回落、股价腰斩）。周期股的盈利剧烈摆动、股价提前折价预期，看 PE 必须反着看，更稳妥的是盯紧周期底部 PB 或跨周期正常化盈利。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>估值倍数</th>
+                <th>核心公式</th>
+                <th>适用行业与阶段</th>
+                <th>经典盲区与陷阱</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PE（市盈率）</strong></td>
+                <td>总市值 ÷ 净利润</td>
+                <td>盈利稳健、商业模式成熟的消费、医药、公用事业</td>
+                <td>亏损股失效；周期股“低 PE 见顶、高 PE 见底”；易被非经常损益扭曲</td>
+              </tr>
+              <tr>
+                <td><strong>PB（市净率）</strong></td>
+                <td>总市值 ÷ 净资产</td>
+                <td>银行、保险、券商、航运、能源等金融或重资产行业</td>
+                <td>轻资产科技与品牌企业核心价值不在账面；资产减值滞后导致净资产虚高</td>
+              </tr>
+              <tr>
+                <td><strong>PS（市销率）</strong></td>
+                <td>总市值 ÷ 营业收入</td>
+                <td>高增速、暂未盈利但毛利路径清晰的 SaaS 与创新药</td>
+                <td>忽略毛利率与费用结构，高流水低毛利生意极易误判为便宜</td>
+              </tr>
+              <tr>
+                <td><strong>EV/EBITDA</strong></td>
+                <td>（市值 + 有息债 − 现金）÷ 息税折旧摊销前利润</td>
+                <td>重资产制造、电信、能源及不同杠杆企业间的并购比较</td>
+                <td>剔除折旧却忽略持续更新设备的高额资本开支（CapEx）</td>
+              </tr>
+              <tr>
+                <td><strong>股息率</strong></td>
+                <td>每股年度分红 ÷ 股价</td>
+                <td>现金流充沛、低扩张需求的公用事业、通信、大行</td>
+                <td>价值陷阱：股价暴跌抬高历史股息率，次年盈利坍塌直接砍分红</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-2：五大相对估值倍数适用场景与盲区对比。估值倍数不是万能钥匙，必须匹配商业模式。</p>
+        </div>
+
+        <h2>5. 杜邦分析拆解 ROE，与股票收益公式</h2>
+        <p>
+          <span class="term">净资产收益率（ROE）</span>= <code>净利润 ÷ 净资产</code>，衡量股东每投入 100 元本钱一年赚回多少利润，也是不增发时企业净资产复利增长的上限。<span class="term">杜邦分析（DuPont Analysis）</span>将 ROE 恒等拆解为三台引擎：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>ROE</var> = <span class="frac"><span>净利润</span><span>净资产</span></span>
+          = <span class="frac"><span>净利润</span><span>营业收入</span></span>
+          × <span class="frac"><span>营业收入</span><span>总资产</span></span>
+          × <span class="frac"><span>总资产</span><span>净资产</span></span>
+          = <strong>销售净利率</strong> × <strong>资产周转率</strong> × <strong>权益乘数</strong>
+          <span class="label">盈利能力（护城河） × 运营效率（周转速度） × 财务杠杆（借债倍数）</span>
+        </div>
+
+        <p>
+          这三条引擎清晰区分了三种截然不同的商业模式：
+        </p>
+        <ul>
+          <li><strong>高毛利型（高端白酒 / 茅台类）</strong>：净利率 <strong>50%</strong> × 周转率 <strong>0.55</strong> × 权益乘数 <strong>1.25</strong> = <strong>34.38% ROE</strong>。几乎不靠借债，全凭强定价权与宽护城河印钞。</li>
+          <li><strong>高周转型（仓储零售超市类）</strong>：净利率仅 <strong>3%</strong> × 周转率 <strong>3.20</strong> × 权益乘数 <strong>2.50</strong> = <strong>24.00% ROE</strong>。靠极致供应链效率与高频复购薄利多销。</li>
+          <li><strong>高杠杆型（商业银行类）</strong>：净利率 <strong>30%</strong> × 周转率 <strong>0.03</strong>（总资产收益率 ROA 仅 <strong>0.90%</strong>）× 权益乘数 <strong>13.0</strong> = <strong>11.70% ROE</strong>。全靠高杠杆放大微薄利差，坏账率稍有恶化便会剧烈反噬资本金（呼应<a class="xref" href="chapter-03.html">第 3 章</a>）。</li>
+        </ul>
+
+        <h3>商业直觉（一）：楼下奶茶涨 1 元没人走，再涨 5 元为什么队伍散了？</h3>
+        <p>
+          上面拆解杜邦公式时我们说，高毛利型商业模式全凭“强定价权与宽护城河”撑起高销售净利率。可一家公司到底有没有定价权，不能听广告词，得回到楼下奶茶店的排队现场：如果一杯招牌奶茶从 15 元涨到 16 元，熟客顶多皱下眉照买不误；可如果老板趁热打铁再涨 5 元卖到 21 元，门口长队瞬间散掉大半，顾客转身涌向同街区的平价连锁或便利店瓶装饮品。衡量价格每变动一点、销量随之萎缩多少的尺子，叫做<span class="term">需求价格弹性（Price Elasticity of Demand）</span>：
+        </p>
+        <div class="mathblock reveal">
+          <var>E</var><sub>d</sub> =
+          <span class="frac">
+            <span>Δ<var>Q</var> / <var>Q</var></span>
+            <span>Δ<var>P</var> / <var>P</var></span>
+          </span>
+          <span class="label">价格每变动 1% 引发的销量变动百分比（通常为负值）；绝对值 |<var>E</var><sub>d</sub>| &lt; 1 为缺乏弹性（强定价权），|<var>E</var><sub>d</sub>| &gt; 1 为富有弹性（易被替代）</span>
+        </div>
+        <p>
+          拿两组精确手算对比两家初始条件一模一样的奶茶店——原价均为 <strong>20 元/杯</strong>、日销 <strong>1,000 杯</strong>、日营收 <strong>20,000 元</strong>、单杯原料变动成本 <strong>8 元</strong>（原日毛利 <code>12 × 1,000 = 12,000 元</code>）。现在两家同时把单价上调 <strong>+10%</strong> 至 <strong>22 元/杯</strong>：
+        </p>
+        <ul>
+          <li>
+            <strong>强定价权品牌（|<var>E</var><sub>d</sub>| = 0.2，缺乏弹性）</strong>：靠独特风味、品牌心智或高转换成本锁住熟客，提价 10% 后销量仅微跌 <strong>−2%</strong>（降至 980 杯/天）。新营收 = <code>22 × 980 = 21,560 元</code>，按乘法公式 <code>1.10 × 0.98 − 1 = +7.80%</code>，<strong>总营收反增 +7.8%</strong>；更惊人的是，额外涨出来的 2 元几乎零原料成本，直接穿透成纯毛利，日毛利跃升至 <code>(22 − 8) × 980 = 13,720 元</code>（<strong>+14.3%</strong>）！
+          </li>
+          <li>
+            <strong>伪品牌同质门店（|<var>E</var><sub>d</sub>| = 2.0，富有弹性）</strong>：整条街三家竞品随时可互相替代，提价 10% 后顾客大举流失，销量骤跌 <strong>−20%</strong>（降至 800 杯/天）。新营收 = <code>22 × 800 = 17,600 元</code>，按 <code>1.10 × 0.80 − 1 = −12.00%</code>，<strong>总营收反缩 −12.0%</strong>；日毛利跌至 <code>(22 − 8) × 800 = 11,200 元</code>（<strong>−6.7%</strong>），叠加密集刚性房租与人工，净利率非但没升反遭重创。
+          </li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>定价情景</th>
+                <th>单价（元）</th>
+                <th>日销量（杯）</th>
+                <th>弹性 |<var>E</var><sub>d</sub>|</th>
+                <th>日总营收（元）</th>
+                <th>营收变化</th>
+                <th>日毛利（元）</th>
+                <th>毛利变化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>提价前基准</td>
+                <td>20.00</td>
+                <td>1,000</td>
+                <td>—</td>
+                <td>20,000</td>
+                <td>—</td>
+                <td>12,000</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><strong>强定价权品牌（提价 +10%）</strong></td>
+                <td>22.00</td>
+                <td>980（−2%）</td>
+                <td>0.20</td>
+                <td class="is-pos">21,560</td>
+                <td class="is-pos">+7.8%</td>
+                <td class="is-pos">13,720</td>
+                <td class="is-pos">+14.3%</td>
+              </tr>
+              <tr>
+                <td><strong>伪品牌门店（提价 +10%）</strong></td>
+                <td>22.00</td>
+                <td>800（−20%）</td>
+                <td>2.00</td>
+                <td class="is-neg">17,600</td>
+                <td class="is-neg">−12.0%</td>
+                <td class="is-neg">11,200</td>
+                <td class="is-neg">−6.7%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-3：同样提价 10%（单杯变动成本恒定 8 元）在低弹性与高弹性需求曲线下的营收与毛利分叉。</p>
+        </div>
+
+        <p>
+          更要留意的是，同一款商品在不同价格带的弹性并非一条死直线：从 15 元涨到 16 元时处于消费者心理钝感区（|<var>E</var><sub>d</sub>| 很小），可一旦涨到 21 元跨过价格锚点、触发替代品大面积分流，弹性系数会陡然放大。因此，<strong>做消费股或订阅软件基本面研究时，绝不能只在估值模型里把单价（ASP）那一格向上拉 10%、却忘了销量曲线会向反方向滑动</strong>。只有把单价、销量、复购流失、竞品促销与渠道库存摆在同一张表里校验，营收与毛利同时跑赢提价检验，才算抓住了真正的定价权护城河。
+        </p>
+
+        <h3>商业直觉（二）：我的奶茶更好喝，为什么最后赢的是隔壁融了 1 亿的那家？</h3>
+        <p>
+          光有单杯好毛利，还远不足以保证公司成为好股票。把镜头再拉宽一条街：假设你开了一家精品独立奶茶店，坚持用鲜奶真茶、口碑交口称赞，单杯售价 18 元、毛利率高达 <strong>30%</strong>（每杯毛利 5.4 元），但创业本钱全靠自有积蓄 <strong>50 万元</strong>滚动运转。隔一条街，新对手开出一家连锁品牌：口味平庸仅在及格线，但背后刚刚拿到风险投资 <strong>1 亿元</strong>现金弹药，进场直接启动<span class="term">烧钱换市场（Blitzscaling）</span>——一年内在全城连铺 50 家门店、打出“9.9 元两杯还送券”的倒挂补贴（每卖一杯主动亏损 2 元），同步买断核心商圈铺位与外卖平台流量位。
+        </p>
+        <p>
+          算一笔冷酷的<strong>资产负债表耐力账</strong>：对手的每一分钱是股权融资换来的战略弹药，投资人本就允许它先抢份额、三年后再谈盈利——哪怕每月净烧 <strong>300 万元</strong>补贴，1 亿元现金也能稳稳支撑 <strong>33 个月</strong>激战，等周边单店悉数熬光现金流关门离场，它再凭 50 家乃至数千家门店的集中采购与冷链规模把原料成本压低 25%，温和提价收割清场后的市场；反观你的精品小店，只要被迫跟进降价保客流、每月净亏 <strong>15 万元</strong>，50 万元自有老本撑不过 <strong>3 个多月</strong>就会现金流断裂。决定胜负的从来不是“谁的奶茶更好喝”，而是“谁的资产负债表能熬到对手出局”。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">给基本面与量化研究者的冷思考：行业竞争格局先于单店毛利率</span>
+          <p>
+            补贴大战、资本碾压与规模网络效应，是近二十年平台经济与连锁消费反复上演的真实剧本（从网约车补贴大战、电商渠道卡位，到平价茶饮凭万店供应链压缩成本、亚马逊早年长年微利横扫传统零售）。在选股与构建质量因子时，切忌把“产品好喝、单店毛利率高”机械等同于“好股票”——先判断它身处的是<strong>“比拼差异化产品力的细分战场”</strong>，还是<strong>“比拼资本厚度、融资耐力与规模网络效应的消耗战场”</strong>。在后者中，账面净现金、经营现金流造血能力、融资渠道与市场份额增速，往往先于单杯口感决定终局。好产品是活到终点后的盈利本钱，但第一前提永远是活到终点。
+          </p>
+        </div>
+
+        <h3>股票收益拆解与“戴维斯双击 / 双杀”</h3>
+        <p>
+          回到股东真实收益，由恒等式 <code>股价 = EPS × PE</code>，长期总收益率可拆为三项驱动力：
+        </p>
+        <div class="mathblock reveal">
+          总收益率 ≈ <strong>股息率</strong> + <strong>每股盈利（EPS）增速</strong> + <strong>估值倍数（PE）变化率</strong>
+          <span class="label">精确乘法关系：1 + <var>R</var> = (1 + <var>D</var>/<var>P</var>) × (1 + <var>g</var><sub>EPS</sub>) × (1 + Δ<var>PE</var>/<var>PE</var>)</span>
+        </div>
+        <ul>
+          <li><strong>戴维斯双击</strong>：某公司 <code>EPS = 1.00 元</code>、<code>PE = 12 倍</code>（股价 12 元）。随后 3 年 EPS 按 20% 复利增至 <code>1.728 元</code>（+72.8%），市场信心修复将 PE 抬至 24 倍（×2），股价涨到 <code>1.728 × 24 = 41.47 元</code>，总涨幅高达 <strong>+245.6%</strong>。</li>
+          <li><strong>戴维斯双杀与思科 2000 教训</strong>：2000 年互联网泡沫巅峰，网络设备霸主<strong>思科（Cisco）</strong>市盈率冲至约 <strong>150 倍</strong>。随后多年思科仍是行业龙头、利润持续增长，却遭遇漫长杀估值。假设高点 <code>EPS = 0.50 元</code>、<code>PE = 150 倍</code>（股价 75 元），几年后盈利逆势增长 50% 至 <code>0.75 元</code>，但 PE 回归成熟硬件常态 <strong>20 倍</strong>，股价跌至 <code>0.75 × 20 = 15.00 元</code>——<strong>利润大涨 50%，股价照样暴跌 −80.0%！</strong>（哪怕利润翻倍到 1.00 元，股价也仅 20 元，仍亏 −73.3%。）</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 400" role="img" aria-label="左图杜邦分析 ROE 三支柱与三种商业模式，右图戴维斯双击与双杀二维驱动四象限">
+              <line x1="378" y1="18" x2="378" y2="386" stroke="#334c75" stroke-width="1.3" stroke-dasharray="5 6" />
+
+              <!-- 左半区：杜邦分解 -->
+              <text x="192" y="28" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">杜邦分解：ROE 的三台引擎</text>
+
+              <rect x="108" y="44" width="168" height="44" rx="10" fill="rgba(240, 201, 106, 0.14)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="192" y="64" text-anchor="middle" fill="#f0c96a" font-size="13.5" font-weight="700">ROE（净资产收益率）</text>
+              <text x="192" y="80" text-anchor="middle" fill="#b6c5e1" font-size="11">净利润 ÷ 净资产</text>
+
+              <path d="M 192 88 L 192 108 M 72 108 L 312 108 M 72 108 L 72 124 M 192 108 L 192 124 M 312 108 L 312 124" fill="none" stroke="#5974a1" stroke-width="1.5" />
+
+              <rect x="18" y="124" width="104" height="58" rx="9" fill="rgba(106, 195, 255, 0.1)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="70" y="146" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">销售净利率</text>
+              <text x="70" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">净利 ÷ 收入</text>
+              <text x="70" y="177" text-anchor="middle" fill="#8499bd" font-size="10">护城河与定价权</text>
+
+              <text x="131" y="158" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">×</text>
+
+              <rect x="140" y="124" width="104" height="58" rx="9" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="192" y="146" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">资产周转率</text>
+              <text x="192" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">收入 ÷ 总资产</text>
+              <text x="192" y="177" text-anchor="middle" fill="#8499bd" font-size="10">供应链运营效率</text>
+
+              <text x="253" y="158" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">×</text>
+
+              <rect x="262" y="124" width="100" height="58" rx="9" fill="rgba(255, 207, 114, 0.1)" stroke="#ffcf72" stroke-width="1.4" />
+              <text x="312" y="146" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">权益乘数</text>
+              <text x="312" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10.5">总资产 ÷ 净资产</text>
+              <text x="312" y="177" text-anchor="middle" fill="#8499bd" font-size="10">财务杠杆倍数</text>
+
+              <text x="18" y="210" fill="#8499bd" font-size="11.5" font-weight="700">三种典型商业模式拆解：</text>
+
+              <rect x="18" y="220" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="220" width="4" height="46" rx="2" fill="#6ac3ff" />
+              <text x="32" y="239" fill="#6ac3ff" font-size="12" font-weight="700">高毛利型（高端白酒类）</text>
+              <text x="32" y="257" fill="#b6c5e1" font-size="11">50% × 0.55 × 1.25 = <tspan fill="#eef4ff" font-weight="700">34.4% ROE</tspan>（低债宽护城河）</text>
+
+              <rect x="18" y="276" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="276" width="4" height="46" rx="2" fill="#8ef0d1" />
+              <text x="32" y="295" fill="#8ef0d1" font-size="12" font-weight="700">高周转型（仓储超市类）</text>
+              <text x="32" y="313" fill="#b6c5e1" font-size="11">3% × 3.20 × 2.50 = <tspan fill="#eef4ff" font-weight="700">24.0% ROE</tspan>（薄利多销快转）</text>
+
+              <rect x="18" y="332" width="344" height="46" rx="8" fill="rgba(255, 255, 255, 0.03)" stroke="#2e4469" stroke-width="1" />
+              <rect x="18" y="332" width="4" height="46" rx="2" fill="#ffcf72" />
+              <text x="32" y="351" fill="#ffcf72" font-size="12" font-weight="700">高杠杆型（商业银行类）</text>
+              <text x="32" y="369" fill="#b6c5e1" font-size="11">30% × 0.03 × 13.0 = <tspan fill="#eef4ff" font-weight="700">11.7% ROE</tspan>（怕坏账反噬）</text>
+
+              <!-- 右半区：戴维斯双击/双杀四象限 -->
+              <text x="572" y="28" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">戴维斯双击 / 双杀：盈利与估值的二维驱动</text>
+
+              <rect x="574" y="64" width="154" height="134" rx="8" fill="rgba(142, 240, 209, 0.08)" />
+              <rect x="414" y="64" width="154" height="134" rx="8" fill="rgba(106, 195, 255, 0.05)" />
+              <rect x="414" y="206" width="154" height="134" rx="8" fill="rgba(255, 143, 163, 0.09)" />
+              <rect x="574" y="206" width="154" height="134" rx="8" fill="rgba(255, 207, 114, 0.07)" />
+
+              <defs>
+                <marker id="ch4-ax" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+              </defs>
+              <line x1="406" y1="202" x2="736" y2="202" stroke="#647da8" stroke-width="1.5" marker-end="url(#ch4-ax)" />
+              <line x1="571" y1="348" x2="571" y2="54" stroke="#647da8" stroke-width="1.5" marker-end="url(#ch4-ax)" />
+
+              <text x="738" y="194" text-anchor="end" fill="#b6c5e1" font-size="11">EPS 增长 +</text>
+              <text x="412" y="194" text-anchor="start" fill="#8499bd" font-size="11">EPS 萎缩 −</text>
+              <text x="580" y="56" text-anchor="start" fill="#b6c5e1" font-size="11">PE 扩张 +</text>
+              <text x="580" y="356" text-anchor="start" fill="#8499bd" font-size="11">PE 收缩 −</text>
+
+              <text x="651" y="88" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">戴维斯双击</text>
+              <text x="651" y="106" text-anchor="middle" fill="#b6c5e1" font-size="10.5">利润增 × 估值抬</text>
+              <circle cx="672" cy="138" r="6" fill="#8ef0d1" />
+              <text x="651" y="160" text-anchor="middle" fill="#8ef0d1" font-size="10.5">例：EPS +73% × PE 2倍</text>
+              <text x="651" y="176" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">股价 +245.6%</text>
+
+              <text x="491" y="96" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">纯情绪拔估值</text>
+              <text x="491" y="116" text-anchor="middle" fill="#8499bd" font-size="10.5">业绩走弱却靠讲故事</text>
+              <text x="491" y="134" text-anchor="middle" fill="#8499bd" font-size="10.5">拉高倍数，极易反转</text>
+
+              <text x="491" y="256" text-anchor="middle" fill="#ff8fa3" font-size="13" font-weight="700">戴维斯双杀</text>
+              <text x="491" y="276" text-anchor="middle" fill="#b6c5e1" font-size="10.5">业绩滑坡 × 信心崩塌</text>
+              <text x="491" y="294" text-anchor="middle" fill="#ff8fa3" font-size="10.5">深度腰斩重灾区</text>
+
+              <text x="651" y="232" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">利润涨却杀估值</text>
+              <circle cx="654" cy="264" r="6" fill="#ffcf72" />
+              <text x="651" y="286" text-anchor="middle" fill="#ffcf72" font-size="10.5">思科 2000 泡沫教训</text>
+              <text x="651" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">利润 +50%，PE 150→20</text>
+              <text x="651" y="320" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">股价照跌 −80%</text>
+
+              <text x="572" y="384" text-anchor="middle" fill="#8499bd" font-size="11.5">长期回报靠盈利复利，中短期盈亏常被估值钟摆主导</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 4-2：左图拆解了企业创造回报的三条基因路径；右图揭示了二级市场最残酷的铁律：在泡沫顶峰买入好公司，单靠倍数均值回归就足以造成毁灭性亏损。</p>
+        </div>
+
+        <h2>6. 绝对估值：DCF 现金流折现与终值的“统治力”</h2>
+        <p>
+          如果全市场同行都泡沫化，相对倍数就失去了参照意义。寻找不依赖市场情绪的绝对定价锚，必须回到<a class="xref" href="chapter-01.html">第 1 章</a>的时间价值与<a class="xref" href="chapter-02.html">第 2 章</a>的折现率——即<span class="term">自由现金流折现模型（DCF）</span>：一家公司今天的内在价值，等于未来全生命周期自由现金流的现值之和。
+        </p>
+        <p>
+          之所以折现<span class="term">自由现金流（FCF）</span>而不是会计净利润，是因为 <code>FCF = 经营活动现金流净额 − 必要资本开支（CapEx）</code>——扣掉维持和更新设备必须砸进去的支出后，真正能自由装进股东口袋的现金才算价值，避免被“纸面利润高、实则年年烧钱买设备”的生意迷惑。
+        </p>
+        <p>
+          标准两阶段 DCF 把未来切成前 <var>n</var> 年显性预测期，以及第 <var>n</var> 年后按永续增速 <var>g</var><sub>∞</sub> 增长的稳态期——后者用<span class="term">戈登增长模型</span>打包成第 <var>n</var> 年末的<strong>终值（Terminal Value）</strong>，再统一折现回今天：
+        </p>
+        <div class="mathblock reveal">
+          <var>V</var><sub>0</sub> =
+          <span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>n</var></sup>
+          <span class="frac"><span><var>FCF</var><sub><var>t</var></sub></span><span>(1 + <var>r</var>)<sup><var>t</var></sup></span></span>
+          +
+          <span class="frac">
+            <span><var>FCF</var><sub><var>n</var></sub> · (1 + <var>g</var><sub>∞</sub>)</span>
+            <span>(<var>r</var> − <var>g</var><sub>∞</sub>) · (1 + <var>r</var>)<sup><var>n</var></sup></span>
+          </span>
+          <span class="label"><var>r</var> 为折现率（常用加权平均资本成本 WACC）；<var>g</var><sub>∞</sub> 须严格小于 <var>r</var>，且长期不能高于名义 GDP 增速</span>
+        </div>
+        <p>
+          公式里的折现率 <var>r</var> 在给整家企业（股与债合计）估值时取<strong>加权平均资本成本（WACC）</strong>：按股权市值权重与债务权重，分别对股权要求回报率 <var>r</var><sub>e</sub> 和税后债务成本 <var>r</var><sub>d</sub>·(1 − <var>T</var>) 加权平均（其中债务利息可抵扣企业所得税，带来税盾效应；股权要求回报率则由无风险国债收益率加上股票风险溢价估算，详见<a class="xref" href="chapter-14.html">第 14 章</a>的 CAPM 模型）。算出企业总价值 <var>V</var><sub>0</sub> 后，减去有息负债、加上账上现金，再除以总股本，就得到普通股的理论每股内在价值。
+        </p>
+
+        <h3>真实数字手算：星海软件与“加息 1%”的杀伤力</h3>
+        <p>
+          手算一家成长型公司<strong>星海软件</strong>：基准年自由现金流 <code>FCF₀ = 10.00 亿元</code>，前 5 年高速期年增速 <strong>15%</strong>，折现率 <code>r = WACC = 9.0%</code>，第 5 年后永续增速 <code>g<sub>∞</sub> = 3.0%</code>。逐年折现结果如下：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>预测年份</th>
+                <th>自由现金流（亿元）</th>
+                <th>折现因子 1/(1.09)<sup>t</sup></th>
+                <th>折现现值 PV（亿元）</th>
+                <th>占总估值比例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 1 年</td>
+                <td>11.50</td>
+                <td>0.9174</td>
+                <td>10.55</td>
+                <td>3.72%</td>
+              </tr>
+              <tr>
+                <td>第 2 年</td>
+                <td>13.23</td>
+                <td>0.8417</td>
+                <td>11.13</td>
+                <td>3.93%</td>
+              </tr>
+              <tr>
+                <td>第 3 年</td>
+                <td>15.21</td>
+                <td>0.7722</td>
+                <td>11.74</td>
+                <td>4.15%</td>
+              </tr>
+              <tr>
+                <td>第 4 年</td>
+                <td>17.49</td>
+                <td>0.7084</td>
+                <td>12.39</td>
+                <td>4.37%</td>
+              </tr>
+              <tr>
+                <td>第 5 年</td>
+                <td>20.11</td>
+                <td>0.6499</td>
+                <td>13.07</td>
+                <td>4.61%</td>
+              </tr>
+              <tr>
+                <td><strong>前 5 年显性期小计</strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td class="is-gold">58.89</td>
+                <td class="is-gold">20.79%</td>
+              </tr>
+              <tr>
+                <td><strong>第 5 年末永续终值 TV<sub>5</sub></strong></td>
+                <td>345.28</td>
+                <td>0.6499</td>
+                <td class="is-pos">224.41</td>
+                <td class="is-pos">79.21%</td>
+              </tr>
+              <tr>
+                <td><strong>企业内在总价值 V<sub>0</sub></strong></td>
+                <td>—</td>
+                <td>—</td>
+                <td class="is-pos">283.30</td>
+                <td>100.00%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 4-4：星海软件两阶段 DCF 手算表。TV₅ = 20.1136 × 1.03 ÷ (0.09 − 0.03) = 345.28 亿元（各行按未舍入原值加总）。</p>
+        </div>
+
+        <p>
+          表中最震撼的数字在倒数第二行：逐年精算的前 5 年现金流加总只占公司总价值的 <strong>20.79%</strong>，第 5 年之后的遥远永续终值竟占了 <strong>79.21%</strong>！对于眼下仍在扩张期的高成长股，终值占比常超过 85%。
+        </p>
+        <p>
+          这就解释了利率变动对成长股的致命杀伤：星海软件经营一切不变，仅仅因央行加息使折现率 WACC 从 <strong>9.0% 上升 1% 至 10.0%</strong>，总价值便从 283.30 亿元骤降至 <strong>241.01 亿元（−14.93%）</strong>。若是低利率环境下的超高成长股（例如原折现率 <code>r = 5%</code>、市场给予 <code>g<sub>∞</sub> = 4%</code>，分母 <code>r − g<sub>∞</sub> = 1%</code>），折现率仅仅上升 <strong>1%</strong> 至 6%，分母瞬间翻倍至 2%，<strong>单靠这一项就能让遥远未来的终值直接腰斩（−50%）！</strong>2022 年美联储激进加息期间全球科技成长股集体腰斩，底层就是这道算术题。
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">dcf_valuation.py · 两阶段 DCF 模型与 WACC × 增速敏感性矩阵</figcaption>
+          <pre class="code-walk__code"><code>def dcf_valuation(fcf0, growth_5y, wacc, g_term=0.03, years=5):
+    if wacc &lt;= g_term:                                         <b class="cw-tag">1</b>
+        raise ValueError("折现率 WACC 必须严格大于永续增速 g_term")
+
+    fcfs = [fcf0 * (1 + growth_5y) ** t for t in range(1, years + 1)]
+    pv_explicit = sum(cf / (1 + wacc) ** t                     <b class="cw-tag">2</b>
+                      for t, cf in enumerate(fcfs, start=1))
+
+    tv = fcfs[-1] * (1 + g_term) / (wacc - g_term)             <b class="cw-tag">3</b>
+    pv_tv = tv / (1 + wacc) ** years
+    total_val = pv_explicit + pv_tv
+    return total_val, pv_tv / total_val
+
+# 打印 WACC（行）× 前 5 年增速 g（列）敏感性矩阵（单位：亿元）
+waccs = [0.07, 0.08, 0.09, 0.10, 0.11]
+growths = [0.08, 0.12, 0.15, 0.20]
+print("WACC \\ g | " + " | ".join(f"{g:&gt;6.0%}" for g in growths))
+for r in waccs:                                                <b class="cw-tag">4</b>
+    vals = [dcf_valuation(10.0, g, r, g_term=0.03)[0] for g in growths]
+    print(f"{r:&gt;8.0%} | " + " | ".join(f"{v:6.1f}" for v in vals))</code></pre>
+          <ol class="code-walk__notes">
+            <li>校验 <code>wacc &gt; g_term</code>，否则永续等比级数发散，模型失效。</li>
+            <li>推演显性期逐年自由现金流，按 <code>(1 + wacc) ** t</code> 折现累加为显性期现值。</li>
+            <li>用戈登公式算出第 5 年末终值 <code>tv</code>，再除以 <code>(1 + wacc) ** years</code> 折回今日。</li>
+            <li>输出二维敏感性矩阵：在 <code>g = 15%</code> 一列，WACC 从 7% 升到 11%，估值从 <strong>431.7 亿元</strong>一路滑落到 <strong>209.4 亿元</strong>，跌幅超一半。</li>
+          </ol>
+        </figure>
+
+        <div class="figure reveal">
+          <div data-lab="dcf-valuation"></div>
+          <p class="figure__cap">动手玩：拖动前 5 年增速 g、折现率 WACC 与永续增速，观察终值占比如何主导成长股定价，以及“加息 1%”对估值的杀伤力。</p>
+        </div>
+
+        <h2>7. 从个股估值到量化截面因子</h2>
+        <p>
+          学完 DCF 以后，很多带着计算机与统计背景进入量化的读者会产生一个核心疑问：既然 DCF 理论上最严密，为什么量化基金很少为全市场 5,000 只股票逐一建 DCF 模型？答案很现实：DCF 的弱点是参数敏感度过高，全市场跨越几十个行业的数千家公司，无法逐一拍出可靠的 5 年增速与专属 WACC，主观假设偏差 1% 就能让估值跳动 15% ~ 30%，在横截面上引入的估计噪声远大于有效信号。量化研究者的解法，是把本章的估值与盈利拆解改造成<strong>可批量计算、可横向排序、可样本外统计检验的截面因子</strong>：
+        </p>
+        <ul>
+          <li><strong>取倒数避开除零断崖</strong>：微利股净利润趋近于 0 时 PE 会爆炸至正负无穷，一旦由微利转微亏，PE 从 +10,000 瞬间跳成 −10,000，数值分布彻底断裂。量化代码几乎一律使用倒数 <strong><code>EP = 净利润 / 总市值</code></strong> 与 <strong><code>BP = 净资产 / 总市值</code></strong>，让盈利从正滑向负时平滑穿过零轴，再也不会出现除零灾难。</li>
+          <li><strong>估值因子叠加质量与成长</strong>：单买高 EP / 高 BP（纯便宜）容易撞进周期顶与衰退陷阱；将其与杜邦拆解出的高 ROE、高毛利率、低杠杆及自由现金流收益率（<code>FCF/EV</code>）复合，本质上就是在全市场横截面上做统计学版本的自动估值（具体构建、行业市值中性化与 IC 检验详见<a class="xref" href="chapter-15.html">第 15 章</a>，组合分散详见<a class="xref" href="chapter-13.html">第 13 章</a>，风险预算详见<a class="xref" href="chapter-19.html">第 19 章</a>）。</li>
+        </ul>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">实战利器：逆向 DCF（Reverse DCF）</span>
+          <p>
+            与其拍脑袋猜目标价，不如把股票今天的真实市值倒代入 DCF，反推出当前股价隐含了多高的未来增速。如果算出市场已默认一家成熟企业未来 5 年每年增长 40%，你就能瞬间识别泡沫。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>股票的核心权利是排在供应商、债权人与税务之后的<strong>剩余索取权</strong>，赋予它收益上不封顶、亏损靠有限责任止于归零的非对称形态。</li>
+            <li>一级市场融资会稀释股比，但只要新轮股价走高、蛋糕做大，老股东身价反增；二级市场比贵贱必须看<code>总市值 = 股价 × 总股本</code>，单股价格无意义。</li>
+            <li>分红除息当天账户总钱数不变且短持需缴红利税；低估时回购注销能增厚 EPS 且税务更优；量化回测必须使用复权口径。</li>
+            <li>五大相对估值倍数各有适用边界：强周期股呈“低 PE 见顶、高 PE 见底”，轻资产慎用 PB，低毛利慎用 PS，高股息防衰退陷阱。</li>
+            <li>杜邦恒等式将 ROE 拆为<code>净利率 × 资产周转率 × 权益乘数</code>，而高净利率背后须用需求价格弹性检验真实定价权，同时区分“产品力战场”与“资本厚度战场”；股票总收益约等于<code>股息率 + EPS 增速 + PE 变化率</code>，泡沫高点买入哪怕业绩大涨仍难逃估值杀伤。</li>
+            <li>两阶段 DCF 中永续终值占比常高达 70%–85%，这是加息 1% 就能重挫高成长股估值的底层数学根源。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：一家创业公司初始 800 万股全归创始人。A 轮按投前估值 1.6 亿元融资 4,000 万元，求 A 轮每股价格、新发行股数、投后估值，以及投后各方持股比例。</summary>
+            <div class="quiz__a">
+              <p>每股价格 = <code>1.6 亿 ÷ 800 万 = 20 元</code>；投后估值 = <code>1.6 亿 + 0.4 亿 = 2.0 亿元</code>；新发股数 = <code>4,000 万 ÷ 20 = 200 万股</code>，总股本增至 <strong>1,000 万股</strong>。投后 A 轮占 <code>200 ÷ 1,000 = 20%</code>，创始人稀释至 <strong>80%</strong>，但对应身价仍是整整 <strong>1.6 亿元</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某热门成长股当前 EPS = 2.00 元、PE = 100 倍（股价 200 元）。三年后公司盈利增长 50% 至 3.00 元，但 PE 回归至 25 倍。忽略分红，三年累计收益率是多少？</summary>
+            <div class="quiz__a">
+              <p>三年后股价 = <code>3.00 × 25 = 75.00 元</code>，累计收益率 = <code>(75 − 200) ÷ 200 = −62.5%</code>（乘法验证：<code>1.50 × 0.25 − 1 = −62.5%</code>）。哪怕业绩大涨五成，估值压缩四分之三仍会造成深度亏损。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：周期顶点的煤炭股动态 PE 仅 5 倍，稳健消费股 PE 为 22 倍，为什么不能据此判断煤炭股便宜四倍？</summary>
+            <div class="quiz__a">
+              <p>强周期股顶点盈利不可持续，市场提前预期煤价与利润回落而压低倍数，形成“低 PE 见顶”陷阱。拿周期峰值盈利直接与稳态盈利比 PE 口径不可比，评估周期股应结合底部 PB 与跨周期平均盈利。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某成熟公用事业公司预计明年自由现金流 FCF₁ = 5 亿元，此后按 g = 4% 永续增长。当折现率 r = 10% 时，按戈登模型其估值是多少？若 r 升至 11%，估值下跌百分之多少？</summary>
+            <div class="quiz__a">
+              <p>由 <code>V₀ = FCF₁ ÷ (r − g)</code>：当 <code>r = 10%</code> 时，<code>V₀ = 5 ÷ (0.10 − 0.04) ≈ 83.33 亿元</code>；当 <code>r = 11%</code> 时，<code>V₀' = 5 ÷ (0.11 − 0.04) ≈ 71.43 亿元</code>，折现率仅抬升 1 个百分点，估值便缩水 <strong>−14.29%</strong>。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          排在清偿瀑布末尾的股票，价格随盈利预期与折现率剧烈起伏。那么排在股东前面、把每期利息与本金写死在合同里的<strong>债券</strong>，就一定波澜不惊、稳赚不赔吗？翻开<a class="xref" href="chapter-05.html">第 5 章</a>，用微积分看透债券的价格曲线、久期与凸性。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

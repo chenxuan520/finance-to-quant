@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 3 章 · 银行、央行与货币创造 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="拆解商业银行 T 型资产负债表、部分准备金与货币乘数、硅谷银行 48 小时倒闭复盘、央行利率走廊与影子银行边界。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="3">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 3 章 · 第一部分 · 金融底层：钱、信用与银行</p>
+        <h1>银行、央行与货币创造</h1>
+
+        <p class="lead">
+          <a class="xref" href="chapter-02.html">第 2 章</a>拆解了信用与利率的定价结构，却留下一道最核心的悬念：全社会数百万亿元的广义货币到底是谁造出来的？短端无风险利率的总闸又握在谁手里？
+          这一章我们掀开商业银行的资产负债表，推演部分准备金制度下的货币乘数，用真实账本复盘 2023 年硅谷银行 48 小时倒闭案，再沿着中央银行的利率走廊、最后贷款人与影子银行边界，摸清现代货币水龙头的完整机制。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>商业银行 T 型资产负债表的左右结构，以及为何“你的存款是银行负债，银行放给你的贷款反而是银行资产”；</li>
+            <li>部分准备金与货币乘数：从 100 万元基础存款逐轮演算出理论上限与现实乘数，并理解“贷款创造存款”的现代机制；</li>
+            <li>银行最致命的结构脆弱——期限错配与高杠杆，并用真实账本复盘 2023 年硅谷银行（SVB）48 小时崩盘；</li>
+            <li>M0、M1、M2 的口径差异与 M1 − M2 剪刀差，以及央行公开市场操作、准备金率与利率走廊如何控住资金价格；</li>
+            <li>存款保险与最后贷款人如何挡住挤兑恐慌，以及影子银行绕开监管后为何在危机中剧烈放大流动性紧缩。</li>
+          </ul>
+        </section>
+
+        <h2>1. 商业银行如何运作：读懂银行的 T 型资产负债表</h2>
+        <p>
+          初学者第一次翻开银行财报，几乎都会被一个视角反转弄懵：<strong>你在银行存了 50 万元，银行记在“负债”栏；你从银行贷出 200 万元买房，银行反而记在“资产”栏。</strong>
+          其实只要把记账主体从“你”换成<strong>银行自身</strong>，一切立刻严丝合缝。
+        </p>
+        <p>
+          <span class="term">资产负债表</span>永远遵循会计恒等式：<strong>资产 ＝ 负债 ＋ 股东权益</strong>。站在银行视角，右边记录资金从哪儿来，左边记录资金投向哪儿去：
+        </p>
+        <ul>
+          <li><strong>负债（右边上方）：</strong>居民和企业的活期／定期存款、同业拆借与金融债。你存进 50 万元，银行就欠你 50 万元，随时得还本付息，因此存款是银行的刚性<strong>负债</strong>。</li>
+          <li><strong>股东权益／核心资本（右边下方）：</strong>股东真金白银投入的股本和历年留存利润，是银行遭遇亏损时最先冲上去扛雷的安全垫。</li>
+          <li><strong>资产（左边）：</strong>手头随时可付的<strong>现金与央行准备金</strong>、持有的<strong>国债与金融债</strong>，以及放给企业和个人的<strong>贷款</strong>。你贷走 200 万元就背上未来三十年还本付息的法律义务，这份收款权归银行所有，因此贷款是银行最核心的生息<strong>资产</strong>。</li>
+        </ul>
+        <p>
+          以一家总资产 100 亿元的标准商业银行为例：右边以约 2.0% 平均成本吸收 80 亿元存款和 10 亿元同业拆借，配 10 亿元股东资本；左边留 12 亿元现金与央行准备金应付日常取款，18 亿元买流动性极好的国债（收益约 2.8%），70 亿元投向企业贷与房贷（平均利率约 4.6%）。资产端综合收益率减去负债端付息成本，就是银行的核心利润源——<strong>净息差（NIM）</strong>；扣除运营开支和针对坏账计提的拨备后，余下的才是股东净利润。算一笔回报率账更直观：哪怕这 100 亿元总资产一年到头只挣到 1.0% 的税后资产收益率（ROA ＝ 1.0 亿元净利润），由于股东自己只垫了 10 亿元资本金，<strong>10 倍财务杠杆瞬间把净资产收益率（ROE）放大到了 10%</strong>——这正是商业银行天生依赖高杠杆运转的商业根源。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">给计算机读者的类比：银行是自带 10 倍杠杆的资金路由器</span>
+          <p>
+            银行负债端是随时可能触发撤回请求的短期输入流（活期存款），资产端是锁定数年的持久化重型分配（贷款与长债），股东权益则是吸收坏账与市值抖动的<strong>薄型容错缓冲垫</strong>。平时依靠存取款互抵的大数定律高效运转，赚取期限转换与信用甄别利差。
+          </p>
+        </div>
+
+        <h2>2. 部分准备金与货币乘数：钱是怎么“无中生有”变多的</h2>
+        <p>
+          现代银行并不把储户的钱锁死在保险柜里，而是运行在<strong>部分准备金制度</strong>之上：央行仅要求商业银行把吸收存款的一小部分（<strong>法定存款准备金率 <var>r</var></strong>）冻结在央行账户里以备清算，其余资金均可放贷。正是这套机制，让货币在银行体系里逐轮派生放大。
+        </p>
+        <p>
+          我们来逐轮手算。假设央行新注入 <strong>100 万元</strong>基础货币并作为初始存款进入甲银行，法定准备金率 <var>r</var> ＝ 10%；先做两项理想假设：银行不留多余的超额准备金，公众也不取出现金揣在兜里。
+        </p>
+        <ul>
+          <li><strong>第 1 轮（甲银行）：</strong>吸收 100.00 万元存款，上缴 10.00 万元法定准备金，放出 <strong>90.00 万元</strong>贷款。</li>
+          <li><strong>第 2 轮（乙银行）：</strong>借款人支付货款，收款方把 90.00 万元存入乙银行；乙银行留 9.00 万元准备金，再贷出 <strong>81.00 万元</strong>。</li>
+          <li><strong>第 3 轮（丙银行）：</strong>81.00 万元存入丙银行，留 8.10 万元准备金，再贷出 <strong>72.90 万元</strong>。</li>
+          <li><strong>第 4 轮（丁银行）：</strong>72.90 万元存入丁银行，留 7.29 万元准备金，再贷出 <strong>65.61 万元</strong>……</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>信用派生轮次</th>
+                <th>本轮新增存款</th>
+                <th>法定准备金（10%）</th>
+                <th>本轮新增贷款</th>
+                <th>累计存款总额</th>
+                <th>累计贷款总额</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 1 轮（甲银行）</td>
+                <td>100.00 万</td>
+                <td>10.00 万</td>
+                <td>90.00 万</td>
+                <td>100.00 万</td>
+                <td>90.00 万</td>
+              </tr>
+              <tr>
+                <td>第 2 轮（乙银行）</td>
+                <td>90.00 万</td>
+                <td>9.00 万</td>
+                <td>81.00 万</td>
+                <td>190.00 万</td>
+                <td>171.00 万</td>
+              </tr>
+              <tr>
+                <td>第 3 轮（丙银行）</td>
+                <td>81.00 万</td>
+                <td>8.10 万</td>
+                <td>72.90 万</td>
+                <td>271.00 万</td>
+                <td>243.90 万</td>
+              </tr>
+              <tr>
+                <td>第 4 轮（丁银行）</td>
+                <td>72.90 万</td>
+                <td>7.29 万</td>
+                <td>65.61 万</td>
+                <td>343.90 万</td>
+                <td>309.51 万</td>
+              </tr>
+              <tr>
+                <td>…… 后续无穷轮</td>
+                <td>逐轮 × 0.9</td>
+                <td>逐轮 × 0.9</td>
+                <td>逐轮 × 0.9</td>
+                <td>持续收敛</td>
+                <td>持续收敛</td>
+              </tr>
+              <tr>
+                <td>无穷轮极限总计</td>
+                <td class="is-gold">1,000.00 万</td>
+                <td class="is-pos">100.00 万</td>
+                <td class="is-gold">900.00 万</td>
+                <td class="is-gold">1,000.00 万</td>
+                <td class="is-gold">900.00 万</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">法定准备金率 <var>r</var> ＝ 10% 时，100 万元基础货币经无穷轮信贷流转，最终派生出 900 万元新增贷款与 1,000 万元总存款。</p>
+        </div>
+
+        <p>
+          将各轮新增存款写成公比为 (1 − <var>r</var>) ＝ 0.9 的无穷递缩等比数列求和，便得到<strong>理论最大货币乘数</strong>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>D</var><sub>总</sub> ＝ 100 × (1 ＋ 0.9 ＋ 0.9<sup>2</sup> ＋ ⋯) ＝ 100 ×
+          <span class="frac">
+            <span>1</span>
+            <span>1 − 0.9</span>
+          </span>
+          ＝ 100 ×
+          <span class="frac">
+            <span>1</span>
+            <span><var>r</var></span>
+          </span>
+          ＝ 1,000 万元
+          <span class="label">理想条件下（零现金漏损、零超额准备金），理论最大货币乘数 <var>m</var><sub>max</sub> ＝ 1 / <var>r</var></span>
+        </div>
+
+        <p>
+          注意表格底行的精妙守恒：各家银行上缴的准备金加总起来恰好仍是最初的 <strong>100 万元基础货币</strong>，央行一张新纸币都没多印，凭空多出来的 900 万元全是商业银行靠放贷派生出的信用货币。
+        </p>
+        <p>
+          现实中货币乘数必然远低于 1 / <var>r</var>，因为存在两个漏水口：一是<strong>现金漏损率 <var>c</var> ＝ <var>C</var> / <var>D</var></strong>（公众把一部分钱取成纸币放进钱包，退出银行放贷循环）；二是<strong>超额准备金率 <var>e</var> ＝ <var>ER</var> / <var>D</var></strong>（银行主动多留活钱在央行账上防挤兑或因找不到好项目而惜贷）。由基础货币 <var>B</var> ＝ (<var>c</var> ＋ <var>r</var> ＋ <var>e</var>)<var>D</var> 与广义货币 <var>M</var> ＝ (1 ＋ <var>c</var>)<var>D</var> 相除，可得<strong>现实货币乘数</strong>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>m</var> ＝
+          <span class="frac">
+            <span><var>M</var></span>
+            <span><var>B</var></span>
+          </span>
+          ＝
+          <span class="frac">
+            <span>1 ＋ <var>c</var></span>
+            <span><var>r</var> ＋ <var>e</var> ＋ <var>c</var></span>
+          </span>
+          <span class="label">代入现实常见值 <var>r</var> ＝ 10%、<var>e</var> ＝ 2%、<var>c</var> ＝ 8%：<var>m</var> ＝ 1.08 / 0.20 ＝ 5.4（比理论上限 10 接近腰斩）</span>
+        </div>
+
+        <h3>现代银行的真实机制：“贷款创造存款”</h3>
+        <p>
+          教科书的逐轮模型便于建立直觉，但现代银行（如英格兰银行 2014 年经典专题报告所阐明）日常运行的真实因果其实是反过来的——<strong>不是银行坐等存款进来再放贷，而是“贷款创造存款”。</strong>
+          当你获批 100 万元房贷时，银行系统瞬间敲下两笔同步分录：<strong>资产端“＋100 万贷款”，负债端“＋100 万借款人活期存款”</strong>，广义货币立刻凭空增加 100 万元！随后跨行转账清算时，银行才需要调拨准备金去满足法定比率。
+        </p>
+        <p>
+          看透这一层，就明白了为何衰退期央行拼命印基础货币，经济里的钱却照样紧张：放贷的真正闸门不是银行缺准备金，而是<strong>企业与居民的借贷意愿</strong>以及银行自身的<strong><span class="term">资本充足率</span>约束</strong>。反过来，<strong>偿还贷款会对称地“消灭”广义货币</strong>——当你用账户里的 100 万元活期存款提前还清房贷时，银行资产端同步核销“−100 万贷款”、负债端核销“−100 万存款”，这 100 万元信用货币就从全社会账本上直接蒸发了。一旦全社会居民和企业集体停止举债、争相提前还贷去杠杆，央行塞进来的基础货币只会淤积在超额准备金账上（<var>e</var> 飙升），货币乘数塌缩，形成宏观上著名的“推绳子”困局。
+        </p>
+
+        <h2>3. 期限错配、高杠杆与挤兑：复盘硅谷银行 48 小时倒闭案</h2>
+        <p>
+          商业银行既是信用引擎，又天然自带两大致命脆弱性：
+        </p>
+        <ol>
+          <li><strong>期限错配（借短放长）：</strong>负债端主要是随时可取的活期存款，资产端却锁在 5～30 年的房贷、企业贷或长债里。一旦恐慌引发储户同步取款（<strong>挤兑，Bank Run</strong>），银行手头 10% 左右的现金瞬间见底，被迫贱卖长期资产会砸出巨亏。</li>
+          <li><strong>高杠杆与薄权益垫：</strong>银行天然运作在 <strong>10 倍以上高杠杆</strong>（巴塞尔 III 规定风险加权口径资本充足率底线为 8%，简单权益资产比即杠杆率底线为 3%～4%，现实中大型银行股东权益通常仅占总资产约 8%～10%）。一家资产 100 亿、负债 90 亿、权益 10 亿的银行，资产只要跌 <strong>10%</strong>，股东权益立刻归零；跌 <strong>12%</strong>，剩余资产 88 亿已盖不住 90 亿刚性存款负债，银行直接<strong>资不抵债</strong>！</li>
+        </ol>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 355" role="img" aria-label="银行 T 型资产负债表与期限错配高杠杆冲击图：10% 股东权益缓冲垫如何被资产端跌 12% 彻底击穿">
+              <text x="360" y="26" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">商业银行 T 型账本与 10 倍杠杆：资产跌 12%，权益即被击穿</text>
+
+              <!-- 左侧卡片：冲击前 -->
+              <rect x="20" y="44" width="286" height="258" rx="14" fill="rgba(18,29,49,0.78)" stroke="#334c75" stroke-width="1.3" />
+              <text x="163" y="68" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">冲击前：正常运转（总资产 100 亿）</text>
+              <line x1="34" y1="80" x2="292" y2="80" stroke="#46587a" stroke-width="1.2" />
+              <line x1="163" y1="80" x2="163" y2="290" stroke="#46587a" stroke-width="1.2" />
+              <text x="98" y="96" text-anchor="middle" fill="#b6c5e1" font-size="11" font-weight="700">资产（去向）</text>
+              <text x="228" y="96" text-anchor="middle" fill="#b6c5e1" font-size="11" font-weight="700">负债＋权益（来源）</text>
+
+              <rect x="38" y="106" width="116" height="21.6" rx="4" fill="#6ac3ff" opacity="0.88" />
+              <text x="96" y="121" text-anchor="middle" fill="#08111f" font-size="10" font-weight="700">现金与准备金 12 亿</text>
+
+              <rect x="38" y="130" width="116" height="156" rx="4" fill="rgba(139,123,255,0.28)" stroke="#8b7bff" stroke-width="1.2" />
+              <text x="96" y="196" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">贷款与长债</text>
+              <text x="96" y="216" text-anchor="middle" fill="#a89cff" font-size="12" font-weight="700">88 亿</text>
+              <text x="96" y="236" text-anchor="middle" fill="#b6c5e1" font-size="10">长久期：锁死 5～30 年</text>
+
+              <rect x="172" y="106" width="116" height="156" rx="4" fill="rgba(255,207,114,0.22)" stroke="#ffcf72" stroke-width="1.2" />
+              <text x="230" y="172" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">存款与同业负债</text>
+              <text x="230" y="192" text-anchor="middle" fill="#ffcf72" font-size="12" font-weight="700">90 亿</text>
+              <text x="230" y="212" text-anchor="middle" fill="#b6c5e1" font-size="10">短久期：活期随时可取</text>
+
+              <rect x="172" y="266" width="116" height="20" rx="4" fill="#8ef0d1" opacity="0.9" />
+              <text x="230" y="280" text-anchor="middle" fill="#08111f" font-size="10" font-weight="700">股东权益 10 亿（10%）</text>
+
+              <!-- 中间冲击箭头 -->
+              <defs>
+                <marker id="bank-shock-arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+                  <path d="M0,0 L7,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+              <line x1="316" y1="175" x2="398" y2="175" stroke="#ff8fa3" stroke-width="2.6" marker-end="url(#bank-shock-arr)" />
+              <rect x="312" y="128" width="96" height="38" rx="8" fill="rgba(255,143,163,0.16)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="360" y="145" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">资产减值 −12%</text>
+              <text x="360" y="160" text-anchor="middle" fill="#eef4ff" font-size="10">亏损 12 亿元</text>
+
+              <!-- 右侧卡片：冲击后 -->
+              <rect x="414" y="44" width="286" height="258" rx="14" fill="rgba(18,29,49,0.78)" stroke="#ff8fa3" stroke-width="1.4" />
+              <text x="557" y="68" text-anchor="middle" fill="#ff8fa3" font-size="13" font-weight="700">冲击后：资不抵债（权益 −2 亿）</text>
+              <line x1="428" y1="80" x2="686" y2="80" stroke="#46587a" stroke-width="1.2" />
+              <line x1="557" y1="80" x2="557" y2="290" stroke="#46587a" stroke-width="1.2" />
+              <text x="492" y="96" text-anchor="middle" fill="#b6c5e1" font-size="11" font-weight="700">缩水资产（88 亿）</text>
+              <text x="622" y="96" text-anchor="middle" fill="#b6c5e1" font-size="11" font-weight="700">刚性负债（90 亿）</text>
+
+              <rect x="432" y="106" width="116" height="21.6" rx="4" fill="#6ac3ff" opacity="0.88" />
+              <text x="490" y="121" text-anchor="middle" fill="#08111f" font-size="10" font-weight="700">现金与准备金 12 亿</text>
+
+              <rect x="432" y="130" width="116" height="128" rx="4" fill="rgba(139,123,255,0.28)" stroke="#8b7bff" stroke-width="1.2" />
+              <text x="490" y="188" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">剩余贷款与长债</text>
+              <text x="490" y="208" text-anchor="middle" fill="#a89cff" font-size="12" font-weight="700">76 亿</text>
+
+              <rect x="432" y="262" width="116" height="24" rx="4" fill="rgba(255,143,163,0.12)" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="4 3" />
+              <text x="490" y="278" text-anchor="middle" fill="#ff8fa3" font-size="10" font-weight="700">蒸发亏损 12 亿</text>
+
+              <rect x="566" y="106" width="116" height="156" rx="4" fill="rgba(255,207,114,0.22)" stroke="#ffcf72" stroke-width="1.2" />
+              <text x="624" y="172" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">刚性存款负债</text>
+              <text x="624" y="192" text-anchor="middle" fill="#ffcf72" font-size="12" font-weight="700">90 亿</text>
+              <text x="624" y="212" text-anchor="middle" fill="#b6c5e1" font-size="10">不能打折，一分不少还</text>
+
+              <rect x="566" y="266" width="116" height="20" rx="4" fill="#ff8fa3" opacity="0.92" />
+              <text x="624" y="280" text-anchor="middle" fill="#08111f" font-size="10" font-weight="700">权益 −2 亿（击穿破产）</text>
+
+              <rect x="20" y="314" width="680" height="28" rx="8" fill="rgba(240,201,106,0.08)" stroke="rgba(240,201,106,0.35)" stroke-width="1" />
+              <text x="360" y="332" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">期限错配（短债长投）× 10 倍高杠杆：资产波动稍大即击穿薄权益垫，触发储户争先恐后挤兑</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 3-1：商业银行负债是刚性承诺，所有资产端减值均先由最底层薄薄的股东权益吸收。10 倍杠杆下，12% 资产损失即直接制造 2 亿元兑付缺口。</p>
+        </div>
+
+        <h3>深度复盘：2023 年硅谷银行（SVB）48 小时倒闭全链路</h3>
+        <p>
+          2023 年 3 月美国第十六大银行<strong>硅谷银行（SVB）</strong>在 48 小时内崩盘，把“期限错配＋高杠杆”演绎到了极致。令人警醒的是，SVB 倒闭时几乎没有大额企业坏账，送走它的恰恰是公认最安全的美债与联邦机构住房抵押支持证券（MBS）：
+        </p>
+        <ol>
+          <li>
+            <strong>低息存款暴涨与极致期限错配（2020～2021 年）：</strong>零利率融资潮下，科技初创企业把海量现金存进 SVB。到 2022 年末，SVB 总资产达 <strong>2,118 亿美元</strong>、存款 <strong>1,731 亿美元</strong>，其中逾 <strong>88% 超出 FDIC 25 万美元赔付上限</strong>，且清一色集中在同质化极高的硅谷风投圈。贷不出去的钱，SVB 重仓买了约 <strong>1,200 亿美元</strong>（占总资产近 57%）的 10 年期以上超长久期美债与机构 MBS——其中 <strong>913 亿美元</strong>划入<strong>持有至到期（HTM）</strong>账户，锁死在约 <strong>1.6%</strong> 超低票息且几乎未做利率互换对冲。
+          </li>
+          <li>
+            <strong>美联储暴力加息 450 bps，浮亏近乎吞噬资本（2022～2023 年初）：</strong>美联储一年内将利率从近零拉至 4.50%～4.75%，长久期债券市值大跌（见<a class="xref" href="chapter-05.html">第 5 章</a>）。到 2022 年底，SVB 可供出售（AFS，261 亿美元）组合约 25 亿美元浮亏已按公允价值入表扣减在资产与账面权益中；真正藏在表外附注里的，是 <strong>HTM 组合高达 151.6 亿美元的未实现浮亏</strong>——按市价重估后近乎吞噬全部 <strong>163 亿美元</strong>账面股东权益（且已击穿扣除约 36.5 亿美元优先股后的普通股权益）！可按 HTM 会计规则，这笔巨亏被藏在财报附注里，利润表表面波澜不惊。
+          </li>
+          <li>
+            <strong>抛债实亏刺破窗户纸，社交媒体点燃数字挤兑（3 月 8 日～10 日）：</strong>科技企业烧钱提款迫使 SVB 于 3 月 8 日甩卖约 210 亿美元 AFS 债券，一次性确认 <strong>18 亿美元</strong>税后实亏并宣布紧急增发 22.5 亿美元股权。市场连夜翻看附注瞬间看穿：一旦被迫动用 HTM 债券，银行已经资不抵债！3 月 9 日一早，风投圈在 Slack、WhatsApp 与社交平台上相互催促撤资，手机银行 10 小时内涌出高达 <strong>420 亿美元</strong>提款请求（占总存款近四分之一）；3 月 10 日晨又有约 1,000 亿美元提款排队，FDIC 随即正式接管。40 年老牌银行，48 小时化为乌有。
+          </li>
+        </ol>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>SVB 核心账本（2022 年末，亿美元）</th>
+                <th>财报账面口径</th>
+                <th>按市价重估（MTM）</th>
+                <th>致命风险点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>总资产（含约 1,200 亿债券）</td>
+                <td>2,118</td>
+                <td>约 1,966</td>
+                <td>57% 资产锁在超长久期低息债</td>
+              </tr>
+              <tr>
+                <td>总存款（无保险占比超 88%）</td>
+                <td>1,731</td>
+                <td>1,731</td>
+                <td>大额活期且客群同质，极易共振</td>
+              </tr>
+              <tr>
+                <td>HTM 债券未实现浮亏</td>
+                <td class="is-cold">藏于附注</td>
+                <td class="is-neg">−151.6</td>
+                <td>暴力加息 450 bps 引爆久期亏损</td>
+              </tr>
+              <tr>
+                <td>股东权益（资本安全垫）</td>
+                <td class="is-pos">163</td>
+                <td class="is-neg">约 11（普通股已为负）</td>
+                <td>3 月 8 日实亏 18 亿后信用崩塌</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">硅谷银行 2022 年末账面与市价重估对比。纸面会计安全掩盖不了长久期资产遭遇加息后的真实资不抵债。</p>
+        </div>
+
+        <div class="figure reveal">
+          <div data-lab="bank-balance"></div>
+          <p class="figure__cap">动手玩：调整初始存款、法定准备金率与资产减值冲击，观察派生存款乘数滚雪球效应以及资本充足率何时被击穿触发挤兑警报。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">风控铁律：会计口径达标，绝不等于经济意义安全</span>
+          <p>
+            SVB 倒闭前一天，按监管报表算出的资本充足率依然“合格”。它死于<strong>无违约风险资产的极端利率风险</strong>与<strong>无保险大额活期负债的极端集中</strong>。读财报与做基本面量化风控（见<a class="xref" href="chapter-12.html">第 12 章</a>），必须穿透表内利润、盯紧附注公允价值与久期敞口。
+          </p>
+        </div>
+
+        <h2>4. 中央银行与货币水龙头：M0、M1、M2 与利率走廊</h2>
+        <p>
+          商业银行负责面向实体派生信用，而站在所有商业银行之上、掌控基础货币总闸与政策利率基准的，是<span class="term">中央银行</span>（如中国人民银行、美联储）。读懂央行调控，先分清货币统计三层口径，再掌握三大政策工具。
+        </p>
+
+        <h3>基础货币与广义货币：M0、M1、M2 与剪刀差</h3>
+        <p>
+          央行直接发行的现金加上商业银行存放央行的准备金构成<strong>基础货币</strong>；经商业银行派生放大后流通在全社会的货币总量，则按变现速度（流动性）分为 <strong>M0、M1、M2</strong>：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>货币层次</th>
+                <th>统计口径构成</th>
+                <th>流动性</th>
+                <th>反映的经济信号</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>M0</strong></td>
+                <td>银行体系以外流通中的纸币与硬币。</td>
+                <td class="is-pos">最高</td>
+                <td>日常零星零售与节假日现金需求，移动支付普及后占比渐小。</td>
+              </tr>
+              <tr>
+                <td><strong>M1（狭义货币）</strong></td>
+                <td>传统口径为 M0 ＋ 单位活期存款；2025 年起中国央行修订纳入个人活期存款与非银支付机构客户备付金。</td>
+                <td class="is-gold">高</td>
+                <td>企业和居民“随时准备下单采购、发薪、投资”的<strong>活钱意愿</strong>，对经济冷暖高度敏感。</td>
+              </tr>
+              <tr>
+                <td><strong>M2（广义货币）</strong></td>
+                <td>M1 ＋ 居民与单位定期存款 ＋ 其他存款（含证券客户保证金等）。</td>
+                <td>中</td>
+                <td>全社会广义货币总蓄水池，主要受银行信贷派生与财政投放驱动。</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">货币三层口径对比。从 M0 到 M2，覆盖范围扩大，资金随时投入消费与生产的活跃度递减。</p>
+        </div>
+
+        <p>
+          宏观研究尤其紧盯 <strong>M1 同比增速减 M2 同比增速（M1 − M2 剪刀差）</strong>：若 M2 高增但 M1 低迷（剪刀差深负），说明放出来的钱全沉淀在定期存款里吃利息，企业不愿投资扩张，经济偏冷；一旦企业把定期转为活期准备采购建厂，<strong>M1 增速跑赢 M2（剪刀差走高）</strong>，往往预示实体需求回暖、股市与商品盈利周期启动。
+        </p>
+
+        <h3>央行的三大常规工具与利率走廊机制</h3>
+        <ol>
+          <li>
+            <strong>公开市场操作（OMO／MLF／QE）：</strong>最灵活的日常微调阀门。央行通过 7 天期<strong>逆回购（OMO）</strong>吞吐短期基础货币，通过<strong>中期借贷便利（MLF）</strong>投放 1 年期资金；若危机导致利率触及零下限、常规降息失效，则启动<strong>量化宽松（QE）</strong>，直接印基础货币大规模买进长期国债与 MBS，压低<a class="xref" href="chapter-02.html">第 2 章</a>的长端收益率曲线。
+          </li>
+          <li>
+            <strong>法定存款准备金率（RRR）：</strong>直接下调货币乘数分母 <var>r</var>。降准并不多印基础货币，却把银行冻结在央行的上万亿元准备金瞬间解冻为可放贷活钱，威力极大，因此低频慎用。
+          </li>
+          <li>
+            <strong>利率走廊（Interest Rate Corridor）：</strong>现代央行通过设定一上一下两条硬边界，把银行间市场短期基准利率（如中国 <strong>DR007</strong>、美国 <strong>EFFR</strong>）牢牢框定在政策锚附近：
+            <ul>
+              <li><strong>上限——常备借贷便利（SLF）利率：</strong>缺钱银行随时可拿合格债券按 SLF 利率向央行借钱（美国对应贴现窗口／SRF），市场利率自然冲不破上限。</li>
+              <li><strong>下限——超额存款准备金利率：</strong>富余资金存央行至少能赚这笔无风险利息（美国对应 IORB／ON RRP），银行不会更低价借给同行，市场利率跌不破下限。</li>
+              <li><strong>政策中枢——7 天逆回购操作利率（OMO 7D）：</strong>央行每日微调流动性将 DR007 锚定在中枢附近，再经由期限结构与 LPR 传导至全社会融资成本与资产估值（见<a class="xref" href="chapter-09.html">第 9 章</a>）。</li>
+            </ul>
+          </li>
+        </ol>
+
+        <p>
+          把 M1 − M2 剪刀差与利率走廊拼在一起，还能立即看清宏观策略研究里极其高频的一对概念——<strong>“宽货币”与“宽信用”的时滞</strong>。央行降准、降息并把 DR007 压低在走廊下沿，属于<strong>宽货币</strong>，它解决的是银行间市场不缺钱的问题，首先利好对无风险利率最敏感的国债价格；可只有当低利率真正激发企业借钱扩产、居民按揭消费，带动社融与 M1 增速触底回升时，才叫<strong>宽信用</strong>。在从“宽货币”走向“宽信用”的过渡期里，常常出现债市先走牛、股市却还在底部磨底的经典分化。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 345" role="img" aria-label="央行利率走廊坐标示意图：上限 SLF 利率、政策中枢 7 天逆回购利率、下限超额准备金利率以及在走廊内波动的市场回购利率 DR007">
+              <text x="302" y="26" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">央行利率走廊机制：把市场利率 DR007 锁在可控轨道内</text>
+
+              <rect x="68" y="100" width="460" height="161" fill="rgba(106,195,255,0.06)" />
+              <line x1="68" y1="52" x2="68" y2="284" stroke="#46587a" stroke-width="1.6" />
+              <line x1="68" y1="284" x2="530" y2="284" stroke="#46587a" stroke-width="1.6" />
+
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="58" y="288">0.0%</text>
+                <text x="58" y="222">1.0%</text>
+                <text x="58" y="157">2.0%</text>
+                <text x="58" y="91">3.0%</text>
+              </g>
+              <text x="20" y="64" fill="#8499bd" font-size="11">年化利率</text>
+
+              <line x1="68" y1="100" x2="528" y2="100" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="7 5" />
+              <text x="538" y="96" fill="#ff8fa3" font-size="11.5" font-weight="700">上限：SLF 2.80%</text>
+              <text x="538" y="112" fill="#8499bd" font-size="10">抵押向央行借钱最高价</text>
+
+              <line x1="68" y1="165.7" x2="528" y2="165.7" stroke="#f0c96a" stroke-width="1.8" stroke-dasharray="4 4" />
+              <text x="538" y="162" fill="#f0c96a" font-size="11.5" font-weight="700">政策锚：7D 逆回购 1.80%</text>
+              <text x="538" y="178" fill="#8499bd" font-size="10">公开市场每日引导中枢</text>
+
+              <line x1="68" y1="261" x2="528" y2="261" stroke="#8ef0d1" stroke-width="2" stroke-dasharray="7 5" />
+              <text x="538" y="257" fill="#8ef0d1" font-size="11.5" font-weight="700">下限：超储利率 0.35%</text>
+              <text x="538" y="273" fill="#8499bd" font-size="10">余钱存央行无风险底线</text>
+
+              <path
+                d="M 80 166 C 104 160, 122 174, 146 164 C 170 154, 188 158, 210 144 C 228 132, 238 109, 250 109 C 264 109, 276 150, 298 164 C 322 176, 344 162, 368 172 C 390 184, 404 220, 422 220 C 440 220, 456 184, 480 168 C 500 156, 510 164, 524 162"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="2.8"
+                stroke-linecap="round"
+              />
+
+              <circle cx="250" cy="109" r="5" fill="#ff8fa3" stroke="#08111f" stroke-width="1.5" />
+              <rect x="148" y="54" width="204" height="36" rx="8" fill="rgba(255,143,163,0.14)" stroke="#ff8fa3" stroke-width="1.1" />
+              <text x="250" y="70" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">季末资金紧张：DR007 逼近上限</text>
+              <text x="250" y="84" text-anchor="middle" fill="#eef4ff" font-size="10">银行借 SLF 补水，利率不会无限飙升</text>
+
+              <circle cx="422" cy="220" r="5" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
+              <rect x="316" y="228" width="210" height="26" rx="7" fill="rgba(142,240,209,0.12)" stroke="#8ef0d1" stroke-width="1.1" />
+              <text x="421" y="245" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">节后资金宽松回落，由超储利率托住底部</text>
+
+              <rect x="538" y="200" width="160" height="34" rx="8" fill="rgba(106,195,255,0.12)" stroke="#6ac3ff" stroke-width="1.1" />
+              <text x="618" y="215" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">市场利率 DR007</text>
+              <text x="618" y="229" text-anchor="middle" fill="#b6c5e1" font-size="10">始终在走廊内窄幅运行</text>
+
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="90" y="305">1 月</text>
+                <text x="250" y="305" fill="#ffcf72" font-weight="700">3 月（季末）</text>
+                <text x="368" y="305">6 月</text>
+                <text x="422" y="305">9 月</text>
+                <text x="524" y="305">12 月</text>
+              </g>
+              <text x="538" y="328" text-anchor="end" fill="#8499bd" font-size="11">时间 →</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 3-2：央行以 SLF 封顶、超储利率托底、7 天逆回购定中枢，把银行间回购利率 DR007 牢牢锁在利率走廊内运行。</p>
+        </div>
+
+        <h2>5. 最后贷款人与存款保险：现代金融体系的两道防火门</h2>
+        <p>
+          诺奖得主戴蒙德与迪布维格的模型揭示了银行挤兑的博弈真相：<strong>它是一种自我实现的协调失灵。</strong>哪怕银行底子健康，只要你怀疑明天大家会去排队取钱，你今天抢先取空账户就是理性最优解——每个人的理性自保合起来把好银行推下深渊。现代金融体系用两道防火门拆掉这颗雷：
+        </p>
+        <ul>
+          <li>
+            <strong><span class="term">存款保险</span>（事前稳住普通储户）：</strong>中国自 2015 年起实行同一存款人在同一投保机构 <strong>50 万元以内本息全额赔付</strong>（美国 FDIC 为 25 万美元），保费由银行缴纳。绝大多数家庭因此不必恐慌排队；而硅谷银行恰恰因为近九成存款远超上限，才让这道防火门失效。
+          </li>
+          <li>
+            <strong><span class="term">最后贷款人</span>（事中扑灭同业冻结）：</strong>危机中只有央行拥有无限本币发行权。1873 年<strong>白芝浩规则（Bagehot's Dictum）</strong>立下铁律：央行必须<strong>“接受好抵押品、收取惩罚性高利率、敞开无限额度放贷”</strong>——管够止恐慌、好抵押防兜底僵尸行、罚息倒逼度过难关后赶紧还钱。2023 年 SVB 倒闭当周末，美联储火速推出 BTFP，按国债面值抵押放款，一举斩断美国区域性银行的连锁挤兑。
+          </li>
+        </ul>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">关键边界：流动性危机（Illiquid）与资不抵债（Insolvent）</span>
+          <p>
+            最后贷款人救的是“资产长期值钱、只是一时周转不开现金”的<strong>流动性危机</strong>；若银行资产真实价值已跌穿负债陷入<strong>资不抵债</strong>，则必须让股东与次级债权人承担损失依法出清，否则无条件兜底只会滋生疯狂加杠杆的<strong>道德风险</strong>。
+          </p>
+        </div>
+
+        <h2>6. 影子银行的边界：监管表外如何放大危机</h2>
+        <p>
+          商业银行头顶套着准备金、8% 资本充足率与<span class="term">流动性覆盖率</span>（LCR ≥ 100%）三道紧箍咒，市场便自然演化出绕开表内监管、却实质干着同样“信用中介＋期限错配＋高杠杆”活儿的<strong>影子银行（Shadow Banking）</strong>——涵盖表外理财通道与信托、货币市场基金（MMF）、隔夜回购市场（Repo）与资产支持证券（ABS／MBS）。
+        </p>
+        <p>
+          顺周期里影子银行凭<strong>监管套利</strong>放大杠杆与收益；可一旦危机降临，它最致命的缺陷立刻暴露：<strong>传统银行的期限错配与高杠杆它全有，存款保险与央行最后贷款人它却全没有！</strong>
+          2008 年次贷危机爆发时，货币基金遭遇挤兑式赎回，华尔街隔夜回购市场的抵押品折扣率（Haircut）一夜之间从 2% 暴飙至 50% 以上，瞬间抽干数万亿美元融资流动性，逼迫机构贱卖资产引发“下跌 → 追缴保证金 → 再抛售”的死亡螺旋（详见<a class="xref" href="chapter-07.html">第 7 章</a>保证金强平与<a class="xref" href="chapter-09.html">第 9 章</a> 2008 危机复盘）。同样的风控逻辑也解释了中国自 2018 年起推行“资管新规”的底层动因：通过严禁多层嵌套通道、叫停表外资金池期限错配、推动银行理财打破刚性兑付并全面净值化转型，把原本隐匿在表外却随时可能反噬银行本体的影子风险彻底隔离出表。
+        </p>
+
+        <h3>案例复盘：全球最大 IPO 敲钟前三天被叫停——蚂蚁集团与联合贷监管套利</h3>
+        <p>
+          如果说 2008 年华尔街回购市场展示了机构间影子杠杆如何引爆危机，那么 2020 年 11 月初的一纸暂缓上市公告，则是把游离在银行围栏外的科技平台影子杠杆拉回监管伞下的活教材。当时原定在上海科创板与香港联交所同步挂牌的<strong>蚂蚁集团</strong>，预计募资逾 <strong>340 亿美元</strong>、估值冲破 <strong>3,100 亿美元</strong>，却在敲钟前三天被监管四部门联合约谈并紧急叫停。表面导火索似乎是一场公开炮轰“巴塞尔协议像老年人俱乐部”的论坛演讲，真正撞上的却是现代金融最硬的一道防线——<strong>资本充足率与表外监管套利</strong>。
+        </p>
+        <p>
+          把这门生意的杠杆账彻底算透，就能一眼看清监管为何果断落闸：
+        </p>
+        <ul>
+          <li>
+            <strong>传统商业银行的硬约束：</strong>受巴塞尔协议风险加权资本充足率（底线 8%，大型银行现实权益占比约 8%～10%）及拨备覆盖率严管，商业银行自有 <strong>1 亿元核心资本</strong>最多只能撬动约 <strong>10 亿元</strong>表内贷款（约 10 倍杠杆）；一旦借款人违约，亏损必须先由银行自有资本金真金白银兜底。
+          </li>
+          <li>
+            <strong>“2% 自有出资 ＋ 98% 合作银行资金”的联合贷分润：</strong>早年科技平台依托消费场景、流量入口与算法风控促成逾 <strong>2.15 万亿元</strong>信贷余额，却极少动用自有资金放贷。在典型的助贷与联合贷结构里，平台往往仅出资 <strong>1%～2%</strong>，其余 <strong>98%～99%</strong> 的真金白银来自上百家合作商业银行与信托，平台却凭场景话语权分走可观的利息分成或技术服务费——按 2% 出资比折算，<strong>1 亿元自有资金就能撬动 50 亿元联合贷</strong>，而绝大部分信用尾部风险留在合作银行表内。
+          </li>
+          <li>
+            <strong>ABS 循环出表的百倍杠杆引擎：</strong>在更早的扩张阶段，平台旗下网络小贷公司还将放出的消费贷打包成 <strong><span class="term">资产支持证券（ABS）</span></strong>卖给银行与机构投资者回笼现金，再用回笼资金继续放贷、再度打包发行 ABS 出表。公开资料显示，<strong>30 多亿元自有本金在数年内循环发行数十期 ABS，一度撬动超过 3,000 亿元表外信贷余额，实际资本杠杆高达数十倍乃至逼近百倍</strong>（2017 年底监管将 ABS 纳入小贷融资杠杆合并口径后，平台进一步转向由合作银行大头出资的联合贷轻资产扩张）。
+          </li>
+        </ul>
+        <p>
+          这套架构的商业本质一针见血：<strong>干了商业银行放贷收息的活、享受着高估值科技公司的市盈率溢价，却绕开了银行的资本充足率、拨备计提与尾部亏损兜底。</strong>顺周期里不良率极低时各方皆大欢喜；可一旦遭遇经济下行与消费信贷违约潮，极薄的自有资本根本无力吸收损失，风险会瞬间顺着联合贷与 ABS 通道反噬整个银行体系。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>信贷模式</th>
+                <th>核心出资与杠杆约束</th>
+                <th>1 亿元自有资本撬动信贷规模</th>
+                <th>实际杠杆倍数</th>
+                <th>尾部信用风险归属与估值逻辑</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>传统商业银行</strong></td>
+                <td>受巴塞尔资本充足率（约 8%～10% 权益比）与拨备覆盖率硬约束</td>
+                <td>约 <strong>10～12.5 亿元</strong></td>
+                <td>约 10 倍</td>
+                <td>银行自有资本全额吸收坏账；按传统金融股估值</td>
+              </tr>
+              <tr>
+                <td><strong>早年联合贷 ＋ ABS 出表</strong></td>
+                <td>约 2% 自有出资 ＋ 98% 合作银行资金，叠加 ABS 反复循环出表</td>
+                <td class="is-neg"><strong>50～100 亿元</strong></td>
+                <td class="is-neg">50～100 倍</td>
+                <td>约 98% 本金风险由合作银行承担，平台按高成长科技股拿高估值溢价</td>
+              </tr>
+              <tr>
+                <td><strong>网络小贷新规与持牌整改后</strong></td>
+                <td>单笔联合贷出资比例 <strong>≥ 30%</strong>，ABS 合并计入杠杆上限；核心业务并入持牌消费金融公司</td>
+                <td class="is-pos">约 <strong>10～16.7 亿元</strong></td>
+                <td class="is-pos">回归 10～16 倍</td>
+                <td>按出资比例与持牌资本口径共担风险、足额计提拨备；回归受监管金融机构估值</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">传统商业银行、早年科技平台联合贷／ABS 出表模式与整改后持牌框架的资本杠杆对比（按 30% 单笔出资下限与最高 5 倍表内融资口径估算，1 亿元资本至多支撑 5 亿元自出资金，撬动联合贷上限为 5 ÷ 0.30 ≈ 16.7 亿元；纳入持牌消金后则进一步向银行级资本充足率靠拢）。</p>
+        </div>
+
+        <p>
+          因此，2020 年 11 月叫停 IPO 同步落地的《网络小额贷款业务管理暂行办法（征求意见稿）》，直接拍下关键硬杠——<strong>单笔联合贷款中网络小贷公司出资比例不得低于 30%</strong>，同时严格限定跨省经营与资产证券化合并杠杆；随后监管推进整体申设金融控股公司、将花呗与借呗装入持牌消费金融公司并按银行口径补足资本与拨备，直至 2023 年 7 月以 71.23 亿元罚单宣告平台金融业务突出问题基本完成整改。这堂课留给金融与量化研究者的标尺极其清晰：<strong>同类金融业务必须接受同类资本监管</strong>；判断一家金融科技或信用创新平台的高 ROE 是否可持续，不能只盯历史放贷增速与表面波动率，必须穿透制度结构反问一句——“它赚的每一分利差背后，有没有扛下银行级的资本金与风控成本？”建立在监管套利窗口上的超额利润，终将在规则补齐之日向真实金融估值回归。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">给量化研究者的宏观流动性雷达</span>
+          <p>
+            观测资金面松紧不能只听“降息”新闻，专业团队日常追踪三组高频指标：
+            <strong>① DR007 与 R007 利差</strong>（前者为银行间、后者含非银机构；利差骤宽说明流动性堵在银行体系进不了非银与股市）；
+            <strong>② M1 − M2 剪刀差与社融增速</strong>（追踪银行信用派生与企业活钱意愿）；
+            <strong>③ 商业银行净息差与不良率</strong>（衡量信贷供给方的放贷底气）。它们将在<a class="xref" href="chapter-09.html">第 9 章</a>宏观周期建模中直接派上用场。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>银行 T 型账本遵循“资产 ＝ 负债 ＋ 股东权益”：储户存款是银行刚性负债，贷款与国债是银行生息资产，股东权益是吸收坏账与市值亏损的薄安全垫。</li>
+            <li>部分准备金率 <var>r</var> 对应理论最大货币乘数 1 / <var>r</var>；计入现金漏损率 <var>c</var> 与超额准备金率 <var>e</var> 后，现实乘数为 (1 ＋ <var>c</var>) / (<var>r</var> ＋ <var>e</var> ＋ <var>c</var>)。现代银行通过“贷款创造存款”主动派生货币，最终受资本充足率与实体借贷意愿制约。</li>
+            <li>短债长投叠加 10 倍高杠杆，使资产跌 8%～10% 即击穿股东权益。硅谷银行 48 小时崩盘证明，无违约风险的长债在暴力加息与无保险大额活期集中提款下同样致命。</li>
+            <li>M0、M1、M2 按流动性分层，M1 − M2 剪刀差刻画企业活钱意愿；央行靠 OMO／MLF／QE、准备金率与“SLF 上限—逆回购中枢—超储利率下限”利率走廊锚定资金价格。</li>
+            <li>存款保险与遵循白芝浩规则的最后贷款人挡住传统银行挤兑；缺乏这两道护栏的影子银行，则在危机中通过赎回与抵押品折价骤升成倍放大流动性踩踏，而蚂蚁集团上市前夕暂缓与联合贷 30% 出资新规，正是把百倍表外监管套利杠杆拉回持牌资本约束的标志性案例。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：设法定存款准备金率 <var>r</var> ＝ 8%，超额准备金率 <var>e</var> ＝ 2%，现金漏损率 <var>c</var> ＝ 10%。央行投放 500 亿元基础货币，现实货币乘数与广义货币增量各是多少？为何远低于理论上限？</summary>
+            <div class="quiz__a">
+              <p>
+                现实货币乘数 <var>m</var> ＝ (1 ＋ 0.10) ÷ (0.08 ＋ 0.02 ＋ 0.10) ＝ 1.10 ÷ 0.20 ＝ <strong>5.50</strong>，广义货币扩张 500 × 5.50 ＝ <strong>2,750 亿元</strong>。理论上限 1 ÷ 0.08 ＝ 12.5（对应 6,250 亿元），现实连一半都不到，因为公众提取 10% 现金退出银行循环，加上银行多留 2% 超额准备金未贷出。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某银行资产 100 亿元、负债 90 亿元、股东权益 10 亿元（10 倍杠杆）。若资产端减值 8%（亏 8 亿元），股东权益还剩多少？权益跌幅与新的权益资产比各是多少？</summary>
+            <div class="quiz__a">
+              <p>
+                负债 90 亿元刚性不变，8 亿元亏损全部由股东承担。冲击后总资产降至 <strong>92 亿元</strong>，股东权益仅剩 10 − 8 ＝ <strong>2 亿元</strong>——资产只跌 8%，股东亏损高达 <strong>80%</strong>！权益资产比从 10% 骤降至 2 ÷ 92 ≈ <strong>2.17%</strong>，严重击穿 4% 杠杆率监管底线（若按风险加权资产估算亦大幅跌破 8% 资本充足率底线）；资产若再跌 2%（合计 10%），股东权益即彻底归零。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：把以下四项归入 M0、M1、M2（或标注不属于）：① 钱包里 2,000 元纸币；② 企业活期账户 500 万元货款；③ 居民 3 年期大额存单 100 万元；④ 股票市值 50 万元。企业将定期转活期时，M1 − M2 剪刀差怎么变？</summary>
+            <div class="quiz__a">
+              <p>
+                <strong>① 2,000 元纸币：</strong>属 M0（亦含于 M1、M2）；<strong>② 企业活期 500 万：</strong>属 M1（亦含于 M2）；<strong>③ 3 年期大额存单 100 万：</strong>属 M2；<strong>④ 股票市值 50 万：</strong>不属于货币供应量。企业把定期转为活期时，M2 不变而 M1 上升，<strong>M1 − M2 剪刀差向上走阔</strong>，反映实体采购与投资活跃度回暖。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：2023 年硅谷银行重仓的主要是几乎零信用违约风险的美国国债与联邦机构 MBS，为何仍在 48 小时内倒闭？</summary>
+            <div class="quiz__a">
+              <p>
+                零违约风险不等于零利率与流动性风险：SVB 把近 57% 资产锁进超长久期 1.6% 低息债且不做利率对冲，加息 450 bps 炸出 151.6 亿美元 HTM 表外浮亏，近乎吞噬 163 亿美元账面权益（并击穿普通股权益）；依赖 HTM 会计规则掩盖亏损，一旦被迫抛债即戳破信任；加之逾 88% 存款无 FDIC 保险且高度集中在同质化创投圈，社交网络与手机银行在十小时内引爆了 420 亿美元数字挤兑。
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此我们走完了第一部分——货币、信用、利率、银行与央行。接下来进入第二部分，看这些被创造出来的货币与信用如何定价各类核心金融资产：翻到<a class="xref" href="chapter-04.html">第 4 章</a>，从离普通投资者最近、波动也最迷人的资产——股票与公司估值开始。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

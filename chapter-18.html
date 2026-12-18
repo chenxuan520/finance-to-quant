@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 18 章 · 量化里的机器学习：线性、树与深度模型 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="穿透量化机器学习的神秘面纱：剖析金融数据与 ImageNet 的四大结构性差异，复盘 Zillow Offers 关停教训，手写纯 Python 岭回归滚动训练框架，拆解 GBDT 表格霸榜的过拟合护栏、深度学习与大模型真实版图、盈利对齐的损失函数以及实盘 PSI 与 IC 衰减监控闭环。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="18">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 18 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>量化里的机器学习：线性、树与深度模型</h1>
+
+        <p class="lead">
+          搭好<a class="xref" href="chapter-15.html">第 15 章</a>的因子库、<a class="xref" href="chapter-16.html">第 16 章</a>的点时数据防线与<a class="xref" href="chapter-17.html">第 17 章</a>的防过拟合回测后，桌面上自然摆满了几十上百个候选因子。如何把它们合成最终打分？直接套一套视觉领域横扫千军的深度网络就能挖出印钞机吗？真实量化投研的答案反直觉：决定成败的从不是网络层数更深，而是谁更敬畏金融数据的极低信噪比与非平稳本性。这一章带你彻底祛魅，走通从岭回归、梯度提升树到深度时序网络与线上衰减监控的完整方法论。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>金融预测与 ImageNet 的<strong>四大结构性差异</strong>，以及为何日频选股 <var>R</var><sup>2</sup> 仅 0.5% 就可能赚钱、跑到 30% 反而是泄漏警报；</li>
+            <li><strong>Zillow Offers</strong> 巨亏关停背后的深层教训：目标函数与真实交易损益错位；</li>
+            <li><strong>线性模型</strong>为何仍是量化最强基线，<strong>岭回归（L2）</strong>与 <strong>Lasso（L1）</strong>如何驯服多重共线性，并逐行读懂纯 Python 滚动岭回归代码；</li>
+            <li><strong>GBDT（LightGBM / CatBoost）</strong>常年霸榜表格选股的底层原因与六道防过拟合超参护栏；</li>
+            <li>MLP、时序网络、图神经网络与 <strong>NLP / 大模型</strong>的真实版图，以及严苛的强基线验收原则；</li>
+            <li><strong>IC Loss、排序损失与样本加权</strong>如何对齐盈利目标，为何特征重要性不等于因果，以及上线后的 <strong>PSI 与滚动 IC 监控闭环</strong>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 为什么金融不是另一个 ImageNet</h2>
+        <p>
+          很多从计算机视觉或推荐系统转行量化的工程师，第一周都充满信心：深度网络能在百万像素里以 99% 准确率分辨波斯猫，区区几千只股票的量价与财报表格，丢进复杂模型岂不是降维打击？可真正按<a class="xref" href="chapter-16.html">第 16 章</a>切分点时样本、按<a class="xref" href="chapter-17.html">第 17 章</a>扣完交易成本跑一遍样本外回测，几乎人人都会撞上铁墙——样本内拟合惊艳，样本外原地踏步甚至倒亏。根源不在代码，而在金融数据与传统基准集之间横亘着<strong>四道结构性鸿沟</strong>。
+        </p>
+
+        <h3>四大结构性鸿沟</h3>
+        <ul>
+          <li><strong>极低信噪比（Low SNR）</strong>：图像分类的像素特征直接决定类别，随机干扰极少，拟合优度 <var>R</var><sup>2</sup> 动辄超 0.85。可一只股票未来 5 日收益里，97% 以上来自突发新闻、情绪摇摆与大盘随机波动，能提前捕捉的规律（<a class="xref" href="chapter-14.html">第 14 章</a>的行为偏差与溢价）薄如蝉翼。在标准化截面选股里，单日截面解释度近似满足 <code>R² ≈ IC²</code>：一个优秀的日频或周频选股模型，样本外平均 <var>IC</var> 通常在 <strong>0.03–0.10</strong>，平方后 <strong><var>R</var><sup>2</sup> 仅 0.1%–1%</strong>！初学者看到 <code>R² = 0.005</code> 常以为模型彻底没用，可代入<a class="xref" href="chapter-15.html">第 15 章</a>的主动管理基本定律 <code>IR ≈ IC · √BR</code> 算一笔账：哪怕 <code>IC = 0.05</code>，只要能在宽广的股票池里保持足够高的独立下注广度（例如年度等效广度 <code>BR = 900</code>），理论信息比率就能摸到 <code>0.05 × 30 = 1.50</code>！反过来，若日频选股跑出 <code>R² = 0.30</code>，绝非挖到圣杯，九成九混入了收盘价泄漏、非点时重述财报或标签对齐错位！</li>
+          <li><strong>非平稳分布漂移（Regime Shift）</strong>：猫的长相一百年不变，训练与测试满足独立同分布（i.i.d.）；金融市场却是一条不断改道的河流——宏观利率从宽松切向紧缩、监管修改涨跌停与融券细则、市场参与者从散户主导转向公募与量化机构主导、大小盘风格剧烈切换，每两三年底层统计规律就重新洗牌。把历史训练集背得越死，体制切换时摔得越惨。</li>
+          <li><strong>横截面强相关性</strong>：A 股五千只股票乘十年看似有一千万行样本，但同一天全市场受大盘情绪、货币政策和行业景气度强牵引同涨同跌，剥离共同市场与行业因子后，每天真正的<strong>有效独立样本数（Effective Sample Size）</strong>远小于表面行数（往往只相当于几十个独立下注维度）。把行数误当独立样本去堆几百万参数，必然瞬间沦为记忆历史噪声。</li>
+          <li><strong>对手博弈与反身性反馈</strong>：你给照片打上“猫”的标签，猫不会因为你认出它而改长成狗；可金融市场是活生生的博弈场——一旦某种规律广为人知、千亿资金涌入同一批标的，套利抢跑会把原本五天兑现的价差压缩到开盘五分钟耗尽，甚至在赎回潮踩踏时反转暴亏。量化信号不仅会自然衰减，还会被使用者自己“用坏”。</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 340" role="img" aria-label="传统视觉任务与量化选股的信噪比能量对比，以及模型复杂度与样本外 IC 的倒 U 形过拟合曲线">
+              <defs>
+                <marker id="ml-arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ml-arr-y" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <!-- 左面板：信噪比对比 -->
+              <rect x="16" y="16" width="334" height="308" rx="14" fill="#0d182b" stroke="#2c4166" stroke-width="1.2" />
+              <text x="34" y="44" fill="#eef4ff" font-size="14" font-weight="700">① 信号 vs 噪声能量对比（信噪比鸿沟）</text>
+
+              <text x="34" y="80" fill="#b6c5e1" font-size="12.5" font-weight="600">图像分类（ImageNet）</text>
+              <text x="332" y="80" text-anchor="end" fill="#6ac3ff" font-size="11.5">高信噪比 · R² &gt; 0.85</text>
+              <rect x="34" y="90" width="274" height="34" rx="6" fill="#6ac3ff" fill-opacity="0.85" />
+              <rect x="310" y="90" width="22" height="34" rx="4" fill="#ff8fa3" fill-opacity="0.78" />
+              <text x="171" y="112" text-anchor="middle" fill="#07101d" font-size="12" font-weight="800">可辨识结构信号 ~92%</text>
+              <text x="328" y="138" text-anchor="end" fill="#ff8fa3" font-size="10.5">噪声 ~8%</text>
+
+              <text x="34" y="172" fill="#b6c5e1" font-size="12.5" font-weight="600">日频量化选股</text>
+              <text x="332" y="172" text-anchor="end" fill="#f0c96a" font-size="11">极低信噪比 · R² ≈ 0.1%–1%</text>
+              <rect x="34" y="182" width="10" height="34" rx="3" fill="#8ef0d1" />
+              <rect x="46" y="182" width="286" height="34" rx="6" fill="#ff8fa3" fill-opacity="0.32" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="189" y="204" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">不可预测波动与市场噪声 ~97%–99%</text>
+
+              <line x1="39" y1="242" x2="39" y2="220" stroke="#8ef0d1" stroke-width="1.6" marker-end="url(#ml-arr-g)" />
+              <text x="48" y="246" fill="#8ef0d1" font-size="11.5" font-weight="700">真实 Alpha 信号仅占 ~1%–3%</text>
+
+              <rect x="34" y="264" width="298" height="44" rx="9" fill="#f0c96a" fill-opacity="0.1" stroke="#f0c96a" stroke-opacity="0.45" />
+              <text x="46" y="283" fill="#f0c96a" font-size="11.5" font-weight="700">实务红线：截面 IC ≈ 0.05–0.10 即属优秀</text>
+              <text x="46" y="300" fill="#b6c5e1" font-size="11">若日频选股 R² 飙至 0.30，先查未来函数而非发奖！</text>
+
+              <!-- 右面板：复杂度 vs IC 倒U曲线 -->
+              <rect x="366" y="16" width="358" height="308" rx="14" fill="#0d182b" stroke="#2c4166" stroke-width="1.2" />
+              <text x="384" y="44" fill="#eef4ff" font-size="14" font-weight="700">② 模型复杂度 vs 样本外 IC（倒 U 形曲线）</text>
+
+              <rect x="498" y="64" width="84" height="202" rx="6" fill="#8ef0d1" fill-opacity="0.09" stroke="#8ef0d1" stroke-opacity="0.28" stroke-dasharray="4 3" />
+              <text x="540" y="80" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">最佳泛化区</text>
+              <text x="540" y="94" text-anchor="middle" fill="#8499bd" font-size="9.5">强正则 + 控深度</text>
+
+              <line x1="414" y1="266" x2="704" y2="266" stroke="#46587a" stroke-width="1.5" />
+              <line x1="414" y1="64" x2="414" y2="266" stroke="#46587a" stroke-width="1.5" />
+              <text x="382" y="72" fill="#8499bd" font-size="11">IC</text>
+              <text x="408" y="268" text-anchor="end" fill="#8499bd" font-size="10">0.00</text>
+              <text x="408" y="218" text-anchor="end" fill="#8499bd" font-size="10">0.05</text>
+              <text x="408" y="168" text-anchor="end" fill="#8499bd" font-size="10">0.10</text>
+              <text x="408" y="118" text-anchor="end" fill="#8499bd" font-size="10">0.15</text>
+
+              <line x1="414" y1="216" x2="704" y2="216" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+              <line x1="414" y1="166" x2="704" y2="166" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+              <line x1="414" y1="116" x2="704" y2="116" stroke="#2c4166" stroke-width="0.9" stroke-dasharray="3 4" />
+
+              <text x="444" y="284" text-anchor="middle" fill="#b6c5e1" font-size="10.5">线性</text>
+              <text x="444" y="298" text-anchor="middle" fill="#8499bd" font-size="9.5">(Ridge)</text>
+              <text x="538" y="284" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">浅层树</text>
+              <text x="538" y="298" text-anchor="middle" fill="#8499bd" font-size="9.5">（GBDT/集成）</text>
+              <text x="618" y="284" text-anchor="middle" fill="#b6c5e1" font-size="10.5">深层网络</text>
+              <text x="618" y="298" text-anchor="middle" fill="#8499bd" font-size="9.5">（未强约束）</text>
+              <text x="688" y="284" text-anchor="middle" fill="#ff8fa3" font-size="10.5">过参数</text>
+              <text x="688" y="298" text-anchor="middle" fill="#8499bd" font-size="9.5">（记忆噪声）</text>
+
+              <path d="M 432 222 C 482 206, 540 164, 608 118 C 646 92, 672 80, 694 74" fill="none" stroke="#ff8fa3" stroke-width="2.4" stroke-dasharray="6 4" />
+              <circle cx="694" cy="74" r="4.5" fill="#ff8fa3" />
+              <text x="688" y="64" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">样本内 IC（虚高）</text>
+
+              <path d="M 432 226 C 468 206, 504 190, 540 189 C 584 188, 636 226, 694 256" fill="none" stroke="#8ef0d1" stroke-width="3" />
+              <circle cx="540" cy="189" r="5.5" fill="#8ef0d1" stroke="#07101d" stroke-width="1.5" />
+              <circle cx="694" cy="256" r="4.5" fill="#8ef0d1" />
+              <line x1="540" y1="197" x2="540" y2="219" stroke="#8ef0d1" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.75" />
+              <text x="540" y="232" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">样本外 IC 峰值</text>
+
+              <line x1="654" y1="106" x2="654" y2="232" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ml-arr-y)" />
+              <text x="646" y="162" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">过拟合裂口</text>
+              <text x="646" y="180" text-anchor="end" fill="#b6c5e1" font-size="10">越复杂越背噪声</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 18-1：左图展示金融截面收益与视觉任务的信噪比悬殊；右图揭示低信噪比下，复杂度拉高虽推升样本内 IC，样本外 IC 却呈倒 U 形——越过拐点后，多余容量全部用于背诵噪声。</p>
+        </div>
+
+        <h3>反面教材复盘：Zillow Offers 为什么用顶级 AI 亏掉 8.8 亿美元？</h3>
+        <p>
+          2021 年底，美国最大房产科技平台 Zillow 宣布永久关停自动买房转卖业务 <strong>Zillow Offers</strong>，单季库存减记超 5 亿美元、全年业务亏损逾 8.8 亿美元并裁员约四分之一。Zillow 坐拥全美上亿套房产交易数据与常年举办百万美元算法竞赛的顶尖数据科学团队，却在两道死穴上惨败：第一，<strong>目标函数与交易损益严重错位</strong>——房价模型最小化对称的均方误差（MSE），在数学眼里“高估 5%”与“低估 5%”惩罚完全相同；可真金白银向房主报价收房时存在残酷的<strong>赢家诅咒（逆向选择）</strong>：把一套真值 40 万美元的房子低估成 38 万报价，理性的房主直接拒绝，低估误差根本不成交；可一旦高估成 42 万报价，房主立刻爽快签约卖给你！于是满手收进来的，恰恰是模型误差分布里“高估最狠”的那一侧。第二，<strong>体制切换叠加库存流动性拖累</strong>——2021 年下半年美国二手房涨幅急转、装修人工短缺拉长了持仓周转周期，模型却仍在惯性外推早些时候的高速涨势，把静态预测误差放大成无法脱手的重资产巨亏。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化铁律：预测误差小，绝不等于交易能赚钱</span>
+          <p>
+            Zillow 复盘直击本质：当损失函数无视对手盘逆向选择、成交容量与持有期流动性风险，交叉验证再漂亮的统计指标，到了实盘也会被市场从最脆弱的那一侧精准击穿。
+          </p>
+        </div>
+
+        <h2>2. 线性模型为何仍是量化最强基线：OLS、岭回归与 Lasso</h2>
+        <p>
+          理解了低信噪比与有效样本稀缺，就能明白为何顶级公募和百亿私募搭建新策略时，第一棒永远是<strong>正则化线性模型</strong>：参数极少、方差极低、对噪声天然迟钝，且每个因子的贡献方向一目了然。但若直接对<a class="xref" href="chapter-15.html">第 15 章</a>清洗后的因子矩阵 <var>X</var> 做普通最小二乘法（OLS），立刻会撞上<strong>多重共线性</strong>的墙——例如市盈率倒数（EP）、市净率倒数（BP）与股息率（DP）截面相关高达 +0.85 至 +0.96，矩阵 <code>X<sup>⊤</sup>X</code> 近乎奇异，求逆后 OLS 会蹦出正负对冲的爆炸权重（如 EP 给 +12.4、BP 给 −11.8），放到样本外一点扰动就彻底失控。
+        </p>
+
+        <h3>岭回归（L2 正则）与 Lasso（L1 正则）的数学分工</h3>
+        <p>
+          驯服多重共线性最干脆的手段，是在平方误差后加上权重长度罚单。<span class="term">岭回归（Ridge，L2 正则）</span>的优化目标与解析解如下：
+        </p>
+        <div class="mathblock reveal">
+          min<sub><var>w</var></sub> &nbsp;‖<var>X</var><var>w</var> − <var>y</var>‖<sub>2</sub><sup>2</sup> + <var>λ</var>‖<var>w</var>‖<sub>2</sub><sup>2</sup>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>w</var><sub>ridge</sub> = (<var>X</var><sup>⊤</sup><var>X</var> + <var>λ</var><var>I</var>)<sup>−1</sup><var>X</var><sup>⊤</sup><var>y</var>
+          <span class="label">正则系数 λ &gt; 0 给 X⊤X 主对角线统一加 λ，消除近零特征值，把高度相关因子的权重平滑分摊</span>
+        </div>
+        <p>
+          口算一下 L2 罚单的威力：若两个几乎相同的因子合计需要提供 1.0 暴露，全压在单因子上的平方罚单（<code>1.0² + 0² = 1.0</code>）是均匀分摊（<code>0.5² + 0.5² = 0.5</code>）的两倍，故岭回归天生倾向于平滑分摊相关因子权重，大幅压低样本外方差。若改用 L1 绝对值罚单，则得到 <span class="term">Lasso 回归</span>：
+        </p>
+        <div class="mathblock reveal">
+          min<sub><var>w</var></sub> &nbsp;‖<var>X</var><var>w</var> − <var>y</var>‖<sub>2</sub><sup>2</sup> + <var>λ</var>‖<var>w</var>‖<sub>1</sub>
+          <span class="label">L1 约束区域在坐标轴上有尖角，优化解易直接落于轴上，把弱因子与冗余特征精确清零</span>
+        </div>
+        <p>
+          二者分工十分清晰：面对几十个经过深入经济逻辑筛选的强因子，优先用<strong>岭回归（L2）</strong>平滑分摊，避免随机丢弃有效信息；面对自动挖掘程序生成的几百上千个杂乱候选特征池，用 <strong>Lasso（L1）</strong>或把 L1 与 L2 按比例融合的<strong>弹性网（ElasticNet）</strong>做稀疏初筛，把毫无边际贡献的噪声特征干净清零。实际测试中，只要构造两个相关性高达 +0.96 的估值因子，几乎无正则（<code>λ = 0.0001</code>）的 OLS 会立刻蹦出正负对冲的扭曲权重（例如 <code>+0.011</code> 与 <code>−0.007</code>），而加上适中岭惩罚（如 <code>λ = 10</code> 至 <code>500</code>）后，两个共线性因子的权重迅速收敛为同向稳健分摊，样本外预测大幅平滑。
+        </p>
+
+        <h3>零依赖 Python 手写：截面岭回归与严格滚动窗口评估</h3>
+        <p>
+          下面 40 余行纯 Python 代码实现了闭式截面岭回归，并演示了量化机器学习的底线范式——带<strong>标签隔离带（Embargo Gap）</strong>的滚动窗口样本外评估（衔接<a class="xref" href="chapter-16.html">第 16 章</a>点时防泄漏）：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">quant_ridge_rolling.py · 零依赖截面岭回归与严格滚动窗口 IC 评估</figcaption>
+          <pre class="code-walk__code"><code>import math
+
+def solve_linear(A, b):
+    """带主元选取的高斯消元法,解线性方程组 A w = b。"""
+    k = len(b)
+    M = [row[:] + [b[i]] for i, row in enumerate(A)]
+    for col in range(k):
+        piv = max(range(col, k), key=lambda r: abs(M[r][col]))   <b class="cw-tag">1</b>
+        M[col], M[piv] = M[piv], M[col]
+        for r in range(col + 1, k):
+            factor = M[r][col] / M[col][col]
+            for c in range(col, k + 1):
+                M[r][c] -= factor * M[col][c]
+    w = [0.0] * k
+    for i in range(k - 1, -1, -1):
+        w[i] = (M[i][k] - sum(M[i][j] * w[j] for j in range(i + 1, k))) / M[i][i]
+    return w
+
+def fit_ridge(X, y, lam=10.0):
+    """岭回归闭式解: w = (X^T X + lam * I)^(-1) X^T y。"""
+    n, k = len(X), len(X[0])
+    xtx = [[sum(X[t][i] * X[t][j] for t in range(n)) for j in range(k)] for i in range(k)]
+    for i in range(k):
+        xtx[i][i] += lam                                         <b class="cw-tag">2</b>
+    xty = [sum(X[t][i] * y[t] for t in range(n)) for i in range(k)]
+    return solve_linear(xtx, xty)
+
+def pearson_ic(pred, target):
+    """计算单期横截面预测分数与真实收益的皮尔逊 IC。"""
+    n = len(pred)
+    mp, mt = sum(pred) / n, sum(target) / n
+    num = sum((a - mp) * (b - mt) for a, b in zip(pred, target))
+    den = math.sqrt(sum((a - mp) ** 2 for a in pred) * sum((b - mt) ** 2 for b in target))
+    return num / den if den &gt; 0 else 0.0
+
+def rolling_ridge_eval(panels, train_win=60, gap=5, lam=10.0):
+    """严格滚动窗口训练: 留出 gap 期标签隔离带,杜绝前视泄漏。"""
+    oos_ics = []
+    for t in range(train_win + gap, len(panels)):                <b class="cw-tag">3</b>
+        X_tr, y_tr = [], []
+        for s in range(t - train_win - gap, t - gap):            <b class="cw-tag">4</b>
+            X_tr.extend(panels[s][0])
+            y_tr.extend(panels[s][1])
+        w = fit_ridge(X_tr, y_tr, lam=lam)
+        X_te, y_te = panels[t]                                   <b class="cw-tag">5</b>
+        pred = [sum(wj * xj for wj, xj in zip(w, row)) for row in X_te]
+        oos_ics.append(pearson_ic(pred, y_te))
+    return sum(oos_ics) / len(oos_ics), oos_ics                  <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>列主元选取避免小主元相除导致数值精度崩溃。</li>
+            <li>岭回归核心一行：给 <code>X<sup>T</sup>X</code> 对角线加 <code>lam</code>，哪怕两因子相关达 0.98 也能稳健平滑分摊权重。</li>
+            <li>自 <code>train_win + gap</code> 起步评估，确保首期预测前已备足完整训练窗口。</li>
+            <li><strong>隔离带（Embargo Gap）是生死线</strong>：若目标 <code>y</code> 为未来 5 日收益，站在第 <code>t</code> 天收盘决策时，<code>t - 4</code> 至 <code>t - 1</code> 的 5 日收益尚未兑现！训练窗口必须截止于 <code>t - gap</code>。</li>
+            <li>仅用历史权重 <code>w</code> 对第 <code>t</code> 期横截面 <code>X_te</code> 打分，严格做到训练用过去、测试看未来。</li>
+            <li>统计全段样本外（OOS）平均 IC，实盘还会进一步核验 ICIR 与按年分段稳定性。</li>
+          </ol>
+        </figure>
+
+        <h2>3. 梯度提升树（GBDT / LightGBM / CatBoost）：表格选股的常青霸主</h2>
+        <p>
+          在由财报、估值、分析师预期与日频量价指标拼成的<strong>横截面表格数据</strong>上，过去十几年常年霸榜量化多因子主力的，是<span class="term">梯度提升决策树（GBDT）</span>家族（代表框架为 <strong>LightGBM</strong>、<strong>XGBoost</strong>、<strong>CatBoost</strong>）。与并行独立投票、主要靠平均降方差的随机森林（Random Forest）不同，GBDT 走的是更有耐心的<strong>串行残差接力</strong>路线：第一棵很浅的小树先对截面收益做粗糙拟合；随后算出每只股票的预测残差（更一般地说是损失函数的负梯度）；第二棵小树专门啃前面尚未解释的残差，但并不全盘采纳，而是乘以很小的步长（学习率 <var>η</var>）轻轻叠加到总预测上，如此接力几百轮，把微弱的局部条件规律稳步攒成强信号。其中 LightGBM 以直方图分裂速度见长，CatBoost 凭借对称树结构（Oblivious Trees）与有序编码在强噪声金融表格上同样极具抗过拟合口碑。
+        </p>
+        <p>
+          树模型与股票表格数据的契合度来自三大天然优势：
+        </p>
+        <ul>
+          <li><strong>天然捕捉条件非线性交互</strong>：投资者熟知“低 PE + 高 ROE + 正现金流 = 黄金折价，低 PE + 业绩恶化 = 价值陷阱”。线性模型只能独立加权各因子，除非人工枚举海量交叉项；而深度仅 3 层的树按 PE、ROE、现金流逐层分裂，天生刻画条件逻辑。</li>
+          <li><strong>对单调变换与极端异常值稳健</strong>：树分裂只看样本<strong>相对排序</strong>，不看绝对值。某只重组股利润暴涨 +50,000% 仍老实落在最右桶内，不会像回归那样把整条直线斜率撬歪；取对数或分位数变换几乎不改变树拓扑。</li>
+          <li><strong>原生接纳缺失值与类别特征</strong>：银行股缺存货周转率、次新股缺长期动量。LightGBM 与 CatBoost 自动学习缺失值的默认分流方向并直接处理行业类别，无需粗暴填 0 污染分布。</li>
+        </ul>
+
+        <h3>金融防过拟合的六道超参护栏</h3>
+        <p>
+          直接搬用 Kaggle 竞赛的深树默认参数在股市几乎必死无疑，低信噪比下驯服 GBDT 必须锁死六道护栏：
+        </p>
+        <ol>
+          <li><strong>浅树控深（<code>max_depth = 3~5</code>，<code>num_leaves = 7~31</code>）</strong>：三四层已足够刻画三阶因子交互，更深分裂几乎全在拟合偶然噪声；</li>
+          <li><strong>大叶子最小样本（<code>min_child_samples = 200~1000</code>）</strong>：封死模型为少数几只妖股单开专属叶子的后门；</li>
+          <li><strong>行列双采样（<code>subsample = 0.6~0.8</code>，<code>colsample_bytree = 0.5~0.8</code>）</strong>：降低树间相关性，防止个别热门因子垄断所有根节点；</li>
+          <li><strong>强 L2 叶子正则（<code>reg_lambda = 10~100</code>）</strong>：平滑收缩各叶节点输出分数，杜绝极端打分；</li>
+          <li><strong>小学习率配时序早停（<code>learning_rate = 0.01~0.05</code> + Early Stopping）</strong>：严禁随机 K-Fold，按时间切出验证集，IC 连续停滞即截断；</li>
+          <li><strong>多种子集成（Ensemble）</strong>：融合多个随机种子或不同历史窗口长度的树模型取平均，有效压低方差、抬升样本外 ICIR。</li>
+        </ol>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">树的盲区：只切方块，绝不外推</span>
+          <p>
+            决策树本质是在特征空间切出阶梯方块，完全不具备向训练集极值之外线性外推的能力。一旦市场创出历史天量成交或极端估值，超界样本全被截断在边缘叶子输出常数。因此实盘常把“正则线性模型 + 浅层 GBDT”按比例混合，用线性外推补齐树的边界盲区。
+          </p>
+        </div>
+
+        <h2>4. 深度学习与大模型在量化的真实版图</h2>
+        <p>
+          头部量化机构采购成百上千张 GPU 卡，绝不是拿深度学习去抢 GBDT 在几十个静态财报表格上的饭碗，而是攻克树模型啃不动的<strong>高维序列、关联图谱与非结构化文本</strong>三大主战场：
+        </p>
+        <ul>
+          <li><strong>多层感知机（MLP）</strong>：适合在大量高纯度横截面因子上拟合光滑非线性曲面并直连可微组合损失，但对标准化、Dropout 与权重衰减极其挑剔，常需十几个种子集成稳住方差。</li>
+          <li><strong>时序深度网络（GRU / TCN / Transformer）</strong>：量化深度学习产出最扎实的王牌阵地。面对过去 60 日量价曲线、日内 240 根分钟 K 线乃至<a class="xref" href="chapter-10.html">第 10 章</a>的十档限价订单簿（LOB）与逐笔成交，手工指标只能截出粗糙切片；GRU、一维卷积 TCN 与时序 Transformer 能端到端提取盘中节奏与盘口微结构形态，相当于自动量价因子挖掘机，其输出还常作为高级特征喂给下游 GBDT 做二次融合。</li>
+          <li><strong>图神经网络（GNN）</strong>：基于上下游产业链、细分行业或共同基金重仓构造股票关联图，通过消息传递捕捉龙头率先异动后向关联标的扩散的跨股动量（Lead-Lag 效应）。</li>
+          <li><strong>NLP 与大语言模型（LLM）</strong>：真正价值不是拿 K 线问它“明天涨不涨”，而是高吞吐阅读人类读不完的海量财报附注、业绩电话会纪要、临时公告与舆情，精准抽取管理层语气转向、指引上修与财务排雷线索，把非结构化文本转成准点入库的事件因子与预警标签。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>模型家族</th>
+                <th>最擅长的数据形态</th>
+                <th>算力与样本门槛</th>
+                <th>可解释性</th>
+                <th>典型翻车模式</th>
+                <th>量化实战定位</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>线性模型</strong><br />（Ridge / Lasso）</td>
+                <td>精选低频财报、估值与中性化多因子表格</td>
+                <td class="is-pos">极低（CPU 秒级，小样本稳健）</td>
+                <td class="is-pos">极高（权重即暴露方向）</td>
+                <td>漏掉强非线性交互；无正则死于多重共线性</td>
+                <td>铁打基线与最终多模型合成层</td>
+              </tr>
+              <tr>
+                <td><strong>梯度提升树</strong><br />（LightGBM / CatBoost）</td>
+                <td>中低频异构表格（财报 + 量价 + 一致预期）</td>
+                <td class="is-pos">中低（多核 CPU 高效迭代）</td>
+                <td>中高（树路径清晰）</td>
+                <td>深树小叶背噪声；极端行情无法外推</td>
+                <td>横截面多因子选股常青主力</td>
+              </tr>
+              <tr>
+                <td><strong>深度时序 / 图网络</strong><br />（GRU / TCN / Transformer / GNN）</td>
+                <td>分钟 K 线、盘口 LOB、多周期量价与产业链图</td>
+                <td class="is-gold">高（需 GPU 与高频大样本）</td>
+                <td class="is-neg">低（黑盒难直观拆解）</td>
+                <td>隐性赌小市值或高换手；反复试错诱发过拟合</td>
+                <td>中高频量价端到端挖掘机与增量 Alpha</td>
+              </tr>
+              <tr>
+                <td><strong>NLP 与大模型</strong><br />（FinBERT / LLM）</td>
+                <td>公告、年报、电话会纪要、研报与新闻</td>
+                <td class="is-neg">很高（延迟高，严控时间点）</td>
+                <td>中（可附原文摘录依据）</td>
+                <td>预训练语料“时间穿越”偷看历史；直接问 K 线</td>
+                <td>非结构化文本结构化引擎与事件排雷</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 18-1：量化机器学习四大模型家族全景对比——没有万能神兵，数据结构决定武器选择。</p>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">大模型历史回测的隐形雷区：预训练语料“时间穿越”</span>
+          <p>
+            严禁用 2025 年预训练完成的大模型去给 2021 年的公司公告打分做回测！模型参数早已记住后来哪些公司暴雷退市、哪些行业暴涨十倍，会带着事后记忆给出畸高的虚假历史超额。文本类大模型必须严格隔离预训练截止日期，并高度依赖前向样本外模拟盘验证。
+          </p>
+        </div>
+
+        <h3>强基线验收原则</h3>
+        <p>
+          深度学习的算力成本、调参自由度（<a class="xref" href="chapter-17.html">第 17 章</a>多重检验陷阱）与黑盒风险暴露远高于树模型。成熟团队对任何深度模型只认一条铁律——<strong>强基线验收</strong>：必须在完全一致的点时数据、滚动切分和扣费滑点口径下，稳定跑赢精调的岭回归与浅层 LightGBM 基线，或证明与现有主力低相关且能抬升整体扣费后夏普与信息比率。过不了这关的炫酷架构，一律止步论文。
+        </p>
+
+        <h2>5. 损失函数与赚钱目标对齐，以及横截面 vs 时间序列分工</h2>
+        <p>
+          股票回归默认套用<strong>均方误差（MSE）</strong>常常会把模型带偏：一是平方项极度放大金融厚尾异常值，几只突发并购或暴雷连续封死 ±10%–20% 涨跌停板的股票，单只平方误差是正常股的几百倍，反向传播全被这些买不进卖不出的极端样本牵着走；二是选股策略（<a class="xref" href="chapter-20.html">第 20 章</a>、<a class="xref" href="chapter-21.html">第 21 章</a>）根本不在乎明天大盘涨 +1.5% 还是跌 −1.5%，原始收益 MSE 却白白浪费容量去拟合大盘均值偏移。
+        </p>
+
+        <h3>三大改造武器：IC Loss、排序损失与样本加权</h3>
+        <ul>
+          <li><strong>截面相关性损失（IC Loss）</strong>：既然下游选股考核的是每日横截面预测与真实超额的相关性，干脆在按交易日组织的 batch 里直接最小化负截面相关系数：
+            <div class="mathblock reveal">
+              <var>L</var><sub>IC</sub> = − <span class="frac"><span>1</span><span><var>T</var></span></span> ∑<sub>t=1</sub><sup>T</sup> Corr(<var>ŷ</var><sub>t</sub>, <var>y</var><sub>t</sub>)
+              <span class="label">自动剥离每日大盘平移与量纲缩放，让梯度集中火力拉大每日横截面的相对区分度</span>
+            </div>
+          </li>
+          <li><strong>排序损失（ListNet / LambdaRank）</strong>：纯多头组合通常只买排名前 5%–10% 的头部股票，至于第 2,100 名与第 2,300 名谁高谁低无关痛痒。排序损失专门加重头部错排惩罚，把模型容量精准聚焦在决定多头超额的尖端排序（树模型里对目标做截面中性化残差或分位数排名变换也是高效替代）。</li>
+          <li><strong>样本加权（Sample Weighting）</strong>：用<strong>时间衰减权重</strong>（如 2–3 年半衰期）兼顾近期体制与历史样本；用<strong>流动性 / 成交额权重</strong>压低买不进的小微盘僵尸股话语权；或按<strong>波动率倒数加权</strong>防止高波妖股劫持梯度。</li>
+        </ul>
+
+        <h3>横截面模型 vs 时间序列模型分工</h3>
+        <p>
+          最后把两种极易混淆的建模范式划清界限：<strong>横截面模型（Cross-Sectional）</strong>横向比较<em>同一天</em>几千只股票之间的相对强弱，回答“<strong>买谁、卖谁</strong>”，特征与标签都在每天横截面上做过中性化与去均值，靠几千只标的的广度换取相对可观的信噪比，是股票多因子选股的绝对主力；<strong>时间序列模型（Time-Series）</strong>纵向追踪<em>单一品种或指数</em>随时间的自身演化，回答“<strong>何时加仓、何时减仓或做空</strong>”，由于独立历史年份极其稀缺，在单只股票日线方向择时上极易过拟合、极难持续盈利。但时间序列建模在两块阵地不可替代：一是跨几十个低相关商品与股指品种共享趋势规律的期货 CTA（<a class="xref" href="chapter-22.html">第 22 章</a>）；二是<strong>波动率与日内成交量预测</strong>（如 GARCH 与已实现波动率预测、日内成交量曲线预测服务于<a class="xref" href="chapter-19.html">第 19 章</a> VWAP 拆单）——因为金融市场的波动率聚类持续性，远远高于收益率方向的可预测性！
+        </p>
+
+        <h2>6. 特征重要性 ≠ 因果解释，与线上模型衰减监控</h2>
+        <p>
+          训完树模型或深网跑一张 <strong>SHAP 值</strong>或特征重要性排行，绝不能就此宣布“发现了市场定价因果”。无论是分裂增益（Gain）、排列重要性（Permutation Importance）还是 SHAP 值，测量的统统只是<strong>统计相关性与边际预测贡献</strong>：一旦特征共线，模型极易重用隐蔽的<strong>代理变量（Proxy）</strong>。A 股量化圈里反复上演过惨痛教训——某团队模型 SHAP 榜首全是听起来极高级的高频量价微结构指标，直到把打分拿去做<a class="xref" href="chapter-19.html">第 19 章</a>的 Barra 风格归因才惊出一身冷汗：那几个指标在横截面上合起来与“小市值 + 低股价 + 高换手”的复相关高达 0.72！模型根本没看懂什么微观因果，只是借壳偷赌小微盘溢价，风平浪静时收益诱人，一旦遇上 2024 年初式的小微盘流动性踩踏便全线暴亏。检验模型真身，必须把打分对已知行业与风格因子做正交回归剥离，看剔除风格 Beta 后还剩多少纯粹特质 Alpha。
+        </p>
+
+        <h3>线上模型衰减四维监控仪表盘与重训治理</h3>
+        <p>
+          图像模型上线后可以安稳跑几年，量化模型上线第一天却是性能衰减倒计时的起点。绝不能等到账户净值亏出大坑才事后复盘，专业团队会围绕输入、输出、收益、响应四层建立每日自动化监控闭环：
+        </p>
+        <ol>
+          <li><strong>输入层（特征分布漂移 PSI）</strong>：按训练集分位数切箱，计算线上特征占比 <var>A</var><sub>i</sub> 相对训练占比 <var>E</var><sub>i</sub> 的<span class="term">群体稳定性指标（PSI）</span>，并每日核验缺失率、零值率与极值比例，防止上游数据接口悄悄改版喂进垃圾特征：
+            <div class="mathblock reveal">
+              PSI = ∑<sub>i=1</sub><sup>B</sup> (<var>A</var><sub>i</sub> − <var>E</var><sub>i</sub>) · ln(<span class="frac"><span><var>A</var><sub>i</sub></span><span><var>E</var><sub>i</sub></span></span>)
+              <span class="label">警戒线：PSI &lt; 0.10 稳定；0.10–0.25 轻度漂移预警；&gt; 0.25 分布剧变，立刻排查数据源故障或体制切换</span>
+            </div>
+          </li>
+          <li><strong>输出层（预测分布与多头换手）</strong>：紧盯每日打分均值、标准差、Top-10% 行业集中度与日均双边换手率——平时日换手 15% 某天突飙至 60%，九成是上游关键特征断流或异常跳变，发单前必须自动拦截。</li>
+          <li><strong>收益层（滚动 IC 与分层单调性）</strong>：追踪 20 日 / 60 日 / 120 日滚动 Rank IC、ICIR 及十分位多空单调性，特别盯紧多头端（Top 组）与空头端（Bottom 组）是否分化——纯多头策略哪怕整体 IC 尚可，若多头端率先钝化同样会迅速失血。</li>
+          <li><strong>响应层（滚动重训、影子验证与降权停机）</strong>：按月或按季执行滚动窗口重训（长窗压舱石与短窗敏捷模型集成，切忌因最近两周行情剧烈而盲目改短窗口），新旧版本先在影子盘（Champion–Challenger）并行比拼后再平滑切权；当某子模型连续多个考核周期跌破统计置信红线，按写进制度的规则自动阶梯降权直至触发停机复核，绝不凭主观情绪“再扛几天看看”。</li>
+        </ol>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 330" role="img" aria-label="端到端量化机器学习滚动训练与线上衰减监控闭环架构图">
+              <defs>
+                <marker id="pipe-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+                <marker id="pipe-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="pipe-y" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="pipe-r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <text x="24" y="34" fill="#6ac3ff" font-size="12.5" font-weight="700">▶ 前向预测与交易主链路（每日 / 定期准点运行）</text>
+
+              <rect x="20" y="54" width="118" height="76" rx="12" fill="#101f38" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="79" y="84" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">原始数据湖</text>
+              <text x="79" y="103" text-anchor="middle" fill="#8499bd" font-size="10.5">行情 · 财报 · 盘口</text>
+              <text x="79" y="118" text-anchor="middle" fill="#8499bd" font-size="10.5">公告与另类文本</text>
+
+              <line x1="138" y1="92" x2="162" y2="92" stroke="#6ac3ff" stroke-width="2" marker-end="url(#pipe-b)" />
+
+              <rect x="166" y="54" width="118" height="76" rx="12" fill="#101f38" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="225" y="84" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">PIT 特征工程</text>
+              <text x="225" y="103" text-anchor="middle" fill="#8499bd" font-size="10.5">点时快照防泄漏</text>
+              <text x="225" y="118" text-anchor="middle" fill="#8499bd" font-size="10.5">去极值 · 中性化</text>
+
+              <line x1="284" y1="92" x2="308" y2="92" stroke="#6ac3ff" stroke-width="2" marker-end="url(#pipe-b)" />
+
+              <rect x="312" y="54" width="124" height="76" rx="12" fill="#142642" stroke="#8ef0d1" stroke-width="1.8" />
+              <text x="374" y="84" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">滚动训练与集成</text>
+              <text x="374" y="103" text-anchor="middle" fill="#b6c5e1" font-size="10.5">滑动窗 + Embargo</text>
+              <text x="374" y="118" text-anchor="middle" fill="#b6c5e1" font-size="10.5">线性 + 树 + 深网融合</text>
+
+              <line x1="436" y1="92" x2="460" y2="92" stroke="#8ef0d1" stroke-width="2" marker-end="url(#pipe-g)" />
+
+              <rect x="464" y="54" width="118" height="76" rx="12" fill="#101f38" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="523" y="84" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">截面预测打分</text>
+              <text x="523" y="103" text-anchor="middle" fill="#8499bd" font-size="10.5">IC / 排序目标对齐</text>
+              <text x="523" y="118" text-anchor="middle" fill="#8499bd" font-size="10.5">输出期望 Alpha 向量</text>
+
+              <line x1="582" y1="92" x2="606" y2="92" stroke="#8ef0d1" stroke-width="2" marker-end="url(#pipe-g)" />
+
+              <rect x="610" y="54" width="110" height="76" rx="12" fill="#1b263b" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="665" y="84" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">组合与执行</text>
+              <text x="665" y="103" text-anchor="middle" fill="#b6c5e1" font-size="10.5">风险约束优化</text>
+              <text x="665" y="118" text-anchor="middle" fill="#b6c5e1" font-size="10.5">拆单与风控闸门</text>
+
+              <path d="M 665 130 L 665 204" fill="none" stroke="#f0c96a" stroke-width="2" marker-end="url(#pipe-y)" />
+              <text x="655" y="172" text-anchor="end" fill="#f0c96a" font-size="10.5">实盘成交与净值</text>
+
+              <text x="24" y="314" fill="#ff8fa3" font-size="12" font-weight="700">◀ 线上监控与衰减反馈闭环（拒绝盲跑，自动诊断与干预）</text>
+
+              <rect x="518" y="210" width="202" height="76" rx="12" fill="#101f38" stroke="#f0c96a" stroke-width="1.4" />
+              <text x="619" y="238" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">实盘绩效与风险归因</text>
+              <text x="619" y="257" text-anchor="middle" fill="#b6c5e1" font-size="10.5">拆分风格 Beta vs 特质 Alpha</text>
+              <text x="619" y="273" text-anchor="middle" fill="#8499bd" font-size="10.5">核验多空分层单调性与真实滑点</text>
+
+              <line x1="518" y1="248" x2="486" y2="248" stroke="#ff8fa3" stroke-width="2" marker-end="url(#pipe-r)" />
+
+              <rect x="252" y="210" width="230" height="76" rx="12" fill="#1f1629" stroke="#ff8fa3" stroke-width="1.6" />
+              <text x="367" y="238" text-anchor="middle" fill="#ff8fa3" font-size="13" font-weight="700">PSI 漂移与滚动 IC 告警</text>
+              <text x="367" y="257" text-anchor="middle" fill="#eef4ff" font-size="10.5">特征 PSI &gt; 0.25 · 缺失率异常</text>
+              <text x="367" y="273" text-anchor="middle" fill="#b6c5e1" font-size="10.5">60D 滚动 IC / 多头超额跌破红线</text>
+
+              <line x1="252" y1="248" x2="220" y2="248" stroke="#ff8fa3" stroke-width="2" marker-end="url(#pipe-r)" />
+
+              <rect x="20" y="210" width="196" height="76" rx="12" fill="#101f38" stroke="#ff8fa3" stroke-width="1.5" />
+              <text x="118" y="238" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">重训 · 降权 · 停机熔断</text>
+              <text x="118" y="257" text-anchor="middle" fill="#b6c5e1" font-size="10.5">自动缩减衰减子模型权重</text>
+              <text x="118" y="273" text-anchor="middle" fill="#8499bd" font-size="10.5">触发滚动重训或切回稳健基线</text>
+
+              <path d="M 118 210 L 118 168 L 374 168 L 374 134" fill="none" stroke="#f0c96a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#pipe-y)" />
+              <rect x="176" y="156" width="144" height="22" rx="6" fill="#08111f" stroke="#f0c96a" stroke-opacity="0.55" />
+              <text x="248" y="171" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">触发模型更新 / 权重调降</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 18-2：端到端量化机器学习生产闭环。把特征 PSI 漂移、滚动 IC 衰减与自动降权重训接回主链路，模型才能穿越一轮又一轮市场风格切换。</p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>金融预测与 ImageNet 隔着<strong>极低信噪比</strong>（<var>R</var><sup>2</sup> 仅 0.1%–1% 往往就能赚钱，太高先查泄漏）、<strong>非平稳体制切换</strong>、<strong>横截面强相关</strong>与<strong>对手博弈反馈</strong>四道鸿沟；Zillow Offers 关停源于对称 MSE 与真实交易逆向选择错位。</li>
+            <li><strong>岭回归（L2）</strong>通过对角加 <code>λI</code> 平滑分摊共线性因子，<strong>Lasso（L1）</strong>做稀疏初筛；正则线性模型是所有复杂模型必须跑赢的强基线，滚动评估务必预留标签隔离带（Embargo Gap）。</li>
+            <li><strong>GBDT（LightGBM / CatBoost）</strong>凭借条件交互、免疫单调变换与原生缺失值处理霸榜表格选股，但必须用浅树、大叶子最小样本、行列采样、强 L2 正则与时序早停死守防过拟合红线。</li>
+            <li>深度学习的真实阵地在<strong>日内量价与盘口时序（GRU / TCN / Transformer）、产业链图谱（GNN）与非结构化文本（NLP / LLM）</strong>；所有黑盒上线前必过扣费强基线验收。</li>
+            <li>将损失函数改造为 <strong>IC Loss、排序损失与合理样本加权</strong>可精准对齐多头收益；SHAP 不等于因果，上线后必须靠 <strong>PSI 漂移、换手、滚动 IC 与分层单调性</strong>驱动定期重训与降权停机。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某日频截面选股模型样本外 R² = 0.005（0.5%），另一实习生改完特征后跑出样本外 R² = 0.30（30%）。你应分别如何判断与处理？</summary>
+            <div class="quiz__a">
+              <p><code>R² = 0.005</code> 对应截面相关系数 <code>IC ≈ √0.005 ≈ 0.071</code>，在几千只股票广度下已属很有价值的强信号，应继续核查扣费净超额、换手与风格暴露。</p>
+              <p><code>R² = 0.30</code>（对应 <code>IC ≈ 0.55</code>）在公开日频股市几乎不可能真实存在，必须立刻叫停并排查数据泄漏：检查收盘价/涨跌幅是否混入特征、财报是否非点时、复权因子是否偷看未来、滚动窗口是否遗漏标签隔离带。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：两个估值因子（EP 与 BP）截面相关高达 +0.96 且均有效。用 OLS、岭回归（L2）和 Lasso（L1）分别拟合，权重会呈现什么本质差异？</summary>
+            <div class="quiz__a">
+              <p><strong>OLS</strong> 因 <code>X<sup>⊤</sup>X</code> 接近奇异，极易蹦出绝对值巨大且一正一负的对冲爆炸权重，样本外剧烈震荡；<strong>岭回归（L2）</strong>平方罚单严惩单边重仓，将总权重平滑均摊至两因子，显著压低方差，最适合精选多因子合成；<strong>Lasso（L1）</strong>绝对值罚单倾向于把其中一个因子精确压成 0、全压给另一个，适合海量杂乱特征初筛但入选因子易在窗口间跳动。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：复盘 Zillow Offers 亏损关停，若由你重做自动收房报价模型，如何改造损失函数与风控决策？</summary>
+            <div class="quiz__a">
+              <p>第一，把对称 MSE 改为<strong>不对称损失函数</strong>：高估买贵会直接成交并亏真金白银，低估只损失一笔潜在单，应给高估误差施加重罚并在报价端留足安全折价以对冲“赢家诅咒”。第二，将估价与<strong>库存周期、装修资金成本及下行尾部风险</strong>（<a class="xref" href="chapter-13.html">第 13 章</a>）耦合进端到端损益，一旦区域库存积压或房价动量转弱即自动压降收购上限甚至暂停报价。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：滚动重训时，训练窗口选“近 1 年（短窗）”还是“近 8 年（长窗）”各有什么代价？实盘常用哪种折中设计？</summary>
+            <div class="quiz__a">
+              <p><strong>短窗（1 年）</strong>对最新体制敏捷，但有效样本太少、方差极大，极易在单边行情里追高押注单一风格；<strong>长窗（8 年）</strong>跨越牛熊、方差极低，但受陈旧市场生态拖累、切换迟钝。实盘折中通常采用<strong>长窗 + 指数时间衰减加权</strong>（如 6–8 年窗口配 2 年半衰期），或<strong>多窗口集成</strong>（同时融合 2 年短窗与 6 年长窗的预测打分）。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          模型每天已能稳健输出全市场预期超额打分。可分数离真金白银的持仓权重还隔着风险模型、交易成本、拆单算法与发单硬风控——下一章进入第四部分压轴核心：<a class="xref" href="chapter-19.html">第 19 章 · 组合优化、风险模型与交易执行</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

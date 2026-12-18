@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 12 章 · 行情数据、复权与财务报表 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="拆解从逐笔成交到 K 线的聚合损耗、除权除息与复权因子的精确算法、财务三张表勾稽打平，以及公告日错位、TTM 拼接与四大财务排雷指标。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="12">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 12 章 · 第三部分 · 市场机器：交易制度与数据</p>
+        <h1>行情数据、复权与财务报表</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-10.html">第 10 章</a>和<a class="xref" href="chapter-11.html">第 11 章</a>里，我们看清了订单簿怎么撮合、A 股交易制度怎么运行。每一笔成交落地后被交易所记成行情流，每个季度结束后上市公司把经营账本印成财务报表——这两样东西，正是量化策略最核心的原材料。可屏幕上的 K 线和财报到处藏着暗礁：一根日线藏掉了盘中路径，一次除权能让不复权曲线腰斩一半，一张净利润光鲜的利润表背后可能现金枯竭，填错一个财报日期更能让回测直接穿越未来。这一章把数据的底账彻底摊开，让你从源头杜绝算错账。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>行情数据的三层粒度（Tick / Level-2 逐笔、分钟 Bar、日线 Bar），如何把逐笔成交聚合成 OHLCV，以及单根 K 线丢掉了哪些关键微观信息；</li>
+            <li>除权除息参考价怎么手算，为什么不复权曲线会出现“假暴跌”，以及<strong>不复权、前复权、后复权</strong>的精确公式与严苛分工；</li>
+            <li>为什么量化回测严禁拉一次静态前复权跑到底，如何用 Python 算出<strong>后复权因子</strong>与真实总收益率；</li>
+            <li>资产负债表、利润表与现金流量表各自记什么，<strong>权责发生制</strong>为何允许“账面大赚但兜里没钱”，以及自由现金流 FCF 的来历；</li>
+            <li>通过一家虚构公司的完整年度账本，亲手验证三张财务报表如何严丝合缝勾稽打平；</li>
+            <li>财报量化的两大地雷（公告日 vs 报告期末日、TTM 滚动十二个月口径）与过滤“纸面富贵”的四大财务排雷指标。</li>
+          </ul>
+        </section>
+
+        <h2>1. 从逐笔成交到 K 线：行情数据的三层粒度</h2>
+        <p>
+          初学量化的人打开行情软件，第一眼看到的就是日 K 线，容易误以为交易所每天只产出“开、高、低、收”四个数。从软件工程视角看，这种直觉就像以为后端系统只存每日汇总报表——事实上，交易所撮合引擎真正产出的是毫秒乃至微秒级的<strong>逐笔事件流</strong>（每一笔挂单、撤单和成交都有精确时间戳）；我们熟悉的分钟线与日线，只是数据管道按时间窗对事件流做完聚合（Roll-up）后的有损压缩视图。
+        </p>
+        <p>
+          在量化研究与实盘中，行情数据通常分为三层粒度，各自服务于完全不同频段的策略：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>数据粒度</th>
+                <th>核心字段与刷新节奏</th>
+                <th>全市场单日体量</th>
+                <th>典型用途</th>
+                <th>主要盲区</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tick / Level-2 逐笔与快照</strong></td>
+                <td>逐笔委托、逐笔成交（价、量、方向）及沪深每 3 秒一次的十档盘口快照（免费多为 Level-1 五档）</td>
+                <td>数十 GB（压缩前）</td>
+                <td>高频做市、微结构因子、算法拆单执行（<a class="xref" href="chapter-19.html">第 19 章</a>、<a class="xref" href="chapter-23.html">第 23 章</a>）</td>
+                <td>存储清洗门槛高，历史长度有限，排队位置难完全还原</td>
+              </tr>
+              <tr>
+                <td><strong>分钟 Bar（1m / 5m / 15m / 60m）</strong></td>
+                <td>各分钟窗内的开、高、低、收、成交量、成交额与成交笔数</td>
+                <td>数十 MB 至数百 MB</td>
+                <td>日内动量反转、CTA 趋势跟踪（<a class="xref" href="chapter-22.html">第 22 章</a>）、日内 VWAP 评估</td>
+                <td>看不到窗口内部挂单厚度与主动买卖方向</td>
+              </tr>
+              <tr>
+                <td><strong>日线 Bar（Daily OHLCV）</strong></td>
+                <td>全天（A 股 9:30–11:30、13:00–15:00 共 4 小时）浓缩为 1 行</td>
+                <td>不足 1 MB（约 5,000 行）</td>
+                <td>多因子选股、指数增强（<a class="xref" href="chapter-20.html">第 20 章</a>）、市场中性（<a class="xref" href="chapter-21.html">第 21 章</a>）</td>
+                <td>彻底丢失日内路径、流动性分布与盘中封板状态</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>手算把一天的成交聚合成一根 K 线</h3>
+        <p>
+          所谓 <span class="term">OHLCV</span>，即 <strong>Open（开盘价）、High（最高价）、Low（最低价）、Close（收盘价）、Volume（成交量）</strong>，A 股行情通常再附带 <strong>Amount（成交额）</strong>。假设某股全天只有如下 6 笔精简成交，我们像写 SQL 的 <code>GROUP BY</code> 一样手工执行聚合：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>成交时间</th>
+                <th>成交阶段</th>
+                <th>成交价（元）</th>
+                <th>成交量（股）</th>
+                <th>单笔成交额（元）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>09:25:00</td>
+                <td>开盘集合竞价</td>
+                <td>10.00</td>
+                <td>500</td>
+                <td>5,000</td>
+              </tr>
+              <tr>
+                <td>09:40:12</td>
+                <td>上午连续竞价</td>
+                <td>10.30</td>
+                <td>1,000</td>
+                <td>10,300</td>
+              </tr>
+              <tr>
+                <td>10:50:45</td>
+                <td>上午连续竞价</td>
+                <td class="is-pos">10.60</td>
+                <td>800</td>
+                <td>8,480</td>
+              </tr>
+              <tr>
+                <td>13:30:08</td>
+                <td>下午连续竞价</td>
+                <td class="is-neg">9.80</td>
+                <td>1,200</td>
+                <td>11,760</td>
+              </tr>
+              <tr>
+                <td>14:20:33</td>
+                <td>下午连续竞价</td>
+                <td>10.20</td>
+                <td>900</td>
+                <td>9,180</td>
+              </tr>
+              <tr>
+                <td>15:00:00</td>
+                <td>收盘集合竞价</td>
+                <td class="is-gold">10.40</td>
+                <td>600</td>
+                <td>6,240</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 12-1：某交易日 6 笔逐笔成交记录汇总。</p>
+        </div>
+
+        <p>
+          按时间压缩成一行日线：第一笔成交成为 <strong>Open = 10.00 元</strong>；全天最高 <strong>High = 10.60 元</strong>、最低 <strong>Low = 9.80 元</strong>；15:00 收盘集合竞价成为 <strong>Close = 10.40 元</strong>；总成交量 <strong>Volume = 500 + 1,000 + 800 + 1,200 + 900 + 600 = 5,000 股（50 手）</strong>；总成交额 <strong>Amount = 5,000 + 10,300 + 8,480 + 11,760 + 9,180 + 6,240 = 50,960 元</strong>。顺手可得算法执行里极常用的<span class="term">成交量加权平均价（VWAP）</span>：
+        </p>
+        <div class="mathblock reveal">
+          VWAP = <span class="frac"><span>总成交额 Amount</span><span>总成交量 Volume</span></span> = <span class="frac"><span>50,960</span><span>5,000</span></span> = 10.192 元
+          <span class="label">VWAP 是全天每一股买方的真实平均成本；因跌至 9.80 元时放量最大，它低于开收盘均值 10.20 元</span>
+        </div>
+        <p>
+          工程落地时务必先核对<strong>字段单位</strong>：不同数据供应商对 A 股成交量有的按“股”、有的按“手（100 股）”记录，成交额有的按“元”、有的按“千元”记录。上线清洗脚本的第一条断言就应该用 <code>Amount / Volume</code> 去和当日 <code>[Low, High]</code> 区间比对——一旦算出的 VWAP 掉到最低价外面，十有八九是单位差了 10 倍或 100 倍。同理，计算<strong>换手率（Turnover Rate）</strong>时也要确认分母是总股本、流通股本还是扣除了大股东长期锁定股份的<strong>自由流通股本</strong>，口径混用会让流动性因子大面积失真。
+        </p>
+
+        <h3>单根 K 线丢掉了哪些关键微观信息？</h3>
+        <p>
+          把成千上万笔成交压成五六个数字省下了海量存储空间，代价是四类决定实盘生死的微观信息永久消失了：
+        </p>
+        <ul>
+          <li><strong>路径顺序丢失</strong>：上面是“上午冲高 10.60 元 → 下午跳水 9.80 元 → 尾盘拉回 10.40 元”。若把 10:50 和 13:30 两笔对调成“早盘急跌 9.80 元 → 午后冲高 10.60 元”，压缩出的 OHLCV <strong>完全一样</strong>！如果日线回测同时设了“跌破 9.85 元止损”与“涨破 10.55 元止盈”，前者先止盈离场大赚 5.5%，后者先止损割肉亏 1.5%，可程序只看日线根本无从判断谁先触发。</li>
+          <li><strong>盘中流动性断点丢失</strong>：全天同样成交 5,000 万元，甲股 4 小时均匀换手，机构大单可以拆成几百笔悄悄买完；乙股上午死水一潭几乎零成交，尾盘 3 分钟被游资一笔拉涨停放出 4,500 万元。两者日线成交额一模一样，但乙股盘中冲击成本（<a class="xref" href="chapter-10.html">第 10 章</a>）高出十倍。</li>
+          <li><strong>主动买卖方向丢失</strong>：买方急着扫光卖一的主动买盘，和卖方恐慌砸穿买一的主动卖盘，在日线里被混成了同一个成交总量，多空进攻烈度彻底抹平。</li>
+          <li><strong>涨跌停封板约束丢失</strong>：股票一字涨停封死、全天仅撮合几十手时，日线表里照样有漂亮的收盘价，但<a class="xref" href="chapter-17.html">第 17 章</a>回测若按收盘价“买入”，实盘里你在买一排到收盘也买不到一股。</li>
+        </ul>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">把日 K 线当成有损压缩的 JPEG</span>
+          <p>
+            逐笔行情是相机的 RAW 底片，日线 OHLCV 是几百 KB 的缩略图。做月度调仓的多因子选股时，缩略图完全够用；一旦策略涉及日内止损、盘口挂单、涨跌停排队或高换手冲击估算，就必须切回分钟线甚至 Level-2 逐笔数据。
+          </p>
+        </div>
+
+        <h2>2. 复权：量化最容易算错的第一步</h2>
+        <p>
+          拿到日线收盘价后，新手写出的第一行代码往往是 <code>ret = close[t] / close[t - 1] - 1</code>。在普通交易日它毫无问题，可只要撞上上市公司分红、送股或转增股本，它就会瞬间算出一个荒唐的“腰斩暴跌”。修复这种价格跳空的工具，叫<span class="term">复权（Adjustment）</span>。
+        </p>
+
+        <h3>一次除权除息的手算真相</h3>
+        <p>
+          假设股权登记日（D3）收盘时你持有某股 <strong>1,000 股</strong>，收盘价 <strong>20.00 元</strong>，总市值 <strong>20,000 元</strong>。次日（D4）是除权除息日，公司实施<strong>“每 10 股送 10 股 + 派发现金红利 2 元”</strong>（折合每股送股 <var>s</var> = 1.0 股、现金红利 <var>D</var> = 0.20 元；此处先按税前口径聚焦除权机理，红利税按持股期限分档见<a class="xref" href="chapter-04.html">第 4 章</a>）。
+        </p>
+        <p>
+          D4 开盘前，公司厂房、技术和订单毫无变化，但你手里的资产被切成了 <strong>2,000 股股票 + 200 元现金</strong>。理性定价下，你的总财富仍然应当等于 20,000 元：
+        </p>
+        <div class="mathblock reveal">
+          2,000 × <var>P</var><sub>ex</sub> + 200 = 20,000
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>P</var><sub>ex</sub> = <span class="frac"><span>20.00 − 0.20</span><span>1 + 1.0</span></span> = <span class="frac"><span>19.80</span><span>2</span></span> = 9.90 元
+          <span class="label">除权除息参考价 =（股权登记日收盘价 − 每股现金红利）÷（1 + 每股送转股数）</span>
+        </div>
+        <p>
+          若叠加配股（每股配售比例 <var>s</var><sub>配</sub>、配股价 <var>P</var><sub>配</sub>），交易所公布的通用参考价公式为：
+        </p>
+        <div class="mathblock reveal">
+          <var>P</var><sub>ex</sub> = <span class="frac"><span><var>P</var><sub>prev</sub> − <var>D</var> + <var>P</var><sub>配</sub> · <var>s</var><sub>配</sub></span><span>1 + <var>s</var><sub>送</sub> + <var>s</var><sub>转</sub> + <var>s</var><sub>配</sub></span></span>
+          <span class="label">无配股时 s<sub>配</sub> = 0，公式简化为（P<sub>prev</sub> − D）÷（1 + s<sub>送</sub> + s<sub>转</sub>）</span>
+        </div>
+        <p>
+          假设 D4 当天收盘 <strong>10.20 元</strong>，你究竟赚了还是亏了？拿不复权价硬算，<code>10.20 / 20.00 − 1 = −49.00%</code>，图表上直接断崖腰斩！可真实涨幅是 <code>10.20 / 9.90 − 1 = +3.03%</code>——验算两遍：如果把 200 元现金红利一直留在资金账户不动，收盘总资产是 <code>2,000 × 10.20 + 200 = 20,600 元</code>（收益 <code>+3.00%</code>）；如果把这 200 元红利按除权参考价 9.90 元立刻再买入同一只股票（<strong>红利再投资</strong>），多买 <code>20.2020 股</code>、总持股 <code>2,020.2020 股</code>，收盘总市值 <code>20,606.06 元</code>，不多不少正好赚 <strong>+3.03%</strong>！主流金融数据商与全收益指数统一采用<strong>等比红利再投资</strong>口径，因为它保证任意区间内的收益率可以直接首尾相乘、与持仓起始日无关。
+        </p>
+
+        <h3>后复权因子累乘与前复权动态调整</h3>
+        <p>
+          为了把除权断崖接平，数据工程为每个交易日维护一个<span class="term">后复权因子（Adjustment Factor）</span>。每次除权，记单次乘数 <var>m</var><sub>t</sub> = <var>P</var><sub>t−1</sub> / <var>P</var><sub>ex, t</sub>（非除权日 <var>m</var><sub>t</sub> = 1），从基准日 <var>AF</var><sub>0</sub> = 1.0 起一路向后累乘：
+        </p>
+        <div class="mathblock reveal">
+          <var>AF</var><sub>t</sub> = <var>AF</var><sub>t−1</sub> × <span class="frac"><span><var>P</var><sub>t−1</sub></span><span><var>P</var><sub>ex, t</sub></span></span>
+          &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;
+          <var>P</var><sub>后复权</sub>(<var>t</var>) = <var>P</var><sub>不复权</sub>(<var>t</var>) × <var>AF</var><sub>t</sub>
+          &nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;
+          <var>P</var><sub>前复权</sub><sup>(T)</sup>(<var>t</var>) = <var>P</var><sub>不复权</sub>(<var>t</var>) × <span class="frac"><span><var>AF</var><sub>t</sub></span><span><var>AF</var><sub>T</sub></span></span>
+          <span class="label">上例 D4 乘数 m<sub>4</sub> = 20.00 ÷ 9.90 ≈ 2.0202；后复权历史值永不变，前复权以最新日 T 为锚会改写全部历史</span>
+        </div>
+        <p>
+          代入验算：D3 后复权价 = <code>20.00 × 1.0000 = 20.00 元</code>，D4 后复权价 = <code>10.20 × 2.0202 = 20.61 元</code>，直接相除 <code>20.61 / 20.00 − 1 = +3.03%</code>，严丝合缝！若模型需要在回测第 <var>t</var> 天输入过去 20 天的连续价格窗口且希望当天价格与盘口一致，则应使用<strong>动态前复权</strong>：站在第 <var>t</var> 天现场计算 <code>P<sub>不复权</sub>(s) × AF<sub>s</sub> / AF<sub>t</sub></code>（只用到 <var>s</var> ≤ <var>t</var> 的已知因子），既保证窗口平滑又绝不偷看未来。图 12-1 展示了 D1 到 D7 的双线对照。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 700 340" role="img" aria-label="除权前后不复权价格断崖与后复权连续曲线双线对照图">
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="72" y1="56" x2="640" y2="56" />
+                <line x1="72" y1="112" x2="640" y2="112" />
+                <line x1="72" y1="168" x2="640" y2="168" />
+                <line x1="72" y1="224" x2="640" y2="224" />
+              </g>
+              <line x1="72" y1="280" x2="648" y2="280" stroke="#46587a" stroke-width="1.6" />
+              <line x1="72" y1="40" x2="72" y2="280" stroke="#46587a" stroke-width="1.6" />
+              <g fill="#8499bd" font-size="12" text-anchor="end">
+                <text x="62" y="60">24 元</text>
+                <text x="62" y="116">20 元</text>
+                <text x="62" y="172">16 元</text>
+                <text x="62" y="228">12 元</text>
+                <text x="62" y="284">8 元</text>
+              </g>
+              <g fill="#8499bd" font-size="12" text-anchor="middle">
+                <text x="104" y="302">D1</text>
+                <text x="188" y="302">D2</text>
+                <text x="272" y="302">D3（登记日）</text>
+                <text x="356" y="302">D4（除权日）</text>
+                <text x="440" y="302">D5</text>
+                <text x="524" y="302">D6</text>
+                <text x="608" y="302">D7</text>
+              </g>
+              <line x1="314" y1="44" x2="314" y2="280" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="6 5" />
+              <rect x="234" y="18" width="160" height="24" rx="12" fill="rgba(240,201,106,0.14)" stroke="#f0c96a" stroke-width="1" />
+              <text x="314" y="34" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">10 送 10 派 2 元 · 除权</text>
+
+              <polyline points="104,123.2 188,117.6 272,112.0" fill="none" stroke="#6ac3ff" stroke-width="3" />
+              <polyline points="272,112.0 356,103.5 440,96.5 524,100.7 608,86.5" fill="none" stroke="#8ef0d1" stroke-width="3" />
+              <polyline points="272,112.0 356,249.2 440,245.7 524,247.8 608,240.8" fill="none" stroke="#ff8fa3" stroke-width="2.6" stroke-dasharray="6 4" />
+
+              <line x1="330" y1="253.4" x2="356" y2="253.4" stroke="#f0c96a" stroke-width="1.5" />
+              <text x="326" y="266" text-anchor="end" fill="#f0c96a" font-size="11">参考价 9.90</text>
+
+              <g fill="#6ac3ff">
+                <circle cx="104" cy="123.2" r="4.5" />
+                <circle cx="188" cy="117.6" r="4.5" />
+                <circle cx="272" cy="112.0" r="5.5" />
+              </g>
+              <text x="104" y="110" text-anchor="middle" fill="#b6c5e1" font-size="11">19.20</text>
+              <text x="260" y="100" text-anchor="end" fill="#eef4ff" font-size="12" font-weight="700">20.00</text>
+
+              <g fill="#8ef0d1">
+                <circle cx="356" cy="103.5" r="5" />
+                <circle cx="440" cy="96.5" r="4.5" />
+                <circle cx="524" cy="100.7" r="4.5" />
+                <circle cx="608" cy="86.5" r="5.5" />
+              </g>
+              <text x="356" y="90" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">20.61</text>
+              <text x="614" y="76" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">21.82</text>
+
+              <g fill="#ff8fa3">
+                <circle cx="356" cy="249.2" r="5" />
+                <circle cx="440" cy="245.7" r="4.5" />
+                <circle cx="524" cy="247.8" r="4.5" />
+                <circle cx="608" cy="240.8" r="5.5" />
+              </g>
+              <text x="366" y="242" text-anchor="start" fill="#ff8fa3" font-size="11" font-weight="700">10.20</text>
+              <text x="614" y="232" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">10.80</text>
+
+              <rect x="424" y="120" width="212" height="44" rx="10" fill="rgba(142,240,209,0.1)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="530" y="138" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">后复权：D4 真实涨 +3.03%</text>
+              <text x="530" y="155" text-anchor="middle" fill="#b6c5e1" font-size="11">D1→D7 累计总收益 +13.64%</text>
+
+              <rect x="108" y="190" width="194" height="44" rx="10" fill="rgba(255,143,163,0.1)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="205" y="208" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">不复权断崖：假跌 −49.0%</text>
+              <text x="205" y="225" text-anchor="middle" fill="#b6c5e1" font-size="11">D1→D7 误算成 −43.75%</text>
+
+              <g font-size="11.5" fill="#b6c5e1">
+                <line x1="126" y1="326" x2="152" y2="326" stroke="#6ac3ff" stroke-width="3" />
+                <text x="158" y="330">除权前重合</text>
+                <line x1="258" y1="326" x2="284" y2="326" stroke="#8ef0d1" stroke-width="3" />
+                <text x="290" y="330">后复权价（AF = 2.0202）</text>
+                <line x1="458" y1="326" x2="484" y2="326" stroke="#ff8fa3" stroke-width="2.6" stroke-dasharray="6 4" />
+                <text x="490" y="330">不复权真实交易价</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 12-1：“10 送 10 派 2 元”除权前后的双线对照。不复权价在 D4 出现断崖假跌，后复权价乘以 2.0202 后连续衔接，忠实记录股东真实总回报。</p>
+        </div>
+
+        <h3>三种复权的铁律分工</h3>
+        <p>
+          专业量化系统里没有任何一种单一价格能包打天下，三种价格必须各司其职：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>价格口径</th>
+                <th>历史值是否会变动</th>
+                <th>正确使用场景</th>
+                <th>严禁误用场景</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>不复权（原始价）</strong></td>
+                <td>永不变，即当日盘面真实价</td>
+                <td>计算<strong>下单股数（100 股整数倍）、涨跌停价、最小价位 0.01 元</strong>、真实市值与交易税费</td>
+                <td>直接拿相邻两天相除算收益或量价因子（除权日必出假暴跌）</td>
+              </tr>
+              <tr>
+                <td><strong>后复权（累乘因子）</strong></td>
+                <td>永不变（新分红只影响当天及之后）</td>
+                <td><strong>量化回测算收益率</strong>、构建动量/波动率等技术因子、算长期复利总回报</td>
+                <td>用于下单买几手或低价股阈值判断（老牌白马股后复权价动辄上万元）</td>
+              </tr>
+              <tr>
+                <td><strong>前复权（锚定最新日）</strong></td>
+                <td><strong>每次分红改写全部历史</strong></td>
+                <td>看盘软件肉眼看图、或<strong>动态前复权</strong>（在回测当日 <var>t</var> 以 <var>AF</var><sub>t</sub> 现场缩放窗口）</td>
+                <td><strong>拉一张今天的静态前复权表去跑历史回测</strong>（引入未来信息且实验不可复现）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 12-2：不复权、后复权与前复权的核心差异与工程分工。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">回测毒药：静态前复权的“未来信息泄漏”与“负价格”</span>
+          <p>
+            如果你今天拉一张 2016–2026 年的静态前复权日线去回测 2018 年策略，2018 年的价格其实已经被除以了未来 8 年的累计分红因子 <var>AF</var><sub>2026</sub>！凡是涉及“剔除 5 元以下低价股”、网格价差或价格绝对值特征的策略都会悄悄偷看未来；更糟的是，部分老旧终端采用加减现金红利的算术前复权，高分红蓝筹股历史价格甚至会变成<strong>负数</strong>，直接把收益率公式算崩！唯一正确的底层设计是：数据库永久只存<strong>不复权原始价 + 每日后复权因子 <var>AF</var><sub>t</sub></strong>，算收益用后复权，算下单和制度约束用当日不复权价。
+          </p>
+        </div>
+
+        <p>用不到二十行纯 Python，亲手跑出后复权因子与真实总收益率：</p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">adj_factor_demo.py · 后复权因子与真实收益率计算</figcaption>
+          <pre class="code-walk__code"><code>def build_adj_prices(raw_closes, corp_events):
+    """raw_closes: 每日不复权收盘价; corp_events: {day_idx: (dividend, split_ratio)}"""
+    af = 1.0                                                    <b class="cw-tag">1</b>
+    factors, adj_closes = [], []
+    for t, close in enumerate(raw_closes):
+        if t &gt; 0 and t in corp_events:
+            div, split = corp_events[t]
+            p_prev = raw_closes[t - 1]
+            p_ex = (p_prev - div) / (1.0 + split)               <b class="cw-tag">2</b>
+            af *= p_prev / p_ex                                 <b class="cw-tag">3</b>
+        factors.append(af)
+        adj_closes.append(close * af)                           <b class="cw-tag">4</b>
+    return factors, adj_closes
+
+closes = [19.20, 19.60, 20.00, 10.20, 10.45, 10.30, 10.80]
+events = {3: (0.20, 1.0)}  # D4(索引3): 每股派息 0.20 元 + 送 1.0 股
+factors, adj = build_adj_prices(closes, events)
+
+day4_ret = adj[3] / adj[2] - 1                                  <b class="cw-tag">5</b>
+total_ret = adj[-1] / adj[0] - 1
+print(f"D4 复权因子={factors[3]:.4f}, D4 真实收益={day4_ret:+.2%}, 区间总收益={total_ret:+.2%}")
+# 输出: D4 复权因子=2.0202, D4 真实收益=+3.03%, 区间总收益=+13.64%</code></pre>
+          <ol class="code-walk__notes">
+            <li>基准日复权因子从 <code>1.0</code> 起步，只随后续除权事件向后累乘，已走过的历史因子永不改动。</li>
+            <li>按公式 <code>(p_prev - div) / (1 + split)</code> 精确算出除权参考价 <code>9.90</code>。</li>
+            <li>累乘单次乘数 <code>p_prev / p_ex</code>，隐含红利按除权参考价再投资的行业标准口径。</li>
+            <li>原始收盘价乘以当日因子，得连续后复权价 <code>[19.20, 19.60, 20.00, 20.61, 21.11, 20.81, 21.82]</code>。</li>
+            <li>无论跨除权日的单日收益（<code>+3.03%</code>）还是七日总收益（<code>+13.64%</code>），直接用后复权价相除即可算准；而模拟下单算手数与涨跌停时，则必须读原列表 <code>closes[t]</code>。</li>
+          </ol>
+        </figure>
+
+        <h2>3. 财务三张表：把一家公司翻译成可计算的账本</h2>
+        <p>
+          行情告诉你“市场今天给这家公司标了多少钱”，财务报表告诉你“公司本身到底有多少家底、赚了多少钱、进账了多少真现金”——<a class="xref" href="chapter-04.html">第 4 章</a>估值公式里的分子分母全部来自三张核心报表。用后端工程来类比，三张表一秒分清：<strong>资产负债表是某一时刻的数据库状态快照，利润表是一段时期的经营汇总日志，现金流量表是银行卡流水对账单。</strong>
+        </p>
+
+        <h3>资产负债表（Balance Sheet）：某一天拍的状态快照</h3>
+        <p>
+          <span class="term">资产负债表</span>永远标注一个具体日期（如 12 月 31 日）。左侧列着公司此刻拥有的一切经济资源（<strong>资产</strong>：货币资金、应收账款、存货、固定资产、商誉），右侧列着资金来源（借来的<strong>负债</strong> + 股东出资及留存收益构成的<strong>所有者权益 / 净资产</strong>）。每一元资产必有出处，左右两边在任何一秒都严格相等：
+        </p>
+        <div class="mathblock reveal">
+          资产（Assets） = 负债（Liabilities） + 所有者权益（Equity）
+          <span class="label">左边回答“钱变成了什么东西”，右边回答“这些钱归债权人还是归股东”</span>
+        </div>
+
+        <h3>利润表（Income Statement）：成绩单与权责发生制</h3>
+        <p>
+          <span class="term">利润表</span>记录一段时期（一季或一年）的盈亏，像一道逐层扣减的瀑布：
+        </p>
+        <div class="mathblock reveal">
+          营业收入 <span class="dim-arrow">→</span> 减营业成本 = 毛利润 <span class="dim-arrow">→</span> 减研发/销售/管理/财务费用 = 营业利润 <span class="dim-arrow">→</span> 减所得税 = 净利润
+          <span class="label">从最顶端的卖货收入一路扣完直接成本、期间费用与税费，落到归属股东的净利润</span>
+        </div>
+        <p>
+          读透利润表的钥匙是<span class="term">权责发生制（Accrual Basis）</span>：<strong>只要货物交付、收款权利成立，哪怕客户一分钱还没打进银行卡，利润表今天就确认收入</strong>；反过来，年初花 600 万买一台用 5 年的机床，利润表不会当年全额扣 600 万，而是按 5 年均摊，每年只扣 120 万<strong>折旧</strong>。权责发生制让收入与成本在时间上合理配比，但也天然留下了一条裂缝——<strong>一家公司完全可以靠大量赊账“账面大赚，但兜里没钱”！</strong>
+        </p>
+
+        <h3>现金流量表（Cash Flow Statement）：银行流水的照妖镜</h3>
+        <p>
+          <span class="term">现金流量表</span>按<strong>收付实现制</strong>编制，不管发票怎么开、折旧怎么摊，只看真金白银有没有进出银行账户。它切为三块：
+        </p>
+        <ul>
+          <li><strong>经营活动现金流（CFO）</strong>：主营业务真正收回的现金，减去采购、发工资、交费用和缴税真正付出的现金，检验公司自身“造血”能力。</li>
+          <li><strong>投资活动现金流（CFI）</strong>：购建厂房设备（资本开支 CapEx）或并购流出的现金，以及卖资产收回的现金。</li>
+          <li><strong>筹资活动现金流（CFF）</strong>：发股借债流入的现金，减去还本、付息与现金分红流出的现金（按中国会计准则，偿付利息与派发股利统一归入筹资活动）。</li>
+        </ul>
+        <p>
+          把造血能力扣掉维持与扩张生意必须花的资本开支，就是<a class="xref" href="chapter-04.html">第 4 章</a>估值里的黄金指标——<span class="term">自由现金流（FCF）</span>：
+        </p>
+        <div class="mathblock reveal">
+          FCF = 经营活动现金流净额（CFO） − 资本开支（CapEx）
+          <span class="label">公司靠主业挣回来的真现金，扣除设备厂房投入后，真正可自由分红或还债的余钱</span>
+        </div>
+
+        <h2>4. 亲手打平三张表：一家虚构公司的完整一年</h2>
+        <p>
+          教科书总说“三张表互相勾稽”，不亲手算一遍很难有体感。下面用一家叫<strong>“清风精密”</strong>的微型制造公司第一年 6 笔完整流水，把三张表一分不差地打平。
+        </p>
+        <p>
+          <strong>年初起点（1 月 1 日）</strong>：股东投入 <strong>1,000 万元</strong>实收资本，公司向银行借入 <strong>400 万元</strong>长期借款（年利率 5%，年末付息，第 3 年还本）。期初资产负债表极简：资产端货币资金 <strong>1,400 万元</strong> = 长期借款 <strong>400 万元</strong> + 实收资本 <strong>1,000 万元</strong>。
+        </p>
+        <p>
+          <strong>全年 6 笔经营业务</strong>：① 年初付现金 <strong>600 万元</strong>买设备（用 5 年、无残值，今年折旧 <strong>120 万元</strong>）；② 全年付现 <strong>520 万元</strong>买原料付工资，其中售出产品耗用 <strong>480 万元</strong>，年底余下产成品<strong>存货 40 万元</strong>；③ 全年发货确认营业收入 <strong>1,000 万元</strong>，收回现金 <strong>820 万元</strong>，其余 <strong>180 万元</strong>形成<strong>应收账款</strong>；④ 付现研发、销售与管理费用 <strong>140 万元</strong>；⑤ 年末付现借款利息 <code>400 × 5% = 20 万元</code>，按 25% 税率算清并现金缴纳企业所得税；⑥ 年末现金分红 <strong>50 万元</strong>，余下利润留存为<strong>未分配利润</strong>。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>一、利润表（全年）</th>
+                <th>金额</th>
+                <th>二、现金流量表（全年）</th>
+                <th>金额</th>
+                <th>三、期末资产负债表（12 月 31 日）</th>
+                <th>金额</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>营业收入</td>
+                <td>1,000</td>
+                <td>收现 820 − 采购费用税 720</td>
+                <td>+100</td>
+                <td><strong>资产：</strong>货币资金（1,400−570）</td>
+                <td class="is-gold">830</td>
+              </tr>
+              <tr>
+                <td>减：营业成本（含折旧 120）</td>
+                <td>−600</td>
+                <td><strong>经营现金流净额（CFO）</strong></td>
+                <td class="is-pos">+100</td>
+                <td>应收账款</td>
+                <td>180</td>
+              </tr>
+              <tr>
+                <td><strong>毛利润（毛利率 40%）</strong></td>
+                <td>400</td>
+                <td>购建固定资产（CapEx）</td>
+                <td class="is-neg">−600</td>
+                <td>存货</td>
+                <td>40</td>
+              </tr>
+              <tr>
+                <td>减：期间费用</td>
+                <td>−140</td>
+                <td><strong>投资现金流净额（CFI）</strong></td>
+                <td class="is-neg">−600</td>
+                <td>固定资产净值（600−120）</td>
+                <td>480</td>
+              </tr>
+              <tr>
+                <td>减：财务费用（利息）</td>
+                <td>−20</td>
+                <td>付息（−20）与分红（−50）</td>
+                <td class="is-neg">−70</td>
+                <td><strong>总资产合计</strong></td>
+                <td class="is-pos">1,530</td>
+              </tr>
+              <tr>
+                <td>税前利润</td>
+                <td>240</td>
+                <td><strong>筹资现金流净额（CFF）</strong></td>
+                <td class="is-neg">−70</td>
+                <td><strong>负债：</strong>长期借款</td>
+                <td>400</td>
+              </tr>
+              <tr>
+                <td>减：所得税（25%）</td>
+                <td>−60</td>
+                <td><strong>全年现金净变动</strong></td>
+                <td class="is-neg">−570</td>
+                <td><strong>权益：</strong>实收资本 + 未分配利润</td>
+                <td>1,000 + 130</td>
+              </tr>
+              <tr>
+                <td><strong>净利润</strong></td>
+                <td class="is-pos">180</td>
+                <td>期末现金（1,400 − 570）</td>
+                <td class="is-gold">830</td>
+                <td><strong>负债 + 所有者权益合计</strong></td>
+                <td class="is-pos">1,530</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 12-3：“清风精密”第一年完整三表勾稽对账表（单位：万元；采购/费用/税付现 = 520 + 140 + 60 = 720）。</p>
+        </div>
+
+        <p>
+          盯住最精彩的勾稽核对：净利润高达 <strong>180 万元</strong>，直接法算出的经营现金流却只有 <strong>100 万元</strong>——差的 80 万用会计<strong>间接法</strong>一步验明正身：
+        </p>
+        <div class="mathblock reveal">
+          CFO = 净利润（180） + 折旧（120） + 划归 CFF 的利息（20） − 应收增加（180） − 存货增加（40） = 100 万元
+          <span class="label">折旧没花现金要加回；180 万白条和 40 万库存实打实占掉了公司现金，自由现金流 FCF = 100 − 600 = −500 万元</span>
+        </div>
+        <p>
+          站在研究员视角给清风精密做一次快速体检，它的经营画像跃然纸上：毛利率 <strong>40.0%</strong>、净利率 <strong>18.0%</strong>、按平均净资产 1,065 万算的 ROE 高达 <strong>16.9%</strong>（期末净资产口径为 <code>180 / 1,130 = 15.9%</code>）、资产负债率仅 <code>400 / 1,530 = 26.1%</code>，单看利润表和资产负债表简直像一家明星成长股。可现金流量表立刻亮起一盏黄灯：<strong>净现比（CFO ÷ 净利润）只有 0.56</strong>，自由现金流更是 <strong>−500 万元</strong>！如果这是因为初创第一年集中买机床、次年客户按期把 180 万货款结清，属于良性扩张；但如果连着三年净现比都在 0.5 左右徘徊，就要高度怀疑那些应收账款永远收不回来了。图 12-2 把这四条将三张表锁死在一起的勾稽通道画成了闭环：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 390" role="img" aria-label="资产负债表、利润表与现金流量表三大财务报表勾稽联动闭环架构图">
+              <defs>
+                <marker id="arr-mint" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="arr-blue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#6ac3ff" />
+                </marker>
+                <marker id="arr-gold" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="arr-pink" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <rect x="24" y="18" width="284" height="146" rx="14" fill="rgba(106,195,255,0.07)" stroke="#6ac3ff" stroke-width="1.6" />
+              <text x="40" y="42" fill="#6ac3ff" font-size="13.5" font-weight="700">利润表（全年成绩单 · 权责发生制）</text>
+              <g fill="#b6c5e1" font-size="12">
+                <text x="40" y="67">营业收入：1,000</text>
+                <text x="40" y="89">减：成本 600（含折旧 120）</text>
+                <text x="40" y="111">减：费用 140 · 利息 20 · 税 60</text>
+              </g>
+              <rect x="40" y="123" width="250" height="28" rx="8" fill="rgba(142,240,209,0.14)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="165" y="142" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">净利润 = 180 万</text>
+
+              <rect x="414" y="18" width="302" height="146" rx="14" fill="rgba(240,201,106,0.07)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="430" y="42" fill="#f0c96a" font-size="13.5" font-weight="700">现金流量表（全年流水 · 收付实现制）</text>
+              <g fill="#b6c5e1" font-size="12">
+                <text x="430" y="67">CFO 经营：180+120+20−180−40 = <tspan fill="#8ef0d1" font-weight="700">+100</tspan></text>
+                <text x="430" y="89">CFI 投资：购置设备 CapEx = <tspan fill="#ff8fa3" font-weight="700">−600</tspan></text>
+                <text x="430" y="111">CFF 筹资：付息 20 + 分红 50 = <tspan fill="#ff8fa3" font-weight="700">−70</tspan></text>
+              </g>
+              <rect x="430" y="123" width="268" height="28" rx="8" fill="rgba(240,201,106,0.14)" stroke="#f0c96a" stroke-width="1" />
+              <text x="564" y="142" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">现金净变动 = −570 万</text>
+
+              <rect x="24" y="238" width="692" height="136" rx="14" fill="rgba(18,29,49,0.92)" stroke="#8b7bff" stroke-width="1.6" />
+              <text x="370" y="262" text-anchor="middle" fill="#eef4ff" font-size="13.5" font-weight="700">期末资产负债表（12 月 31 日快照：总资产 1,530 = 负债 400 + 权益 1,130）</text>
+              <rect x="42" y="274" width="316" height="86" rx="10" fill="rgba(255,255,255,0.03)" stroke="#33507d" stroke-width="1" />
+              <text x="56" y="294" fill="#6ac3ff" font-size="12.5" font-weight="700">资产端（合计 1,530）</text>
+              <text x="56" y="315" fill="#f0c96a" font-size="12" font-weight="700">货币资金：1,400 − 570 = 830</text>
+              <text x="56" y="335" fill="#ff8fa3" font-size="12">应收账款 180 · 存货 40</text>
+              <text x="56" y="353" fill="#b6c5e1" font-size="11.5">固定资产净值：600 − 折旧 120 = 480</text>
+
+              <rect x="382" y="274" width="316" height="86" rx="10" fill="rgba(255,255,255,0.03)" stroke="#33507d" stroke-width="1" />
+              <text x="396" y="294" fill="#8b7bff" font-size="12.5" font-weight="700">负债与所有者权益（合计 1,530）</text>
+              <text x="396" y="315" fill="#b6c5e1" font-size="12">长期借款（负债）：400</text>
+              <text x="396" y="335" fill="#b6c5e1" font-size="12">实收资本：1,000</text>
+              <text x="396" y="353" fill="#8ef0d1" font-size="12" font-weight="700">未分配利润：净利润 180 − 分红 50 = 130</text>
+
+              <path d="M 308 74 L 408 74" fill="none" stroke="#6ac3ff" stroke-width="2.2" marker-end="url(#arr-blue)" />
+              <text x="361" y="64" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">净利润+折旧</text>
+
+              <path d="M 220 164 L 220 190 L 544 190 L 544 232" fill="none" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#arr-mint)" />
+              <text x="382" y="183" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">净利润 − 分红 → 未分配利润（+130）</text>
+
+              <path d="M 642 164 L 642 218 L 116 218 L 116 232" fill="none" stroke="#f0c96a" stroke-width="2.2" marker-end="url(#arr-gold)" />
+              <text x="234" y="211" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">现金净变动 → 货币资金（830）</text>
+
+              <path d="M 332 238 L 332 138 L 408 138" fill="none" stroke="#ff8fa3" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-pink)" />
+              <text x="372" y="128" text-anchor="middle" fill="#ff8fa3" font-size="10.5">应收/存货</text>
+              <text x="372" y="153" text-anchor="middle" fill="#ff8fa3" font-size="10.5">吞掉现金</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 12-2：三大财务报表勾稽闭环（以“清风精密”为例）。未分配利润与货币资金两条主干道把三张表严密打平，应收账款与存货变动则实时调节经营现金流。</p>
+        </div>
+
+        <h2>5. 财报数据的两大量化地雷：公告日与 TTM</h2>
+        <p>
+          把全市场 5,000 多家公司过去十年的财报灌进量化库时，新手最容易一脚踩进两个隐蔽的日期与口径地雷。
+        </p>
+
+        <h3>地雷一：公告日（Announcement Date） vs 报告期末日（Period End）</h3>
+        <p>
+          财报记录里总有两个日期：<strong>报告期末日（<code>report_date</code>）</strong>表示账本统计到哪一天（固定为 3/31、6/30、9/30、12/31），<strong>公告日（<code>ann_date</code>）</strong>表示公司哪一天才把报表向全市场公开。审计需要时间，A 股法定披露窗口明确滞后于报告期末：
+        </p>
+        <ul>
+          <li><strong>年报</strong>（12 月 31 日）：次年 1 月 1 日至 <strong>4 月 30 日</strong>前披露；</li>
+          <li><strong>一季报</strong>（3 月 31 日）：当年 <strong>4 月 1 日至 4 月 30 日</strong>披露；</li>
+          <li><strong>半年报</strong>（6 月 30 日）：当年 <strong>7 月 1 日至 8 月 31 日</strong>披露；</li>
+          <li><strong>三季报</strong>（9 月 30 日）：当年 <strong>10 月 1 日至 10 月 31 日</strong>披露。</li>
+        </ul>
+        <p>
+          假如某公司 2025 年年报（<code>report_date = 2025-12-31</code>）在 <strong>2026 年 4 月 22 日</strong>才公告，而你的回测在 <code>2026-01-05</code> 调仓时按 <code>report_date &lt;= '2026-01-05'</code> 查库，就等于提前三个半月偷看了年报答案——这就是最致命的<span class="term">未来函数（Look-Ahead Bias）</span>！再加上部分公司事后会追溯重述往年财报（Restatement），专业回测必须构建<span class="term">点时数据（Point-in-Time，PIT）</span>，完整保留“历史任意一天当时市场看到的原始版本”（详见<a class="xref" href="chapter-16.html">第 16 章</a>）。
+        </p>
+
+        <h3>地雷二：把季报拼成可比的 TTM（滚动十二个月）与口径统一</h3>
+        <p>
+          拿到 2026 年三季报后，既不能拿已经过时十个月的 2025 年年报算 PE，也不能粗暴把三季报利润乘以 <code>4/3</code>——白酒、空调、旅游、基建都有极强季节性。行业标准口径是<span class="term">滚动十二个月（TTM）</span>：永远拼出最近连续 4 个完整季度。由于 A 股季报利润表和现金流量表披露的是<strong>年初至今累计值</strong>，拼接公式极其干净：
+        </p>
+        <div class="mathblock reveal">
+          TTM = 最新一期累计值 + 上一年年报全年值 − 上一年同期累计值
+          <span class="label">例：2025 年报 40 亿、2025 三季累计 32 亿、2026 三季累计 38 亿 ⇒ 2026 Q3 TTM = 38 + 40 − 32 = 46 亿元</span>
+        </div>
+        <p>
+          直观拆解就是 <code>2025 Q4 单季（40 − 32 = 8 亿） + 2026 Q1~Q3（38 亿） = 46 亿</code>，完整覆盖春夏秋冬四季。落地时还有三条口径铁律必须守住：第一，<strong>只有利润表和现金流量表这类“时期流量”才算 TTM，资产负债表的净资产、总资产是“时点存量”，绝不能拿四个季度相加</strong>；第二，上市公司同时披露母公司报表与<strong>合并报表</strong>，选股建模一律取合并报表中的<strong>归属于母公司股东的净利润（归母净利润）</strong>与<strong>归母净资产</strong>，这样才能与归属上市公司全体股东的总市值一一匹配，不被控股子公司的少数股东权益掺水；第三，遇到靠卖大楼或一次性政府补贴拉高净利润的公司，应进一步核对<strong>扣除非经常性损益后的净利润（扣非净利润）</strong>，避免把不可持续的横财误当成主业增长。
+        </p>
+
+        <h2>6. 财务排雷四指标：在回测前先过滤“纸面富贵”</h2>
+        <p>
+          用低 PE 或高 ROE 做基本面选股（<a class="xref" href="chapter-15.html">第 15 章</a>）时，排在榜首的常常混着几家估值便宜到离谱、实则造假或即将暴雷的价值陷阱。财务造假几乎总会在三张表的勾稽裂缝里留下指纹，以下是机构最常用的四大排雷网：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>排雷指标</th>
+                <th>计算口径</th>
+                <th>预警特征</th>
+                <th>背后的造假或经营风险</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 净现比</strong></td>
+                <td><code>经营现金流净额（CFO）÷ 净利润</code>（TTM 或 3 年累计）</td>
+                <td>连续多年 <strong>&lt; 0.8</strong>，甚至账面盈利而 CFO 长期为负</td>
+                <td>利润停留在纸面没换回真金白银，高度警惕虚增收入或下游回款恶化</td>
+              </tr>
+              <tr>
+                <td><strong>2. 应收账款异常膨胀</strong></td>
+                <td>比较<strong>应收账款同比增速</strong>与<strong>营收同比增速</strong></td>
+                <td>应收增速长期远高于营收增速（如营收 +15%、应收 +60%）</td>
+                <td>放松信用政策向渠道压货冲业绩，甚至虚构交易对手造假</td>
+              </tr>
+              <tr>
+                <td><strong>3. 存贷双高</strong></td>
+                <td>核对货币资金、有息负债占比及<code>利息收入 ÷ 平均货币资金</code></td>
+                <td>账上躺着巨额现金又背着高息借款，但存款利息收益率极低（如 &lt; 0.5%）</td>
+                <td>违背商业常识，常意味着资金被大股东违规占用、受限质押或现金科目直接造假</td>
+              </tr>
+              <tr>
+                <td><strong>4. 大额商誉减值隐患</strong></td>
+                <td><code>商誉 ÷ 归母净资产</code></td>
+                <td>商誉占净资产超过 <strong>30%</strong>，且被并购标的业绩承诺期将满</td>
+                <td>高溢价并购形成的商誉平时不摊销，子公司业绩一旦变脸即一次性计提巨额减值砸穿利润</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 12-4：基本面量化最常用的四大财务排雷指标。</p>
+        </div>
+
+        <p>
+          以<strong>存贷双高</strong>为例算笔常识账：账上写着 50 亿元货币资金，同时背着 40 亿元年息 6% 的高息债务（每年白付 2.4 亿元利息），可 50 亿元现金一年只产生 1,500 万元利息收入（收益率仅 0.3%）。正常企业绝不可能一边拿着几乎没利息的巨额现金躺账上、一边花 6% 高息借钱。A 股历史上多起轰动市场的白马股财务造假案，事发前两年在财报上都挂着这盏耀眼的红灯。
+        </p>
+
+        <h3>门店是真的，咖啡是真的，收入为什么还能是假的？——瑞幸咖啡 22 亿元造假拆解</h3>
+        <p>
+          前面四把筛子能挡住绝大多数粗制滥造的“纸面富贵”，可如果造假方本身就是财会高手，把三张表的表内勾稽也一并做成严丝合缝的闭环呢？2020 年震动中美资本市场的<strong>瑞幸咖啡 22 亿元财务造假案</strong>，给出了最反直觉、也最值钱的一堂课：<strong>大街上的门店是真的，App 下单排队取咖啡是真的，甚至咖啡本身也是真的，财报里的收入却依然可以是假的。</strong>
+        </p>
+        <p>
+          2020 年 1 月底，做空机构浑水（Muddy Waters）公开了一封长达 89 页的匿名做空报告。与常规盯着财报比率找漏洞不同，调研团队干了一件近乎笨拙却极其致命的<strong>另类数据交叉验真</strong>：派出上千名兼职与近百名全职调查员，在全国数十座城市的数百家真实门店蹲点 981 个完整营业日，从开门到打烊录制超过 <strong>11,260 小时</strong>客流录像，并收集核验了 <strong>25,843 张</strong>真实消费小票。当物理世界的真实数据与光鲜的季报摆在同一张桌上，两条精密嵌套的造假链条瞬间暴露无遗：
+        </p>
+        <ol>
+          <li><strong>链条一：收入端“跳号造单 + 抬高单价”，虚增约 22 亿元营收</strong>。调研团队将门店录像实数出的取杯量与消费者小票上的当日订单流水号逐一比对，发现小票流水号存在大量人为<strong>跳号</strong>——真实单店日均杯量远低于公司财报披露数字（报告估算 2019 年第三、四季度单店日均销量分别被夸大 69% 与 88%）；与此同时，瑞幸在补贴大战中大量派发低折扣券，真实单杯实付售价远低于账面宣称的净售价。2020 年 4 月 2 日，瑞幸公告承认内部特别委员会查明：2019 年第二至第四季度，公司通过向关联第三方虚构大额咖啡兑换券销售等手段，合计<strong>虚增营业收入约 22 亿元人民币</strong>。消息公布当日，瑞幸美股收盘暴跌 <strong>75.6%</strong>，两个多月后即从纳斯达克退市。</li>
+          <li><strong>链条二：支出端“虚增广告与虚拟采购”，在表面上做平三张表勾稽</strong>。回想本章第 4 节的三表闭环：如果瑞幸只凭空多写 22 亿元营收，账上要么冒出 22 亿元收不回来的应收账款（净现比立刻穿帮），要么多出 22 亿元根本不存在的假现金（银行函证与利息收益率立刻穿帮）。为了绕开表内审计与常规排雷指标，造假方在利润表另一端<strong>同步虚增了超过 13 亿元的成本与费用</strong>——重点借道虚假的<strong>广告营销费用投放</strong>与<strong>虚拟供应商原材料采购</strong>，把虚增收入对应的“假现金”再以“假费用”的名义名正言顺地流出表外、转回关联方闭环。结果在纸面上，应收账款没有失控，现金余额没有莫名鼓包，三张财务报表严丝合缝地打平了！</li>
+        </ol>
+        <p>
+          这一案例给所有基本面量化研究者敲响了一记永久警钟：<strong>纯靠表内会计勾稽与传统比率，挡不住“假收入配假支出”的全链路系统性造假。</strong>会计字段绝非物理世界的传感器真值——只有把财报数据拉出账本，与<strong>真实经营现金流细节、基本商业常识</strong>（例如发着大额满减券的补贴战里，单杯实付价凭什么逆势大涨）以及独立于上市公司的<strong>另类数据</strong>（第三方广告监测、脱敏消费流水、线下客流、物流运单与 App 活跃度等）交叉验真，才能在谎言爆雷前捕捉到“账本与现实互相打架”的裂痕。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">排雷信号怎么接进量化策略？</span>
+          <p>
+            实战有两条路：一是<strong>硬剔除</strong>，直接从股票池删掉净现比连续垫底、存贷双高或商誉占比极端的尾部高危股；二是把净现比和应计项目占比（<code>(净利润 − CFO) / 总资产</code>）做成连续的<strong>质量因子</strong>参与横截面打分（<a class="xref" href="chapter-15.html">第 15 章</a>、<a class="xref" href="chapter-24.html">第 24 章</a>），有条件的机构再叠加独立另类数据交叉验真，前者防黑天鹅暴雷，后者稳步提升组合夏普。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>行情按粒度分为 <strong>Tick / Level-2 逐笔、分钟 Bar 与日线 Bar</strong>；日线 OHLCV 是有损压缩，丢掉了日内路径顺序、流动性断点、主动买卖方向和涨跌停排队信息，清洗时务必核对量额单位。</li>
+            <li>除权除息参考价 <code>P<sub>ex</sub> = (P<sub>prev</sub> − D) / (1 + s)</code> 维持股东财富守恒；用不复权价直接算收益必出假暴跌。</li>
+            <li><strong>两套价格严守分工</strong>：算收益率与量价因子用<strong>后复权价</strong>（或按回测当日动态复权），严禁静态前复权跑历史回测；算下单股数、涨跌停和税费必须用<strong>当日不复权价</strong>。</li>
+            <li>资产负债表是时点快照，利润表按<strong>权责发生制</strong>记账，现金流量表按收付实现制记银行流水，三张表通过净利润、折旧、营运资本与货币资金严格打平。</li>
+            <li>财报回测必须按<strong>公告日（ann_date）</strong>对齐防止未来函数；流量科目用 <strong>TTM 滚动十二个月</strong>抹平季节性并认准合并报表归母口径，存量科目不做 TTM 累加。</li>
+            <li>净现比长期低于 0.8、应收增速远超营收、存贷双高伴极低利息率、高比例商誉是四大经典财务排雷指标；而瑞幸咖啡 22 亿元造假案证明，系统性“假收入配假支出”可绕开纯表内勾稽，必须结合现金流常识与独立另类数据交叉验真。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某股股权登记日收盘 30.00 元，次日实施“每 10 股转增 5 股 + 派现金 3 元”（无配股）。求除权除息参考价；若除权日收盘 20.30 元，当日真实收益率与单次复权乘数分别是多少？</summary>
+            <div class="quiz__a">
+              <p>先折算到每股：现金红利 <var>D</var> = 0.30 元，转增比例 <var>s</var> = 0.50 股。代入公式得除权除息参考价 = <code>(30.00 − 0.30) / (1 + 0.50) = 29.70 / 1.50 = 19.80 元</code>。</p>
+              <p>当日真实收益率（红利再投资口径）= <code>20.30 / 19.80 − 1 = +2.53%</code>（精确值 +2.525%）；单次复权乘数 <var>m</var><sub>t</sub> = <code>30.00 / 19.80 ≈ 1.5152</code>。如果不复权硬算，会被严重错算成 −32.33%。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：为什么量化回测不能一次性拉全历史“前复权”跑到底？正确的行情表该怎么存？</summary>
+            <div class="quiz__a">
+              <p>第一是<strong>未来信息泄漏</strong>：今天拉取的静态前复权把未来多年的复权因子除到了几年前的价格上，任何绝对价格阈值（如剔除 5 元以下低价股）或价格水平特征都会悄悄偷看未来，算术前复权还可能产生负价格；第二是<strong>实验不可复现</strong>：日后每次分红都会改写历史前复权价，旧模型与日志无法对账。</p>
+              <p>正确架构是底层永久存储<strong>不复权原始 OHLCV + 每日后复权因子 AF<sub>t</sub></strong>：算收益率与量价因子用后复权价（或按回测当日 <var>t</var> 现场做动态前复权），算下单手数、涨跌停和手续费用当日不复权价。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：某软件公司今年确认营收 500 万（收现 300 万，余款明年付），付现薪酬房租 260 万，年初付现买服务器 120 万（按 3 年直线折旧，今年折旧 40 万），不计利息与税。求营业利润、CFO 与 FCF。</summary>
+            <div class="quiz__a">
+              <p><strong>营业利润（权责发生制）</strong> = <code>500 − 260 − 40 = 200 万元</code>。</p>
+              <p><strong>经营现金流 CFO</strong>：直接法 = 销售收现 <code>300</code> − 工资房租付现 <code>260 = +40 万元</code>；间接法交叉验算 = 营业利润 <code>200</code> + 非现金折旧 <code>40</code> − 应收账款增加 <code>200 = +40 万元</code>，完全吻合！账面赚 200 万但净现比仅 0.20。</p>
+              <p><strong>自由现金流 FCF</strong> = <code>CFO − CapEx = 40 − 120 = −80 万元</code>（买服务器的 120 万属于投资活动资本开支）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某公司 2025 年报净利润 12.0 亿，2025 半年报 5.4 亿，2026 半年报 6.6 亿。求 2026 半年报后的 TTM 净利润；若该半年报于 2026 年 8 月 25 日盘后公告，回测最早哪天能用？</summary>
+            <div class="quiz__a">
+              <p>按公式拼接：<code>TTM = 6.6 + 12.0 − 5.4 = 13.2 亿元</code>（相当于把 2025 下半年 <code>12.0 − 5.4 = 6.6 亿</code> 与 2026 上半年 <code>6.6 亿</code> 拼成完整的四个季度）。</p>
+              <p>因为报告在 2026 年 8 月 25 日<strong>盘后</strong>才向全市场披露，回测系统最早只能在<strong>次一交易日（2026 年 8 月 26 日）</strong>开始使用，严禁按报告期末日回填到 6 月 30 日。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          手握干净的复权行情与无未来函数的财务底账后，怎么用数学标尺衡量一条策略曲线到底好不好、怎么靠分散化免费砍掉风险、又该给正期望信号押几成仓位？下一章直奔全书最硬核的数学基石——<a class="xref" href="chapter-13.html">第 13 章 · 收益、风险、组合分散与凯利公式</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

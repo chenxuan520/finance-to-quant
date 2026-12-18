@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 7 章 · 期货、远期与杠杆保证金 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从远期契约与中央对手方讲起，完整推导持有成本期货定价与基差收敛、IF 股指期货 5 天逐日盯市保证金与追保强平账本、Contango 与 Backwardation 展期损益，深拆 2020 年 WTI 负油价与原油宝穿仓惨剧，并厘清期货在量化对冲与 CTA 中的两大角色。"
+    />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="7">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 7 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>期货、远期与杠杆保证金</h1>
+
+        <p class="lead">
+          在前面几章里，<a class="xref" href="chapter-04.html">第 4 章</a>的股票、<a class="xref" href="chapter-05.html">第 5 章</a>的债券与<a class="xref" href="chapter-06.html">第 6 章</a>的 ETF 全部遵循“今天付足 100% 现金、立刻拿走现货”的逻辑。但真实产业和量化策略常面临两个刚需：一是<strong>今天锁定三个月后的交割价格</strong>，二是<strong>只用一小笔履约押金，去撬动或对冲近十倍体量的资产敞口</strong>。这就是<span class="term">远期</span>与<span class="term">期货</span>诞生的原点，也是杠杆杀伤力第一次正面登场的地方。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>期货如何诞生于产业对冲需求，以及<strong>场外远期</strong>与<strong>场内标准化期货</strong>在合约要素与<strong>中央对手方（CCP）</strong>上的本质区别；</li>
+            <li><strong>持有成本定价模型</strong> <var>F</var> = <var>S</var> · <var>e</var><sup>(<var>r</var> + <var>u</var> − <var>y</var>)<var>T</var></sup> 的每一项经济含义、<strong>基差</strong>收敛铁律与期现套利；</li>
+            <li>用 1 手沪深 300 股指期货（IF）走完 <strong>5 天逐日盯市完整账本</strong>，并用 Python 模拟杠杆反向膨胀、追保与强行平仓全过程；</li>
+            <li><strong>正向市场（Contango）</strong>与<strong>反向市场（Backwardation）</strong>的期限结构，算清油价横盘而原油 ETF 却大亏三成的展期磨损；</li>
+            <li>2020 年 4 月 <strong>WTI 原油跌至 −37.63 美元/桶</strong>与“原油宝”穿仓倒欠本金的底层合约与机制真相；</li>
+            <li>期货在量化体系里的两大角色：<strong>低成本 Beta 对冲工具</strong>与 <strong>CTA 双向趋势载体</strong>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 期货为什么存在：从远期契约到中央对手方</h2>
+        <p>
+          期货的起点不是投机，而是粮食贸易避险。设想北方农场主三个月后将收获 100 吨小麦，最怕丰收跌价血本无归；南方连锁面包坊三个月后必须采购 100 吨小麦，最怕旱灾涨价吃光利润。两人风险恰好相反，于是今天私下签一份合同：约定 9 月 15 日按 2,800 元/吨交割 100 吨小麦，届时无论市价涨到 3,500 元还是跌到 2,100 元都照此履约。这份私下定制、未来交割的合同，就是<span class="term">场外远期合约（Forward）</span>。
+        </p>
+        <p>
+          远期合约一放进大市场，立刻暴露三个死穴：第一，<strong>对手方违约风险</strong>——若届时麦价飙到 3,500 元，农场主极易毁约转卖他人多赚 7 万元，若跌到 2,100 元面包坊也可能赖账；第二，<strong>非标准化导致流动性枯竭</strong>——吨数、品级、交割地千差万别，中途极难找到下家转让；第三，<strong>价格不透明</strong>。
+        </p>
+        <p>
+          为此，现代交易所发明了<span class="term">场内标准化期货合约（Futures）</span>：把标的品质、交易单位（合约乘数）、最小变动价位、交割月份、涨跌停板与交割方式全部写死标准化，只留价格在公开订单簿竞价（见<a class="xref" href="chapter-10.html">第 10 章</a>）。更关键的是引入<span class="term">中央对手方（CCP）</span>——由交易所结算中心充当“所有买方的卖方、所有卖方的买方”，配合双向<strong>保证金</strong>与<strong>逐日盯市</strong>，把双边信用违约风险压到近乎为零。
+        </p>
+        <p>
+          以中金所<strong>沪深 300 股指期货（IF）</strong>为例：标的为沪深 300 指数，<strong>合约乘数 300 元/点</strong>（指数动 1 点盈亏 300 元），最小变动价位 0.2 点（60 元），合约月份为当月、下月及随后两季月，每日涨跌停板 ±10%，到期采取<strong>现金交割</strong>（按最后交易日指数最后两小时算术平均价划转现金差额）。同在一家交易所挂牌的还有上证 50（IH，乘数 300 元/点）、中证 500（IC，乘数 200 元/点）与中证 1000（IM，乘数 200 元/点）。而在商品市场（如上期所黄金 1,000 克/手、螺纹钢 10 吨/手、上海原油 1,000 桶/手），绝大多数合约采用<strong>实物交割</strong>——到期未平仓真要付全款接收符合质检标准的实物仓单。
+        </p>
+        <p>
+          期货市场还有两个跟股票完全不同的底层规则必须先刻进脑海：第一，<strong>零和持仓结构</strong>——股票的总股本由上市公司发行决定，而期货没有“发行人”，每一份新多单开仓，背后必有一份新空单同时开仓，全市场在任何时刻的总多头持仓量严格等于总空头持仓量，不计手续费，期货本身是纯粹的零和风险转移合约；第二，<strong>按“当日结算价”而非最后一笔收盘价清算</strong>——中国期货交易所通常取全天成交量加权平均价（股指期货取尾盘最后一小时加权平均价）作为当日结算价，专门用来防范大户在收盘最后 10 秒钟用一笔极端砸单人为打穿散户的维持保证金红线、制造恶意强平。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>场外远期合约（Forward）</th>
+                <th>场内期货合约（Futures）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>交易场所</strong></td>
+                <td>银行间或买卖双方私下场外（OTC）协商</td>
+                <td>集中化公开期货交易所（中金所、上期所、CME）</td>
+              </tr>
+              <tr>
+                <td><strong>合约条款</strong></td>
+                <td>按双方需求任意定制</td>
+                <td>高度标准化（除价格外所有要素固定）</td>
+              </tr>
+              <tr>
+                <td><strong>违约风险</strong></td>
+                <td>高：直接承担交易对手信用违约风险</td>
+                <td>极低：中央对手方（CCP）统一履约担保</td>
+              </tr>
+              <tr>
+                <td><strong>清算机制</strong></td>
+                <td>到期日一次性清算盈亏</td>
+                <td>缴纳保证金，强制逐日盯市（当日无负债结算）</td>
+              </tr>
+              <tr>
+                <td><strong>流动性</strong></td>
+                <td>差：难转让，绝大多数持有至交割</td>
+                <td>优：随时反向平仓，95% 以上合约不进入交割</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">场外远期与场内期货的核心分野在于标准化、中央对手方与逐日无负债清算三项基础设施。</p>
+
+        <h2>2. 期货定价与基差：持有成本模型与期现套利</h2>
+        <p>
+          期货价格绝不是“对未来现货价的盲猜”，而是由<strong>无套利原理</strong>钉死在现货价之上——一旦偏离“今天借钱买现货并持有到期”的总成本，套利盘立刻就能无风险锁定价差。这就是<span class="term">持有成本定价模型</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>F</var> = <var>S</var> · <var>e</var><sup>(<var>r</var> + <var>u</var> − <var>y</var>)<var>T</var></sup>
+          <span class="label">F 期货理论价，S 现货价，r 无风险融资利率，u 年化仓储保险成本，y 股息率或便利收益，T 剩余期限（年）</span>
+        </div>
+
+        <ul>
+          <li><strong>融资利率 <var>r</var> 与仓储成本 <var>u</var>（推高期货）</strong>：买现货占用全额资金损失利息，囤原油或金属还要交库容保险费；买期货省下这两笔开支，故期货理应贵出一截（股票指数无实体库容费，<var>u</var> = 0）。</li>
+          <li><strong>股息率或便利收益 <var>y</var>（压低期货）</strong>：持有一篮子现货股票能拿分红而期货拿不到，故须扣减股息率；紧缺商品握在手里可防工厂停工，这份“实物在手的安全溢价”叫<span class="term">便利收益</span>，同样压低期货价。</li>
+        </ul>
+        <p>
+          套入实数验算：沪深 300 现货 <var>S</var> = 4,000 点，<var>r</var> = 2.5%，预期股息率 <var>y</var> = 2.0%，<var>u</var> = 0，距交割 <var>T</var> = 0.5 年，则理论期货价为：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>F</var><sub>理论</sub> = 4,000 × <var>e</var><sup>(0.025 − 0.020) × 0.5</sup> = 4,000 × <var>e</var><sup>0.0025</sup> ≈ 4,010.01 点
+          <span class="label">利率高于股息率 0.5%，半年期理论期货比现货升水约 10.01 点</span>
+        </div>
+
+        <p>
+          现货与期货之差定义为<span class="term">基差（Basis）</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          基差（Basis） = 现货价格 <var>S</var> − 期货价格 <var>F</var>
+          <span class="label">期货便宜（F &lt; S，基差 &gt; 0）称“期货贴水”；期货贵（F &gt; S，基差 &lt; 0）称“期货升水”</span>
+        </div>
+
+        <p>
+          国内股指交易员口头也常直接报 <code>F − S</code>（如报“贴水 80 点”即期货比现货便宜 80 点），认准<strong>贴水 = 期货便宜、升水 = 期货贵</strong>即可杜绝混淆。无论盘中如何波动，<strong>到交割日（<var>T</var> → 0）基差必然严格收敛至 0</strong>，背后的橡皮筋力量就是<span class="term">期现套利</span>。把刚才那笔 4,000 点沪深 300 的账再往前推一步：假设理论上合理的半年期期货价是 4,010.01 点，但今天市场狂热，把期货报价硬生生炒到了 <strong>4,080 点</strong>（高估近 70 点）。套利机构只需立刻做三件事：按 2.5% 年利率借入 120 万元现金，在现货市场满仓买进沪深 300 ETF（对应 4,000 点现货），同时在期货市场卖出 1 手 4,080 点的 IF 空单，安稳拿到半年交割日。无论半年后大盘涨到 5,000 点还是跌到 3,000 点，现货赚的钱与期货亏的钱一分不差互相抵消，套利者付完半年 1.50 万元借款利息、收进 1.20 万元股息红利，最终稳稳锁住约 <code>(4,080 − 4,010) × 300 ≈ 21,000</code> 元无风险利润（扣除少量交易手续费）！海量套利盘一涌入，卖出期货打压期价、买入现货抬高现价，价差几分钟内就被拽回合理区间。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">A 股中证 500（IC）与中证 1000（IM）为何长期深度贴水？</span>
+          <p>
+            修复深度贴水（期货过便宜）需要反向套利——“卖空现货股票 + 买入便宜期货”。但在 A 股，融券借出几百只中小盘股不仅缺券源，年化借券费率还超过 8%，反向套利被堵住了半边门；与此同时，大量量化市场中性基金（见<a class="xref" href="chapter-21.html">第 21 章</a>）必须在期货端持续挂出海量空单对冲 Beta。卖压远超买盘，于是 IC/IM 常年出现年化 5%–10% 的深度贴水。
+          </p>
+        </div>
+
+        <h2>3. 核心硬核：保证金杠杆与逐日盯市 5 天完整账本</h2>
+        <p>
+          <strong>期货保证金不是按揭首付，而是履约押金。</strong>你没有向谁借 88% 的钱付利息，却完整背负了 <strong>100% 合约名义价值</strong>的全部盈亏：
+        </p>
+
+        <div class="mathblock reveal">
+          合约名义价值 = 期货点位 × 合约乘数 × 手数 &nbsp;&nbsp;|&nbsp;&nbsp; 实际杠杆倍数 = <span class="frac"><span>合约名义价值</span><span>当前账户权益</span></span>
+          <span class="label">分母是实时浮动的账户权益——亏钱会自动把实际杠杆推向失控！</span>
+        </div>
+
+        <p>
+          每天收盘后，交易所按当日结算价强制清算盈亏（<span class="term">逐日盯市</span>）。本例设<strong>初始保证金 12%</strong>、<strong>维持保证金 10%</strong>（按当日结算名义价值动态计算）。一旦收盘权益跌破维持保证金，期货公司立刻发<strong>追加保证金通知（Margin Call）</strong>，要求次日开盘前把权益<strong>一次性补回初始保证金水平（12%）</strong>；若拒不补足，风控系统开盘直接市价<strong>强行平仓</strong>。
+        </p>
+
+        <h3>1 手 IF 多头 5 天完整推演账本</h3>
+        <p>
+          建仓参数：1 手沪深 300 股指期货（IF）多头，乘数 <strong>300 元/点</strong>，第 0 天开仓价 <strong>4,000 点</strong>，合约名义价值 <code>4,000 × 300 = 1,200,000</code> 元（120 万元）。存入 12% 初始保证金 <strong>144,000 元</strong>（初始维持线 120,000 元，实际杠杆 <strong>8.33 倍</strong>）。跟踪随后 5 个交易日结算价 <code>4,060 → 3,980 → 3,900 → 3,860 → 4,020</code> 的账户剧变：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>交易日</th>
+                <th>当日结算价</th>
+                <th>当日盈亏</th>
+                <th>收盘账户权益</th>
+                <th>维持红线（10%）</th>
+                <th>实际杠杆</th>
+                <th>风控状态与动作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 0 天（开仓）</td>
+                <td>4,000 点</td>
+                <td>0 元</td>
+                <td>144,000 元</td>
+                <td>120,000 元</td>
+                <td>8.33 倍</td>
+                <td>建仓 1 手多头（名义 120.0 万）</td>
+              </tr>
+              <tr>
+                <td>第 1 天</td>
+                <td>4,060 点（+60）</td>
+                <td class="is-pos">+18,000 元</td>
+                <td class="is-pos">162,000 元</td>
+                <td>121,800 元</td>
+                <td>7.52 倍</td>
+                <td>盈利增厚权益，杠杆自动回落</td>
+              </tr>
+              <tr>
+                <td>第 2 天</td>
+                <td>3,980 点（−80）</td>
+                <td class="is-neg">−24,000 元</td>
+                <td>138,000 元</td>
+                <td>119,400 元</td>
+                <td class="is-gold">8.65 倍</td>
+                <td>低于初保但高于维保：暂不追保，禁新开仓</td>
+              </tr>
+              <tr>
+                <td>第 3 天</td>
+                <td>3,900 点（−80）</td>
+                <td class="is-neg">−24,000 元</td>
+                <td class="is-neg">114,000 元</td>
+                <td>117,000 元</td>
+                <td class="is-neg">10.26 倍</td>
+                <td class="is-neg">跌破维保！须追保 26,400 元回初保 140,400</td>
+              </tr>
+              <tr>
+                <td>第 4 天（路径 A：追保）</td>
+                <td>3,860 点（−40）</td>
+                <td class="is-neg">−12,000 元</td>
+                <td>128,400 元</td>
+                <td>115,800 元</td>
+                <td>9.02 倍</td>
+                <td>盘前补足 26,400 元，扛住探底未强平</td>
+              </tr>
+              <tr>
+                <td>第 5 天（路径 A：反弹）</td>
+                <td>4,020 点（+160）</td>
+                <td class="is-pos">+48,000 元</td>
+                <td class="is-pos">176,400 元</td>
+                <td>120,600 元</td>
+                <td>6.84 倍</td>
+                <td class="is-pos">累计入资 170,400，净赚 +6,000 元</td>
+              </tr>
+              <tr>
+                <td>第 4 天（路径 B：拒补）</td>
+                <td>3,880 点强平</td>
+                <td class="is-neg">−6,000 元</td>
+                <td class="is-neg">108,000 元</td>
+                <td>已清仓</td>
+                <td>0.00 倍</td>
+                <td class="is-neg">开盘低开强平出局，永久亏损 −36,000 元</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">第 3 天指数较开仓仅跌 2.50%（100 点），账户权益却蒸发 20.83%，实际杠杆从 8.33 倍反噬放大至 10.26 倍。</p>
+
+        <p>
+          这就是高杠杆最反直觉的致命机制：<strong>越亏钱，实际杠杆越高，离死亡越近。</strong>路径 B 的投资者仅仅因为拿不出 26,400 元追保资金，在第 4 天开盘跳空低开 3,880 点时被直接强平，永久锁定 25% 本金亏损；哪怕仅仅隔了一天指数便强势反弹到 4,020 点创出新高，也与已被清出牌桌的你毫无关系。在真实期货软件里，风控界面常把这套规则浓缩成一个叫<strong>风险度 = 持仓占用保证金 ÷ 客户权益</strong>的指标：只要风险度超过 100% 即触发追保（实务中期货公司通常在交易所保证金基础上额外加收 2% 至 5% 形成缓冲垫）。更极端的是遭遇突发黑天鹅后的<strong>连续一字涨跌停板</strong>：当合约被巨额卖单死死封在跌停板上、全市场没有一笔买盘成交时，风控系统想帮你强平也根本卖不出去；等到次日继续大幅低开才终于成交，账户权益早已跌穿零轴变成负数——这就是期货市场上人人闻之色变的<strong>穿仓（Negative Equity）</strong>，不仅本金归零，法律上还要倒欠期货公司一笔巨额债务。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 400" role="img" aria-label="期货 5 天逐日盯市保证金水位变化图，含初始保证金线、维持保证金红线、追保跃升路径与强平出局分支">
+              <defs>
+                <marker id="ch7-arr-mint" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch7-arr-coral" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="15" font-weight="700">1 手 IF 多头 5 天逐日盯市保证金水位与追保 / 强平分岔图</text>
+
+              <rect x="86" y="249" width="618" height="81" fill="rgba(255, 143, 163, 0.11)" />
+              <text x="694" y="320" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">追保 / 强平警戒区（跌破 10% 维持保证金红线）</text>
+
+              <g stroke="#243756" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="86" y1="87" x2="704" y2="87" />
+                <line x1="86" y1="141" x2="704" y2="141" />
+                <line x1="86" y1="195" x2="704" y2="195" />
+                <line x1="86" y1="303" x2="704" y2="303" />
+              </g>
+
+              <g fill="#8499bd" font-size="12" text-anchor="end">
+                <text x="76" y="64">19 万</text>
+                <text x="76" y="91">18 万</text>
+                <text x="76" y="145">16 万</text>
+                <text x="76" y="199">14 万</text>
+                <text x="76" y="253">12 万</text>
+                <text x="76" y="307">10 万</text>
+                <text x="76" y="334">9 万</text>
+              </g>
+
+              <line x1="86" y1="330" x2="710" y2="330" stroke="#46587a" stroke-width="1.6" />
+              <line x1="86" y1="54" x2="86" y2="330" stroke="#46587a" stroke-width="1.6" />
+
+              <g fill="#8499bd" font-size="12" text-anchor="middle">
+                <text x="110" y="352">D0 开仓</text>
+                <text x="212" y="352">D1 收盘</text>
+                <text x="314" y="352">D2 收盘</text>
+                <text x="416" y="352">D3 收盘</text>
+                <text x="554" y="352">D4 收盘</text>
+                <text x="672" y="352">D5 收盘</text>
+              </g>
+
+              <line x1="86" y1="184.2" x2="704" y2="184.2" stroke="#f0c96a" stroke-width="1.6" stroke-dasharray="6 4" />
+              <text x="608" y="176" text-anchor="start" fill="#f0c96a" font-size="11">初保线 12%（14.4 万）</text>
+
+              <line x1="86" y1="249" x2="704" y2="249" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="6 4" />
+              <text x="96" y="266" text-anchor="start" fill="#ff8fa3" font-size="11" font-weight="700">维持保证金红线（10% ≈ 12.0 万）</text>
+
+              <path
+                d="M 110,184.2 L 212,135.6 L 314,200.4 L 416,265.2"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+
+              <line x1="416" y1="265.2" x2="446" y2="198" stroke="#8ef0d1" stroke-width="2.4" stroke-dasharray="4 3" marker-end="url(#ch7-arr-mint)" />
+              <rect x="444" y="142" width="132" height="36" rx="8" fill="rgba(17, 39, 54, 0.94)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="510" y="158" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">路径 A：追保 +2.64 万</text>
+              <text x="510" y="172" text-anchor="middle" fill="#b6c5e1" font-size="10">权益补回 14.04 万</text>
+
+              <path
+                d="M 446,193.9 L 554,226.3 L 672,96.7"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+
+              <line x1="416" y1="265.2" x2="508" y2="280.4" stroke="#ff8fa3" stroke-width="2.4" stroke-dasharray="5 4" marker-end="url(#ch7-arr-coral)" />
+              <g stroke="#ff8fa3" stroke-width="2.5">
+                <line x1="510" y1="275" x2="522" y2="287" />
+                <line x1="522" y1="275" x2="510" y2="287" />
+              </g>
+              <text x="530" y="280" fill="#ff8fa3" font-size="11" font-weight="700">路径 B：未补足 → 3,880 点强平</text>
+              <text x="530" y="295" fill="#b6c5e1" font-size="10">剩余 10.80 万，永久出局错失反弹</text>
+
+              <circle cx="110" cy="184.2" r="5" fill="#eef4ff" />
+              <text x="110" y="168" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">14.40 万</text>
+              <text x="110" y="206" text-anchor="middle" fill="#8499bd" font-size="10">4,000 点</text>
+
+              <circle cx="212" cy="135.6" r="5.5" fill="#6ac3ff" />
+              <text x="212" y="114" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">16.20 万</text>
+              <text x="212" y="128" text-anchor="middle" fill="#8499bd" font-size="10">4,060 点（7.52 倍）</text>
+
+              <circle cx="314" cy="200.4" r="5.5" fill="#f0c96a" />
+              <text x="314" y="220" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">13.80 万</text>
+              <text x="314" y="234" text-anchor="middle" fill="#8499bd" font-size="10">3,980 点（8.65 倍）</text>
+
+              <circle cx="416" cy="265.2" r="6" fill="#ff8fa3" />
+              <text x="396" y="286" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">11.40 万（触发追保！）</text>
+              <text x="396" y="300" text-anchor="end" fill="#8499bd" font-size="10">3,900 点（10.26 倍杠杆）</text>
+
+              <circle cx="446" cy="193.9" r="4.5" fill="#8ef0d1" />
+
+              <circle cx="554" cy="226.3" r="5.5" fill="#8ef0d1" />
+              <text x="568" y="224" fill="#8ef0d1" font-size="11" font-weight="700">12.84 万</text>
+              <text x="568" y="238" fill="#8499bd" font-size="10">3,860 点</text>
+
+              <circle cx="672" cy="96.7" r="6" fill="#8ef0d1" />
+              <text x="672" y="76" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">17.64 万</text>
+              <text x="672" y="89" text-anchor="middle" fill="#b6c5e1" font-size="10">4,020 点（净赚 +0.6 万）</text>
+
+              <g font-size="11" fill="#b6c5e1">
+                <line x1="100" y1="382" x2="124" y2="382" stroke="#6ac3ff" stroke-width="3" />
+                <text x="130" y="386">第 0–3 天共同轨迹</text>
+                <line x1="274" y1="382" x2="298" y2="382" stroke="#8ef0d1" stroke-width="3" />
+                <text x="304" y="386">路径 A：按时追保撑过震荡</text>
+                <line x1="490" y1="382" x2="514" y2="382" stroke="#ff8fa3" stroke-width="2.4" stroke-dasharray="5 4" />
+                <text x="520" y="386">路径 B：未追保被强行平仓</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 7-1：逐日盯市把“账面浮亏”变成每日必须用现钱结清的硬约束；扛不过第 3 天夜里的维持红线，便无缘第 5 天的反弹利润。</p>
+        </div>
+
+        <p>
+          下面用纯 Python 写一个逐日盯市保证金清算引擎，复现上述 5 天两条分岔路径，你也可以替换自己的压力行情测试生存边界：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ch07_margin_mtm_sim.py · 逐日盯市保证金与强平模拟引擎</figcaption>
+          <pre class="code-walk__code"><code>def simulate_margin_account(
+    prices,
+    multiplier=300,
+    lots=1,
+    init_rate=0.12,
+    maint_rate=0.10,
+    auto_topup=True,
+    force_liq_price=None,
+):
+    """模拟多头期货账户逐日盯市、追保与强行平仓全过程"""
+    prev_price = prices[0]
+    equity = prev_price * multiplier * lots * init_rate            <b class="cw-tag">1</b>
+    total_deposited = equity
+
+    for day, settle in enumerate(prices[1:], start=1):
+        daily_pnl = (settle - prev_price) * multiplier * lots      <b class="cw-tag">2</b>
+        equity += daily_pnl
+        close_equity = equity
+        notional = settle * multiplier * lots
+        maint_req = notional * maint_rate
+        init_req = notional * init_rate
+        leverage = notional / close_equity if close_equity &gt; 0 else float("inf")
+
+        margin_call = 0.0
+        if close_equity &lt; maint_req:                               <b class="cw-tag">3</b>
+            margin_call = init_req - close_equity
+            if auto_topup:
+                equity += margin_call
+                total_deposited += margin_call                     <b class="cw-tag">4</b>
+            else:
+                liq_p = force_liq_price if force_liq_price else settle
+                equity = close_equity + (liq_p - settle) * multiplier * lots  <b class="cw-tag">5</b>
+                print(
+                    f"第 {day} 天收盘触发追保未补 -&gt; 次日强平 @ {liq_p} 点 | "
+                    f"剩余 {equity:,.0f} 元 | 净盈亏 {equity - total_deposited:+,.0f} 元"
+                )
+                return equity, equity - total_deposited
+
+        print(
+            f"第 {day} 天 | 结算 {settle} | 盈亏 {daily_pnl:+,.0f} | "
+            f"收盘权益 {close_equity:,.0f} | 杠杆 {leverage:.2f}x | 追保 {margin_call:,.0f}"
+        )
+        prev_price = settle
+
+    return equity, equity - total_deposited
+
+
+path = [4000, 4060, 3980, 3900, 3860, 4020]
+print("=== 路径 A: 按时追加保证金 ===")
+simulate_margin_account(path, auto_topup=True)
+print("=== 路径 B: 拒绝追保 -&gt; 次日 3880 强平 ===")
+simulate_margin_account(path, auto_topup=False, force_liq_price=3880)</code></pre>
+          <ol class="code-walk__notes">
+            <li>开仓按 12% 初始保证金存入 <code>144,000</code> 元，即刻背负 <code>1,200,000</code> 元名义敞口。</li>
+            <li>每日按 <code>(当日结算价 − 前日结算价) × 乘数 × 手数</code> 结转盈亏，并基于收盘权益重算实时杠杆。</li>
+            <li>一旦收盘权益跌破 10% 维持保证金，追保金额按 <code>初始保证金 − 收盘权益</code> 计算，须补满回 12%。</li>
+            <li>路径 A 补缴 <code>26,400</code> 元计入总投入，撑过第 4 天探底，第 5 天录得净盈利 <code>+6,000</code> 元。</li>
+            <li>路径 B 拒补触发次日 <code>3,880</code> 点市价强平，再吃 <code>6,000</code> 元低开滑点，永久亏损 <code>−36,000</code> 元出局。</li>
+          </ol>
+        </figure>
+
+        <h2>4. 期限结构与展期收益：为什么油价没跌，原油 ETF 却亏了 30%</h2>
+        <p>
+          期货合约有固定到期日，想长期做多原油或指数，必须在近月到期前卖出近月、买入远月，即<span class="term">换月 / 展期（Roll Over）</span>。把同品种各到期月份价格连成曲线，就是<span class="term">期限结构</span>，分为两种形态：<strong>正向市场（Contango，期货升水）</strong>表现为远月贵于近月（<var>F</var><sub>远</sub> &gt; <var>F</var><sub>近</sub>），常见于高仓储成本商品；<strong>反向市场（Backwardation，期货贴水）</strong>表现为远月便宜于近月（<var>F</var><sub>远</sub> &lt; <var>F</var><sub>近</sub>），常见于现货紧缺商品与 A 股贴水股指期货。
+        </p>
+        <p>
+          手算一笔原油账，看懂 Contango 如何悄悄放干多头的血：假设原油现货全年横盘在 <strong>60 美元/桶</strong>，但每月换月时近月 60 美元、次月 62 美元（月度升水 3.33%）。你起初花 60,000 美元买入 1,000 桶近月合约：
+        </p>
+        <ul>
+          <li><strong>第 1 次换月</strong>：按 60 美元卖出 1,000 桶，拿 60,000 美元买 62 美元远月，只能买回 <code>60,000 ÷ 62 = 967.74</code> 桶，头寸缩水 3.23%！</li>
+          <li><strong>1 个月后</strong>：远月变成新近月，基差收敛跌回现货 60 美元，账户只剩 <code>967.74 × 60 = 58,064.52</code> 美元。</li>
+          <li><strong>12 个月连续换月</strong>：账户每月乘以 <code>60 ÷ 62</code>，满一年残值系数为 <code>(60 ÷ 62)<sup>12</sup> ≈ 0.6747</code>——<strong>现货油价一分未跌，原油期货 ETF 却实打实亏掉了 32.53%！</strong></li>
+        </ul>
+        <p>
+          相反，在 <strong>Backwardation（贴水）</strong>市场里（近月 60、远月 58），多头每次卖 60 买 58，持仓桶数按 <code>60 ÷ 58</code> 稳步增厚，横盘一年反赚 <strong>+50.20%</strong>！这个规律在 A 股量化里催生了一种极受机构欢迎的经典操作——<strong>贴水股指期货多头替代</strong>：假设中证 500 现货指数在 5,000 点，而半年后到期的 IC 期货深度贴水 4%、仅报 4,800 点（1 手名义价值 96 万元）。原本想花 100 万元买中证 500 ETF 的投资者，可以改拿其中 20 万元作保证金开 1 手 IC 多头（实现精确的 1 倍无杠杆指数敞口，绝不借此赌高杠杆），剩下 80 万元安稳买年化 2.0% 的货币基金或国债逆回购。只要拿满半年，期货贴水向现货收敛白白送出 +4.0% 的正展期收益，叠加现金利息，相当于在不增加任何大盘风险的前提下，稳稳做出了大幅跑赢指数现货的增强收益！期货多头总收益因此严格由三部分构成：
+        </p>
+
+        <div class="mathblock reveal">
+          期货多头总收益 ≈ 现货价格变动 + 展期收益（Roll Yield） + 保证金无风险利息
+          <span class="label">Contango 带来负展期磨损（高买远月、低卖近月），Backwardation 贡献正展期收益</span>
+        </div>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 360" role="img" aria-label="Contango 升水与 Backwardation 贴水期货期限结构曲线及换月展期收益方向示意图">
+              <defs>
+                <marker id="ch7-ts-coral" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ff8fa3" />
+                </marker>
+                <marker id="ch7-ts-mint" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch7-ts-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <rect x="14" y="14" width="356" height="332" rx="16" fill="rgba(255, 143, 163, 0.04)" stroke="rgba(255, 143, 163, 0.28)" stroke-width="1.2" />
+              <text x="192" y="42" text-anchor="middle" fill="#ff8fa3" font-size="14" font-weight="700">正向市场 · Contango（期货升水）</text>
+              <text x="192" y="61" text-anchor="middle" fill="#8499bd" font-size="11">远月价格 &gt; 近月价格（仓储成本与融资利率占优）</text>
+
+              <line x1="58" y1="252" x2="344" y2="252" stroke="#46587a" stroke-width="1.4" />
+              <line x1="58" y1="84" x2="58" y2="252" stroke="#46587a" stroke-width="1.4" />
+              <text x="50" y="96" text-anchor="end" fill="#8499bd" font-size="10">$66</text>
+              <text x="50" y="156" text-anchor="end" fill="#8499bd" font-size="10">$62</text>
+              <text x="50" y="216" text-anchor="end" fill="#8499bd" font-size="10">$60</text>
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="90" y="270">近月 M1</text>
+                <text x="170" y="270">次月 M2</text>
+                <text x="250" y="270">远月 M3</text>
+                <text x="322" y="270">远月 M4</text>
+              </g>
+
+              <line x1="58" y1="212" x2="342" y2="212" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.8" />
+              <text x="340" y="227" text-anchor="end" fill="#6ac3ff" font-size="10">现货水平线 $60</text>
+
+              <path d="M 90,212 Q 170,156 322,102" fill="none" stroke="#ff8fa3" stroke-width="3" stroke-linecap="round" />
+              <circle cx="90" cy="212" r="5" fill="#6ac3ff" />
+              <circle cx="170" cy="160" r="5.5" fill="#ff8fa3" />
+              <circle cx="250" cy="126" r="4.5" fill="#ff8fa3" />
+              <circle cx="322" cy="102" r="4.5" fill="#ff8fa3" />
+
+              <path d="M 96,204 Q 116,162 160,158" fill="none" stroke="#f0c96a" stroke-width="2" marker-end="url(#ch7-ts-gold)" />
+              <text x="114" y="148" text-anchor="middle" fill="#f0c96a" font-size="10" font-weight="700">卖 $60 → 买 $62</text>
+
+              <path d="M 170,168 L 170,204" fill="none" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="3 2" marker-end="url(#ch7-ts-coral)" />
+              <text x="234" y="191" text-anchor="middle" fill="#ff8fa3" font-size="10">临近到期向现货滑落</text>
+
+              <rect x="30" y="286" width="324" height="44" rx="10" fill="rgba(255, 143, 163, 0.12)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="192" y="305" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">多头承受负展期磨损（Roll Drag）</text>
+              <text x="192" y="322" text-anchor="middle" fill="#b6c5e1" font-size="10">现货不动，每次换月桶数缩水（60÷62）</text>
+
+              <rect x="390" y="14" width="356" height="332" rx="16" fill="rgba(142, 240, 209, 0.04)" stroke="rgba(142, 240, 209, 0.28)" stroke-width="1.2" />
+              <text x="568" y="42" text-anchor="middle" fill="#8ef0d1" font-size="14" font-weight="700">反向市场 · Backwardation（期货贴水）</text>
+              <text x="568" y="61" text-anchor="middle" fill="#8499bd" font-size="11">远月价格 &lt; 近月价格（现货紧缺或空头套保占优）</text>
+
+              <line x1="434" y1="252" x2="720" y2="252" stroke="#46587a" stroke-width="1.4" />
+              <line x1="434" y1="84" x2="434" y2="252" stroke="#46587a" stroke-width="1.4" />
+              <text x="426" y="114" text-anchor="end" fill="#8499bd" font-size="10">$60</text>
+              <text x="426" y="170" text-anchor="end" fill="#8499bd" font-size="10">$58</text>
+              <text x="426" y="232" text-anchor="end" fill="#8499bd" font-size="10">$54</text>
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="466" y="270">近月 M1</text>
+                <text x="546" y="270">次月 M2</text>
+                <text x="626" y="270">远月 M3</text>
+                <text x="698" y="270">远月 M4</text>
+              </g>
+
+              <line x1="434" y1="110" x2="718" y2="110" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.8" />
+              <text x="716" y="102" text-anchor="end" fill="#6ac3ff" font-size="10">现货水平线 $60</text>
+
+              <path d="M 466,110 Q 546,166 698,224" fill="none" stroke="#8ef0d1" stroke-width="3" stroke-linecap="round" />
+              <circle cx="466" cy="110" r="5" fill="#6ac3ff" />
+              <circle cx="546" cy="166" r="5.5" fill="#8ef0d1" />
+              <circle cx="626" cy="200" r="4.5" fill="#8ef0d1" />
+              <circle cx="698" cy="224" r="4.5" fill="#8ef0d1" />
+
+              <path d="M 472,118 Q 492,162 536,166" fill="none" stroke="#f0c96a" stroke-width="2" marker-end="url(#ch7-ts-gold)" />
+              <text x="492" y="185" text-anchor="middle" fill="#f0c96a" font-size="10" font-weight="700">卖 $60 → 买 $58</text>
+
+              <path d="M 546,158 L 546,118" fill="none" stroke="#8ef0d1" stroke-width="2" stroke-dasharray="3 2" marker-end="url(#ch7-ts-mint)" />
+              <text x="614" y="139" text-anchor="middle" fill="#8ef0d1" font-size="10">临近到期向现货贴水收敛</text>
+
+              <rect x="406" y="286" width="324" height="44" rx="10" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="568" y="305" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">多头赚取正展期收益（Roll Yield）</text>
+              <text x="568" y="322" text-anchor="middle" fill="#b6c5e1" font-size="10">现货不动，每次换月份额增厚（60÷58）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 7-2：期限结构斜率决定了“时间站在多头还是空头一边”。深升水市场死拿多头，哪怕猜对大方向也可能被换月成本慢慢耗干。</p>
+        </div>
+
+        <h2>5. 经典案例深拆：2020 年 4 月 WTI 负油价与“原油宝”穿仓</h2>
+        <p>
+          2020 年 4 月 20 日，芝加哥商品交易所（CME）WTI 原油 2020 年 5 月期货合约（CLK0）在倒数第二个交易日收盘结算价竟砸到 <strong>−37.63 美元/桶</strong>，彻底击碎了“商品价格最低归零、不加杠杆最多亏光本金”的幻觉。这场灾难由三道机械链条咬死引发：
+        </p>
+        <ol>
+          <li><strong>实物交割与库欣库容耗尽</strong>：WTI 期货强制在俄克拉荷马州内陆枢纽库欣（Cushing）<strong>实物交割</strong>。疫情封锁令全球航空停摆、原油需求骤降，而产油国仍在增产，库欣油罐逼近满载且剩余商业库容被贸易商锁死。没有储油罐的纯金融多头若 4 月 21 日最后交易日前不平仓，将被迫接货并承担天价违约与仓储罚单。</li>
+          <li><strong>负价格机制开启与尾盘踩踏</strong>：CME 早在 4 月 15 日即公告系统支持负价格报价。绝大多数专业机构（如 USO）早在 4 月初提前换月至 6 月合约，唯独部分滞后移仓的多头把巨量筹码拖到最后关头。4 月 20 日尾盘，金融多头不计代价甩卖接货义务，盘口买盘彻底枯竭，极少数手握空罐的现货商一路砸穿零轴至 −40.32 美元，结算价定格 <strong>−37.63 美元/桶</strong>。</li>
+          <li><strong>过晚移仓 + TAS 结算价穿仓陷阱</strong>：境内某银行面向个人发行的“原油宝”挂钩 WTI 期货，竟将移仓日定在 4 月 20 日 22:00（距到期仅剩一天），并在夜盘停止客户交易后使用 CME 的 <strong>TAS（按当日结算价成交）</strong>指令集中移仓。假设客户在 20 美元/桶无杠杆花 20,000 美元买入 1,000 桶，本以为跌到 0 最多亏 2 万美元；结算价跌到 −37.63 美元后，每桶亏损 <code>20 − (−37.63) = 57.63</code> 美元，1,000 桶总亏 <strong>57,630 美元</strong>——本金归零不算，账面瞬间<strong>穿仓倒欠银行 37,630 美元</strong>！更深远的金融工程冲击发生在当晚的期权定价系统里：华尔街沿用了 47 年、把资产价格假定为对数正态分布（即价格永远必须大于 0）的经典 Black-Scholes 定价公式瞬间报错崩溃，CME 不得不连夜将能源期权清算模型紧急切换为允许负价格的 <strong>Bachelier 正态模型</strong>（我们将在<a class="xref" href="chapter-08.html">第 8 章</a>展开期权定价模型）。</li>
+        </ol>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">血的教训：你买的不是实物原油，是一份带交割义务的合约</span>
+          <p>
+            只要合约末端存在无限履约处置成本，衍生品价格下限就不是 0。触碰任何挂钩期货的产品前，必须查清三件事：实物交割还是现金交割？在到期前几天完成移仓？极端流动性枯竭时强平与穿仓边界在哪？忽略合约机制去“抄底便宜商品”，本质上是在空手接飞刀。
+          </p>
+        </div>
+
+        <h2>6. 期货在量化体系中的两大核心角色</h2>
+        <p>
+          对失控的赌徒，期货是绞肉机；但对严守风险预算的量化研究者，期货是策略体系里最锋利的两件工业级零件：
+        </p>
+        <ul>
+          <li><strong>角色一：低成本 Beta 对冲工具（市场中性策略，见<a class="xref" href="chapter-21.html">第 21 章</a>）</strong>。假设你的多因子组合（见<a class="xref" href="chapter-15.html">第 15 章</a>）持有 750 万元股票，预期每年跑赢中证 500 指数 12%，但你想剥离大盘暴跌风险。用融券做空 500 只股票缺券且贵；而只需在期货端拨出约 150 万元保证金加 100 万元备用缓冲，即可卖出 750 万元 IC 指数空单精准锁定 Beta，让资金利用率跃升一个台阶。当然，对冲并非免费的午餐——除了必须把长期贴水成本计入策略损益表，还要面对<strong>基差剧烈波动风险</strong>：若市场情绪骤变令期货在短期内突然从平水急跌至深贴水，期货空单虽然短期多赚了钱，但一旦市场反弹贴水急剧收敛，空单也会承受额外的基差回撤，导致股票多头与期货空头短期不再严丝合缝。</li>
+          <li><strong>角色二：全天候跨品种双向趋势与套利载体（CTA 策略，见<a class="xref" href="chapter-22.html">第 22 章</a>）</strong>。期货天生支持无摩擦双向开空与开多，且把股指、国债、黑色、有色、能化与农产品装进同一个低相关接口。当高通胀宏观周期引发股债双杀时（见<a class="xref" href="chapter-09.html">第 9 章</a>），商品单边趋势常令趋势跟踪型 CTA 逆势大赚，提供珍贵的“危机 Alpha”；此外，大量专业商品量化团队还围绕本章第 4 节讲过的期限结构与产业链关系，系统化开展<strong>展期收益因子策略</strong>（做多深贴水品种、做空深升水品种）与<strong>跨品种价差套利</strong>（如炼焦煤与焦炭的利润套利、大豆与豆粕豆油的压榨套利），进一步平滑整体净值曲线。</li>
+        </ul>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">量化风控铁律：永远按“名义价值”而非“保证金”算仓位</span>
+          <p>
+            账户有 100 万元，拿 14.4 万元保证金买了 1 手名义价值 120 万元的 IF，你的真实仓位不是 14.4%，而是 <strong>120% 满仓带杠杆</strong>！专业团队永远按“名义价值 ÷ 总账户权益”并结合资产波动率（见<a class="xref" href="chapter-13.html">第 13 章</a>与<a class="xref" href="chapter-19.html">第 19 章</a>）管理风险预算，绝不盯着“可用资金还剩 85%”就盲目加仓。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>期货通过<strong>标准化条款</strong>、<strong>中央对手方（CCP）</strong>与<strong>逐日盯市</strong>，根除了场外远期流动性枯竭与违约痛点。</li>
+            <li>期货理论价遵循 <var>F</var> = <var>S</var> · <var>e</var><sup>(<var>r</var> + <var>u</var> − <var>y</var>)<var>T</var></sup>；<strong>基差（现货 − 期货）</strong>在期现套利牵引下于到期日收敛为 0。</li>
+            <li>保证金是履约押金而非首付；亏损反向推高实际杠杆，跌破维持保证金且未补回初始保证金将触发强平。</li>
+            <li><strong>Contango（升水）</strong>令长期多头承受持续负展期磨损，<strong>Backwardation（贴水）</strong>则贡献正展期收益。</li>
+            <li>2020 年 WTI 负油价惨剧揭示：实物交割合约没有 0 元地板，滞后移仓与 TAS 结算可在流动性枯竭日引发穿仓。</li>
+            <li>期货在量化中承担<strong>市场中性 Beta 对冲</strong>与 <strong>CTA 双向趋势</strong>两大核心角色，仓位必须按名义价值计量。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：中证 1000 股指期货（IM）合约乘数 200 元/点，现报 6,000 点。存入 200,000 元买入 1 手多头，求名义价值、初始实际杠杆，以及跌多少点会亏光 50% 本金。</summary>
+            <div class="quiz__a">
+              <p>名义价值 = <code>6,000 × 200 = 1,200,000</code> 元；初始实际杠杆 = <code>1,200,000 ÷ 200,000 = 6.00</code> 倍；亏掉 50%（100,000 元）只需下跌 <code>100,000 ÷ 200 = 500</code> 点（跌至 5,500 点，现货跌幅仅 8.33%）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：1 手 IF 多头 4,000 点开仓（乘数 300，存入初始保证金 144,000 元）。分别计算：（1）固定维持线 120,000 元的追保点位；（2）动态维持线（当日名义 × 10%）的追保点位；（3）本金彻底清零穿仓的点位。</summary>
+            <div class="quiz__a">
+              <p><strong>（1）固定维持线</strong>：可亏 24,000 元即 80 点，跌破 <strong>3,920.00 点</strong>触发追保；<strong>（2）动态维持线</strong>：解 <code>144,000 + (P − 4,000) × 300 &lt; 30P</code> 得 <var>P</var> &lt; <strong>3,911.11 点</strong>（跌 88.89 点）；<strong>（3）清零线</strong>：亏光 144,000 元对应 480 点，跌至 <strong>3,520.00 点</strong>（跌幅正好 12%）权益归零，再跌即穿仓。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：原油现货全年横盘 70.0 美元，每月换月近月 70.0 美元、次月 71.4 美元（Contango 升水 2.0%）。满仓做多滚动 12 次（略去费息），估算单月展期磨损与全年累计亏损率。</summary>
+            <div class="quiz__a">
+              <p>单月持仓缩放比例 = <code>70.0 ÷ 71.4 ≈ 0.980392</code>，单月展期磨损约 <strong>−1.96%</strong>；12 个月复利残值 = <code>(70.0 ÷ 71.4)<sup>12</sup> ≈ 0.7885</code>，现货一分没跌，全年累计亏损却高达 <strong>−21.15%</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：现货指数 3,500 点，无风险利率 3.0%，预期股息率 1.5%，仓储成本 0，求半年期（T = 0.5）理论期货价；若市面报价 3,580 点，如何构造无风险期现套利？</summary>
+            <div class="quiz__a">
+              <p>理论价 = <code>3,500 × e<sup>(0.030 − 0.015) × 0.5</sup> = 3,500 × e<sup>0.0075</sup> ≈ 3,526.35</code> 点。市面 3,580 点显著高估 <strong>53.65 点</strong>，可执行<strong>正向期现套利</strong>：按 3.0% 利率融资买入等值现货一篮子股票（或 ETF），同时卖出 3,580 点半年期期货空单，持有至交割日平仓，扣除成本并收进股息后无风险锁定约 53.65 点超额利差。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          期货把买卖双方的盈亏对称焊死在一条直线上。但如果我只愿付一笔封顶的保费，换取“涨了敞开大赚、跌了绝不追保爆仓”的非对称结构，金融工程怎么做？下一章走进衍生品皇冠上的明珠：<a class="xref" href="chapter-08.html">第 8 章 · 期权：非线性收益与波动率定价</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

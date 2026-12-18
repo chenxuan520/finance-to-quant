@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 1 章 · 货币、通胀与时间价值 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从以物易物的拓扑困境讲清货币起源与格雷欣法则，拆解 MV=PQ 通胀与财富再分配、精确费雪公式、复利 72 法则，并用 Python 实现净现值 NPV 与二分法 IRR。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 1 章 · 货币、通胀与时间价值" />
+    <meta
+      property="og:description"
+      content="从以物易物的拓扑困境讲清货币起源与格雷欣法则，拆解 MV=PQ 通胀与财富再分配、精确费雪公式、复利 72 法则，并用 Python 实现净现值 NPV 与二分法 IRR。"
+    />
+    <meta property="og:url" content="https://books.androidftp.top/finance/chapter-01.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="1">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 1 章 · 第一部分 · 金融底层：钱、信用与银行</p>
+        <h1>货币、通胀与时间价值</h1>
+
+        <p class="lead">
+          <a class="xref" href="chapter-00.html">第 0 章</a>已经划清了真实财富与账面数字的边界。
+          既然纸币既不能吃也不能捕鱼，人类社会为何仍然离不开货币？
+          一旦统一货币进入分工协作，物价为何会悄悄上行、名义 8% 的收益率为何买不到 8% 的额外实物？
+          更进一步，为什么“把未来的现金流折回今天”这一条公式，能统领股票、债券乃至一切金融资产的估值？
+          本章逐层解开货币、通胀与时间价值的底层算术。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li><strong>货币的拓扑降维价值</strong>：统一计价货币如何将 <var>N</var>(<var>N</var>−1)/2 组物物兑换比压缩为 <var>N</var> 个价格，以及格雷欣法则成立的边界条件；</li>
+            <li><strong>通货膨胀的运行机制</strong>：如何用费雪交易方程式 <var>MV</var> = <var>PQ</var> 与 CPI 篮子拆解物价变化，看清通胀怎样悄悄重分债权人与债务人的财富；</li>
+            <li><strong>精确费雪公式</strong>：为什么“名义收益 8%、通胀 5%”的实际回报等于 2.86% 而非 3%，以及高通胀下近似减法如何严重失真；</li>
+            <li><strong>复利、终值与 72 法则</strong>：单利直线与复利指数在 30 年跨度上的悬殊分化，以及 72 法则背后的自然对数推导；</li>
+            <li><strong>折现、净现值与内部收益率</strong>：掌握全部资产定价的母公式，并用零依赖 Python 亲手实现 <code>npv()</code> 与二分法求 <code>irr()</code>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 货币为何诞生：从 N(N−1)/2 到 N 的拓扑降维</h2>
+        <p>
+          回到上一章的小岛。当渔网和渔船带来充裕余粮后，岛上出现了专业分工：渔夫捕鱼、木匠建房、织工织布、
+          陶工烧碗、铁匠打刀、采药人采草药。专业化大幅提升了整体生产率，却立刻暴露出一个棘手的交易瓶颈：
+          在没有货币的以物易物制度下，一次交换必须同时满足<span class="term">需求双重巧合（double coincidence of wants）</span>——
+          渔夫手里有鱼想要一把陶碗，他必须找到一个<em>恰好手里有陶碗且此刻正想吃鱼</em>的陶工。
+          如果陶工今天只想要一把铁刀，渔夫就得先满岛打听谁有铁刀且想吃鱼，交易摩擦高到足以扼杀分工。
+        </p>
+        <p>
+          比寻找交易对象更致命的，是价格体系的组合爆炸。假设经济体中存在 <var>N</var> 种不同商品，
+          在直接以物易物的完全图里，任意两种商品之间都需要独立协商并记住一组兑换比例（几条鱼换一匹布、几匹布换一口锅……）。
+          全社会总共需要维护的相对价格数量等于无向完全图 <var>K</var><sub>N</sub> 的边数：
+        </p>
+        <div class="mathblock reveal">
+          两两物物兑换比数量 = <span class="frac"><span><var>N</var>(<var>N</var> − 1)</span><span>2</span></span>
+          <span class="label">价格数量随商品种类呈平方级 O(N²) 膨胀</span>
+        </div>
+        <p>
+          代入几组数字即可感受这种复杂度失控：岛上只有 <var>N</var> = 6 种商品时，两两兑换比已有 6 × 5 ÷ 2 = <strong>15 组</strong>；
+          扩展到一个拥有 100 种商品的小镇，价格表暴涨至 100 × 99 ÷ 2 = <strong>4,950 组</strong>；
+          放到一座仅含 1,000 种日常商品的现代超市，则需要 1,000 × 999 ÷ 2 = <strong>499,500 组</strong>标价！
+          收银员和消费者根本不可能记住五十万条换算规则。
+        </p>
+        <p>
+          解决方案在计算机科学里极为眼熟：<strong>引入一个公共中间协议</strong>。
+          全社会共同约定一种易于分割、耐磨便携、供给受控的媒介（历史上是贝壳、银币、金条，现代是央行记账货币）作为<span class="term">货币（money）</span>，
+          所有商品都只对货币报出一个标价。拓扑结构瞬间从密集的完全图坍缩成中心辐射星形图，价格数量从 <var>O</var>(<var>N</var>²) 骤降为 <var>O</var>(<var>N</var>)：
+          6 种商品只需 <strong>6 个价格</strong>，1,000 种商品只需 <strong>1,000 个价格</strong>。
+          站在工程视角看，货币就是整个经济系统的通用序列化标准，它把“卖”与“买”彻底解耦。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 356" role="img" aria-label="以物易物完全图与货币中心辐射图的拓扑降维对比">
+              <defs>
+                <marker id="ch1-arrow-gold" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#ffcf72" />
+                </marker>
+              </defs>
+
+              <!-- 左面板背景 -->
+              <rect x="16" y="16" width="318" height="290" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="175" y="42" text-anchor="middle" fill="#ff8fa3" font-size="13.5" font-weight="700">以物易物：K₆ 完全图（15 条连线）</text>
+
+              <!-- K6 全部 15 条边 -->
+              <g stroke="#ff8fa3" stroke-width="1.35" opacity="0.52">
+                <!-- 外圈 6 条 -->
+                <line x1="175" y1="84" x2="258.1" y2="132" />
+                <line x1="258.1" y1="132" x2="258.1" y2="228" />
+                <line x1="258.1" y1="228" x2="175" y2="276" />
+                <line x1="175" y1="276" x2="91.9" y2="228" />
+                <line x1="91.9" y1="228" x2="91.9" y2="132" />
+                <line x1="91.9" y1="132" x2="175" y2="84" />
+                <!-- 内部 9 条对角弦 -->
+                <line x1="175" y1="84" x2="258.1" y2="228" />
+                <line x1="175" y1="84" x2="175" y2="276" />
+                <line x1="175" y1="84" x2="91.9" y2="228" />
+                <line x1="258.1" y1="132" x2="175" y2="276" />
+                <line x1="258.1" y1="132" x2="91.9" y2="228" />
+                <line x1="258.1" y1="132" x2="91.9" y2="132" />
+                <line x1="258.1" y1="228" x2="91.9" y2="228" />
+                <line x1="258.1" y1="228" x2="91.9" y2="132" />
+                <line x1="175" y1="276" x2="91.9" y2="132" />
+              </g>
+
+              <!-- 左图 6 个交易者节点 -->
+              <g>
+                <circle cx="175" cy="84" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="175" y="88" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">渔夫</text>
+
+                <circle cx="258.1" cy="132" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="258.1" y="136" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">木匠</text>
+
+                <circle cx="258.1" cy="228" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="258.1" y="232" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">织工</text>
+
+                <circle cx="175" cy="276" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="175" y="280" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">陶工</text>
+
+                <circle cx="91.9" cy="228" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="91.9" y="232" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">铁匠</text>
+
+                <circle cx="91.9" cy="132" r="20" fill="#0d182b" stroke="#6ac3ff" stroke-width="1.6" />
+                <text x="91.9" y="136" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">采药</text>
+              </g>
+
+              <!-- 中间过渡区 -->
+              <line x1="344" y1="168" x2="410" y2="168" stroke="#ffcf72" stroke-width="2.4" marker-end="url(#ch1-arrow-gold)" />
+              <text x="380" y="148" text-anchor="middle" fill="#ffcf72" font-size="11.5" font-weight="700">引入货币</text>
+              <text x="380" y="190" text-anchor="middle" fill="#b6c5e1" font-size="11">O(N²) → O(N)</text>
+
+              <!-- 右面板背景 -->
+              <rect x="426" y="16" width="318" height="290" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="585" y="42" text-anchor="middle" fill="#8ef0d1" font-size="13.5" font-weight="700">统一货币：中心辐射图（仅 6 条连线）</text>
+
+              <!-- 6 条辐射边 -->
+              <g stroke="#8ef0d1" stroke-width="2">
+                <line x1="585" y1="180" x2="585" y2="84" />
+                <line x1="585" y1="180" x2="668.1" y2="132" />
+                <line x1="585" y1="180" x2="668.1" y2="228" />
+                <line x1="585" y1="180" x2="585" y2="276" />
+                <line x1="585" y1="180" x2="501.9" y2="228" />
+                <line x1="585" y1="180" x2="501.9" y2="132" />
+              </g>
+
+              <!-- 标价标签(带深色底衬避免遮线) -->
+              <g font-size="10" font-weight="700">
+                <rect x="568" y="122" width="34" height="16" rx="4" fill="#08111f" />
+                <text x="585" y="133" text-anchor="middle" fill="#ffcf72">2 元</text>
+
+                <rect x="615" y="144" width="34" height="16" rx="4" fill="#08111f" />
+                <text x="632" y="155" text-anchor="middle" fill="#ffcf72">8 元</text>
+
+                <rect x="615" y="200" width="34" height="16" rx="4" fill="#08111f" />
+                <text x="632" y="211" text-anchor="middle" fill="#ffcf72">5 元</text>
+
+                <rect x="568" y="224" width="34" height="16" rx="4" fill="#08111f" />
+                <text x="585" y="235" text-anchor="middle" fill="#ffcf72">4 元</text>
+
+                <rect x="521" y="200" width="36" height="16" rx="4" fill="#08111f" />
+                <text x="539" y="211" text-anchor="middle" fill="#ffcf72">12 元</text>
+
+                <rect x="521" y="144" width="34" height="16" rx="4" fill="#08111f" />
+                <text x="538" y="155" text-anchor="middle" fill="#ffcf72">6 元</text>
+              </g>
+
+              <!-- 右图中心货币枢纽 -->
+              <circle cx="585" cy="180" r="26" fill="rgba(255, 207, 114, 0.2)" stroke="#ffcf72" stroke-width="2.2" />
+              <text x="585" y="185" text-anchor="middle" fill="#ffcf72" font-size="13" font-weight="700">货币</text>
+
+              <!-- 右图 6 个外围节点 -->
+              <g>
+                <circle cx="585" cy="84" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="585" y="88" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">渔夫</text>
+
+                <circle cx="668.1" cy="132" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="668.1" y="136" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">木匠</text>
+
+                <circle cx="668.1" cy="228" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="668.1" y="232" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">织工</text>
+
+                <circle cx="585" cy="276" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="585" y="280" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">陶工</text>
+
+                <circle cx="501.9" cy="228" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="501.9" y="232" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">铁匠</text>
+
+                <circle cx="501.9" cy="132" r="20" fill="#0d182b" stroke="#8ef0d1" stroke-width="1.6" />
+                <text x="501.9" y="136" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">采药</text>
+              </g>
+
+              <!-- 底部规模对比条 -->
+              <rect x="16" y="316" width="728" height="28" rx="8" fill="rgba(106, 195, 255, 0.08)" stroke="#46587a" stroke-width="1" />
+              <text x="380" y="334" text-anchor="middle" fill="#b6c5e1" font-size="11.5">
+                规模放大对比：N = 100 时 4,950 组 → 100 个价格（压缩 49.5 倍） ｜ N = 1,000 时 499,500 组 → 1,000 个价格（压缩 499.5 倍）
+              </text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 1-1：左图为 6 名专业生产者两两直接易货形成的完全图（15 组兑换比）；右图引入统一货币枢纽后，所有商品只对货币报价，边数线性压缩为 6 条。</p>
+        </div>
+
+        <h3>货币的三大职能与“劣币驱逐良币”</h3>
+        <p>
+          一种媒介要成为合格货币，必须同时扛起三项职责：
+        </p>
+        <ol>
+          <li><span class="term">交易媒介（medium of exchange）</span>：所有人愿意接受它作为货款，从而拆开出售商品与购入商品的时空捆绑。</li>
+          <li><span class="term">记账单位（unit of account）</span>：充当全社会的公共标尺，让工资、成本、利润与资产负债表得以横向加总比较。</li>
+          <li><span class="term">价值储藏（store of value）</span>：允许你今天卖掉劳动换来货币，等到明年甚至十年后再把它换回实物消费。</li>
+        </ol>
+        <p>
+          当多种货币并行流通时，历史上反复出现一个反直觉的现象——<span class="term">格雷欣法则（Gresham's Law）</span>，俗称“劣币驱逐良币”。
+          读者务必要记住它的<strong>严格成立前提：法律强行规定了不同成色货币之间的固定法定兑换比率</strong>。
+          举一个具体算例：某国王早年铸造含金 10 克的金币，面额定为“1 枚”；后来财政吃紧，新铸的“1 枚”金币偷偷掺铜，只含 7 克黄金，
+          但王室颁布法令规定新旧金币在缴税、还债和市场购物时一律等价作“1 枚”使用。
+        </p>
+        <p>
+          理性的百姓会怎么做？手头同时有 10 克旧币（良币）和 7 克新币（劣币）时，买菜缴税统统先花掉 7 克的新币，
+          而把 10 克的旧币藏进床底、或者直接融化成金块按重量卖出（10 克金块在国际贸易里值 10 ÷ 7 ≈ 1.43 枚新币）。
+          用不了几个月，市面上流通的就清一色只剩 7 克劣币，10 克良币彻底从流通领域消失。
+          反过来看，如果法律不强行固定汇率，允许市场自由报价（商家直接标价“旧币 1 枚或新币 1.43 枚”），良币便不会被驱逐——
+          现实中恶性通胀国家街头人们普遍拒收本币、抢着收美元，正是自由汇率下的“良币驱逐劣币”。
+        </p>
+
+        <h2>2. 价格、货币超发与通货膨胀：MV = PQ 与财富再分配</h2>
+        <p>
+          岛上居民嫌每天背着沉重的活鱼去交易太麻烦，于是合建了一座带冰窖的公用鱼库：
+          渔夫把 100 条新鲜海鱼存入鱼库，仓库管理员开出 100 张盖章的纸质“鱼票”，承诺凭 1 张鱼票随时可提取 1 条鱼。
+          鱼票轻便、不易腐烂，很快取代实物成为岛上的流通货币：此时库里有 100 条鱼、市面上有 100 张鱼票，鱼价稳稳停在 <strong>1 票/条</strong>。
+        </p>
+        <p>
+          诱惑接踵而至。岛主想修一座气派的大码头，手里却没有多余的鱼支付工钱。他找来仓库管理员商量：
+          “反正大家平时只拿鱼票互相买东西，很少同时来仓库提真鱼，不如多印 100 张一模一样的鱼票发给建筑工人。”
+          码头很快建起来了，但全岛的货币总量悄悄从 100 张翻倍到了 200 张，而冰窖里和海里每天能提供的鱼仍是 100 条。
+          拿着新鱼票的工人涌进集市抢购鲜鱼，原本 1 张鱼票就能买到的鱼，竞价很快抬升到 <strong>2 张鱼票/条</strong>。
+          商品和服务的整体价格水平持续、普遍上涨——等价地，每一单位货币能换到的真实财富缩水——这就是<span class="term">通货膨胀（inflation）</span>。
+        </p>
+
+        <h3>费雪交易方程式：为什么“印钱”未必立刻引发通胀</h3>
+        <p>
+          经济学家欧文·费雪用一条极为简洁的恒等式刻画货币数量与总体物价的关系，称为<span class="term">费雪交易方程式（Fisher equation of exchange）</span>：
+        </p>
+        <div class="mathblock reveal">
+          <var>M</var> · <var>V</var> = <var>P</var> · <var>Q</var>
+          <span class="label">M = 货币供应量，V = 货币流通速度（每年转手次数），P = 一般物价水平，Q = 实际商品与服务产出量</span>
+        </div>
+        <p>
+          方程左侧 <var>M</var> · <var>V</var> 是全社会一年的名义总支出，右侧 <var>P</var> · <var>Q</var> 是全社会一年卖出的总产值，二者必然恒等。
+          代入一组具体数字做实验：假设某小型经济体每年实际生产 <var>Q</var> = 1,000 件商品，货币存量 <var>M</var> = 500 元，
+          平均每 1 元钱一年转手消费 <var>V</var> = 4 次。全年名义总支出 = 500 × 4 = 2,000 元，对应平均物价 <var>P</var> = 2,000 ÷ 1,000 = <strong>2.00 元/件</strong>。
+        </p>
+        <p>
+          现在同时观察两种看似接近、结局却南辕北辙的政策情境：
+        </p>
+        <ul>
+          <li><strong>情境一（流通速度稳定，超发推高通胀）</strong>：央行将货币供应量扩大 20% 至 <var>M</var> = 600 元，居民消费意愿照常（<var>V</var> = 4），实际产能短期难以扩张（<var>Q</var> = 1,000）。此时名义总支出跃升至 600 × 4 = 2,400 元，物价升至 <var>P</var> = 2,400 ÷ 1,000 = <strong>2.40 元/件（通胀 +20%）</strong>。</li>
+          <li><strong>情境二（恐慌压垮流通速度，印钱反遇通缩）</strong>：同样将 <var>M</var> 扩大 20% 至 600 元，但经济遭遇冲击，企业和家庭纷纷缩减开支、把钱死死捂在账户里不敢花，导致货币流通速度 <var>V</var> 从 4 次/年跌至 3.0 次/年。全年总支出反而收缩到 600 × 3.0 = 1,800 元，平均物价跌至 <var>P</var> = 1,800 ÷ 1,000 = <strong>1.80 元/件（通缩 −10%）</strong>！</li>
+        </ul>
+        <p>
+          这组对照解释了一个常令新闻读者迷惑的宏观现象：为什么有时央行大幅投放流动性，超市物价却纹丝不动甚至走低？
+          因为决定短期物价的从来不仅是 <var>M</var>，而是 <var>M</var> 与 <var>V</var> 的乘积（我们将在<a class="xref" href="chapter-03.html">第 3 章</a>和<a class="xref" href="chapter-09.html">第 9 章</a>展开货币政策与宏观周期传导）。
+        </p>
+
+        <h3>CPI 篮子如何算，以及通胀如何暗中重新切分财富</h3>
+        <p>
+          现实中统计部门通过<span class="term">消费者物价指数（CPI）</span>追踪日常通胀：先按居民消费调查确定一篮子代表性商品与服务的权重，再逐期对比同一篮子的总开销。
+          假设某家庭的基准年篮子总额为 1,000 元，其中食品占 40%（400 元）、居住占 35%（350 元）、交通与医疗服务占 25%（250 元）。
+          次年三类价格分别上涨 6%、3% 和 4%，新篮子成本变为 400 × 1.06 + 350 × 1.03 + 250 × 1.04 = 424.0 + 360.5 + 260.0 = <strong>1,044.5 元</strong>，
+          于是当年 CPI = 104.45，同比通胀率 <var>π</var> = <strong>4.45%</strong>。
+          之所以个人体感通胀经常高于或低于官方 CPI，一方面源于每个家庭的消费权重差异（刚需买房、子女教育或高频外食占比不同），
+          另一方面因为 CPI 计入的是房租等消费流，而非商品房本身作为投资资产的买卖价格。
+        </p>
+        <p>
+          通胀对社会最深远的影响，在于它是一场悄无声息的<strong>财富再分配</strong>：它持续惩罚手持现金与固定利率债券的债权人，
+          同时暗中补贴背负固定名义债务的借款人。假设未来 10 年年化通胀率维持在 5%，10 年累计物价水平将放大至 1.05<sup>10</sup> ≈ <strong>1.6289 倍</strong>
+          （即 10 年后的 1.63 元只买得到今天的 1 元实物）。来看看同一家庭资产负债表上的四个科目在 10 年后的真实命运：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>家庭财务科目</th>
+                <th>今日初始额</th>
+                <th>名义年化变化</th>
+                <th>10 年后名义额</th>
+                <th>折合今日购买力</th>
+                <th>10 年真实购买力变化</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>银行活期存款</td>
+                <td>50.00 万</td>
+                <td>+0.2%</td>
+                <td>51.01 万</td>
+                <td class="is-neg">31.32 万</td>
+                <td class="is-neg">−37.4%（严重缩水）</td>
+              </tr>
+              <tr>
+                <td>固定名义到期债务</td>
+                <td>100.00 万</td>
+                <td>本金固定</td>
+                <td>100.00 万</td>
+                <td class="is-pos">61.39 万</td>
+                <td class="is-pos">真实负重减轻 38.6%</td>
+              </tr>
+              <tr>
+                <td>随通胀调整的年薪</td>
+                <td>20.00 万</td>
+                <td>+5.0%</td>
+                <td>32.58 万</td>
+                <td>20.00 万</td>
+                <td class="is-cold">0.0%（原地踏步）</td>
+              </tr>
+              <tr>
+                <td>风险资产投资组合</td>
+                <td>50.00 万</td>
+                <td>+8.0%</td>
+                <td>107.95 万</td>
+                <td class="is-pos">66.27 万</td>
+                <td class="is-pos">+32.5%（跑赢通胀）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 1-1：5% 年化通胀持续 10 年（累计物价因子 1.6289）对同一家庭现金、固定债务、工资与风险资产的真实购买力冲击。</p>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">温和通胀让人头疼，为何各国央行反而更惧怕通缩？</span>
+          <p>
+            既然通胀会侵蚀现金购买力，物价持续下跌（<span class="term">通货紧缩（deflation）</span>）听起来似乎对消费者有利，实则暗藏恶性循环。
+            首先，表 1-1 的负债效应会完全反转：收入与商品价格下跌，但房贷、企业债的名义本金一分不减，债务人的真实偿债负担越来越重，引发大面积违约（即费雪提出的“债务—通缩螺旋”）。
+            其次，一旦消费者预期“明年汽车和家电还会更便宜”，就会普遍推迟消费，直接冻住流通速度 <var>V</var>，企业卖不出货便裁员降薪，经济陷入停滞。
+            正因如此，现代央行通常将 2% 左右的温和正通胀设为调控目标，而非零通胀。
+          </p>
+        </div>
+
+        <h2>3. 名义利率与实际利率：精确费雪公式为何重要</h2>
+        <p>
+          看到表 1-1 最后一行，你可能会顺手做一次减法：投资组合名义年化 8%，通胀 5%，真实年化回报大概就是 8% − 5% = 3% 吧？
+          核对一下 10 年后的真实结果：50 × 1.03<sup>10</sup> = 67.20 万元，而表里算出的精确购买力却是 <strong>66.27 万元</strong>，凭空少了近 1 万元。
+          这笔差额来自哪里？我们用最朴素的实物计数法，一步推出<span class="term">名义利率（nominal interest rate）</span> <var>r</var><sub>nom</sub>、
+          通胀率 <var>π</var> 与<span class="term">实际利率（real interest rate）</span> <var>r</var><sub>real</sub> 之间的精确关系。
+        </p>
+        <p>
+          假设今天你有 100 元，鲜鱼价格恰好是 1 元/条，今天你的真实购买力是 <strong>100 条鱼</strong>。
+          你把 100 元投入名义年化收益为 <var>r</var><sub>nom</sub> 的资产，一年后账户账面变成 100(1 + <var>r</var><sub>nom</sub>) 元。
+          与此同时，年内物价上涨了 <var>π</var>，一年后每条鱼的价格涨到了 1 × (1 + <var>π</var>) 元。
+          一年后你把账户里的钱全取出来买鱼，实际能买到的鱼的数量为：
+        </p>
+        <div class="mathblock reveal">
+          1 + <var>r</var><sub>real</sub> = <span class="frac"><span>1 + <var>r</var><sub>nom</sub></span><span>1 + <var>π</var></span></span>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>r</var><sub>real</sub> = <span class="frac"><span><var>r</var><sub>nom</sub> − <var>π</var></span><span>1 + <var>π</var></span></span>
+          <span class="label">精确费雪公式（Fisher Relation）：先算名义本息倍数，再除以物价膨胀倍数</span>
+        </div>
+        <p>
+          把刚才的 8% 名义收益和 5% 通胀代进去亲手算一遍：
+        </p>
+        <div class="mathblock reveal">
+          <var>r</var><sub>real</sub> = <span class="frac"><span>1 + 0.08</span><span>1 + 0.05</span></span> − 1 = <span class="frac"><span>1.08</span><span>1.05</span></span> − 1 = <span class="frac"><span>0.03</span><span>1.05</span></span> ≈ 0.02857 = <strong>2.86%</strong>
+          <span class="label">精确实际收益率为 2.86%，比粗略减法 3.00% 低了 0.14 个百分点</span>
+        </div>
+        <p>
+          为什么恰好差出 0.14 个百分点？因为粗略减法只扣除了本金遭遇的 5% 购买力贬值，却忘了<strong>新赚到的那 8% 利息本身也在一年后缩水了 5%</strong>。
+          在低通胀环境下（比如通胀 1%—2%），近似减法足够日常心算；一旦进入滞胀或新兴市场高通胀环境，近似减法就会产生灾难性的估计偏差：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>宏观情境</th>
+                <th>名义利率 <var>r</var><sub>nom</sub></th>
+                <th>通胀率 <var>π</var></th>
+                <th>近似减法 (<var>r</var><sub>nom</sub> − <var>π</var>)</th>
+                <th>精确费雪公式 <var>r</var><sub>real</sub></th>
+                <th>近似法高估误差</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>温和低通胀</td>
+                <td>4.00%</td>
+                <td>2.00%</td>
+                <td>+2.00%</td>
+                <td class="is-pos">+1.96%</td>
+                <td>+0.04%</td>
+              </tr>
+              <tr>
+                <td>中等通胀（正文算例）</td>
+                <td>8.00%</td>
+                <td>5.00%</td>
+                <td>+3.00%</td>
+                <td class="is-gold">+2.86%</td>
+                <td>+0.14%</td>
+              </tr>
+              <tr>
+                <td>滞胀 / 高通胀期</td>
+                <td>18.00%</td>
+                <td>12.00%</td>
+                <td>+6.00%</td>
+                <td class="is-gold">+5.36%</td>
+                <td class="is-neg">+0.64%</td>
+              </tr>
+              <tr>
+                <td>高通胀新兴市场本币债</td>
+                <td>60.00%</td>
+                <td>50.00%</td>
+                <td>+10.00%</td>
+                <td class="is-gold">+6.67%</td>
+                <td class="is-neg">+3.33%（高估 50%）</td>
+              </tr>
+              <tr>
+                <td>低息存款负实际利率</td>
+                <td>2.00%</td>
+                <td>5.00%</td>
+                <td>−3.00%</td>
+                <td class="is-neg">−2.86%</td>
+                <td>−0.14%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 1-2：不同通胀水平下“近似减法”与“精确费雪公式”的误差对比。通胀越高，分母 (1 + π) 导致的失真越剧烈。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">量化回测里的跨年代幻觉：警惕未经平减的名义收益</span>
+          <p>
+            当你在跨数十年的数据上比较策略（例如把 1970 年代美国高通胀期的名义回报与 2010 年代低通胀期并列），
+            或者研究高通胀国家的股票与本币债券时，直接对比名义收益率会把大量货币贬值误判为超额阿尔法。
+            专业量化研究在计算夏普比率（<a class="xref" href="chapter-13.html">第 13 章</a>）时，永远先把资产名义收益扣除同期的无风险利率（超额收益），
+            在做跨期长期财富评估时则必须用精确费雪公式除以 CPI 平减指数。
+          </p>
+        </div>
+
+        <h2>4. 复利、终值与 72 法则</h2>
+        <p>
+          分清名义与实际之后，把目光拉长到十年、二十年乃至三十年。时间对财富的放大方式有两种截然不同的函数形态：
+          <span class="term">单利（simple interest）</span>每一期只按最初投入的本金 <var>PV</var> 计息，利息取走不再滚动，
+          <var>n</var> 年后的终值呈线性直线增长，<var>FV</var><sub>单利</sub> = <var>PV</var>(1 + <var>r</var> · <var>n</var>)；
+          而<span class="term">复利（compound interest）</span>把每一期赚到的利息自动并入下一期本金继续生息，终值呈指数曲线增长：
+        </p>
+        <div class="mathblock reveal">
+          <var>FV</var> = <var>PV</var> · (1 + <var>r</var>)<sup><var>n</var></sup>
+          <span class="label">PV = 初始本金（现值），r = 每期复利收益率，n = 计息期数，FV = 终值（Future Value）</span>
+        </div>
+        <p>
+          如果一年计息 <var>m</var> 次（如按季或按月复利），名义年利率 <var>r</var> 对应的有效年化倍数变为 (1 + <var>r</var>/<var>m</var>)<sup><var>m</var></sup>。
+          例如名义年利率 10%：按年复利有效年化为 10.00%，按季复利为 (1 + 0.025)<sup>4</sup> − 1 = <strong>10.38%</strong>，
+          按月复利为 (1 + 0.10/12)<sup>12</sup> − 1 = <strong>10.47%</strong>；当计息频率趋向无穷大（连续复利），
+          它收敛于自然指数 <var>e</var><sup><var>r</var></sup> − 1 = <var>e</var><sup>0.10</sup> − 1 ≈ <strong>10.52%</strong>。
+          这个连续复利极限将在<a class="xref" href="chapter-08.html">第 8 章</a>期权定价与<a class="xref" href="chapter-13.html">第 13 章</a>对数收益率中成为核心工具。
+        </p>
+
+        <h3>10 万元在 10 / 20 / 30 年后的惊人分化</h3>
+        <p>
+          人类大脑天生擅长线性外推，极易低估指数函数在后半段的爆发力。
+          下表精确列出 <strong>10 万元本金</strong> 在单利 8% 以及复利 4%、8%、12% 四种设定下，跨越 10 年、20 年和 30 年的终值：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>计息方式与年化收益率</th>
+                <th>第 10 年末</th>
+                <th>第 20 年末</th>
+                <th>第 30 年末</th>
+                <th>30 年总增长倍数</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>单利 8%（线性增长）</td>
+                <td>18.00 万</td>
+                <td>26.00 万</td>
+                <td class="is-cold">34.00 万</td>
+                <td class="is-cold">3.40 倍</td>
+              </tr>
+              <tr>
+                <td>复利 4%（稳健固收区间）</td>
+                <td>14.80 万</td>
+                <td>21.91 万</td>
+                <td>32.43 万</td>
+                <td>3.24 倍</td>
+              </tr>
+              <tr>
+                <td>复利 8%（长期宽基权益参考）</td>
+                <td>21.59 万</td>
+                <td>46.61 万</td>
+                <td class="is-gold">100.63 万</td>
+                <td class="is-gold">10.06 倍</td>
+              </tr>
+              <tr>
+                <td>复利 12%（高回报复合区间）</td>
+                <td>31.06 万</td>
+                <td>96.46 万</td>
+                <td class="is-pos">299.60 万</td>
+                <td class="is-pos">29.96 倍</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 1-3：10 万元初始本金在单利 8% 与不同复利年化收益率下的 10 / 20 / 30 年终值手算对照。</p>
+        </div>
+
+        <p>
+          请重点盯住两个惊人的数字对比：
+          第一，同样是 8% 年化，前 10 年单利（18.00 万）和复利（21.59 万）只差 3.59 万，显得波澜不惊；
+          但拉到第 30 年，复利冲到 <strong>100.63 万</strong>，几乎是单利（34.00 万）的 <strong>3 倍</strong>！
+          拆开复利 8% 的三个十年增量更能看清指数后坐力：第一个十年赚 +11.59 万，第二个十年赚 +25.02 万，
+          第三个十年单独就赚了 <strong>+54.02 万</strong>——整整 30 年总盈利的六成，全部集中在最后十年。
+          第二，年化 12% 只是年化 4% 的 3 倍，但经过 30 年复利放大，终值之比拉大到 299.60 ÷ 32.43 ≈ <strong>9.24 倍</strong>。
+          这也反过来解释了为什么量化基金对每年 1%—2% 的交易费率或换手滑点锱铢必较：
+          长期复利下，每年被手续费吃掉 2 个百分点，30 年后少掉的可能是将近一半的最终财富。
+        </p>
+
+        <h3>72 法则的数学由来：为什么是 72 而不是 69.3</h3>
+        <p>
+          口算复利翻倍时间有一个广为流传的经验工具——<span class="term">72 法则（Rule of 72）</span>：
+          用 72 除以年化收益率的百分数，就能立刻估出本金翻倍所需的年数。比如年化 8%，翻倍大约需要 72 ÷ 8 = <strong>9 年</strong>；
+          年化 6%，大约需要 72 ÷ 6 = <strong>12 年</strong>。这并非凭空凑出来的玄学，它直接源自自然对数。
+        </p>
+        <p>
+          令终值等于本金的 2 倍，即 (1 + <var>r</var>)<sup><var>n</var></sup> = 2，两边同时取自然对数：
+        </p>
+        <div class="mathblock reveal">
+          <var>n</var> · ln(1 + <var>r</var>) = ln 2 ≈ 0.6931
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>n</var> = <span class="frac"><span>0.6931</span><span>ln(1 + <var>r</var>)</span></span> ≈ <span class="frac"><span>72</span><span>100<var>r</var></span></span>
+          <span class="label">连续复利对应 69.3 法则；离散年度复利在 6%—10% 常见区间内，72 比 69.3 更精准</span>
+        </div>
+        <p>
+          为什么分子要从 69.3 往上调到 72？根据泰勒展开，ln(1 + <var>r</var>) ≈ <var>r</var> − <var>r</var>²/2，
+          比单纯的 <var>r</var> 略小，因此除以 <var>r</var> 时需要把分子略微放大来抵消二阶项误差。
+          精确代入常见利率 <var>r</var> = 8% 验算：实际翻倍年数 <var>n</var> = ln 2 ÷ ln(1.08) = 0.69315 ÷ 0.07696 = <strong>9.006 年</strong>，
+          而 72 ÷ 8 = <strong>9.00 年</strong>，误差竟然不到 3 天！再加上 72 的约数极多（能被 2、3、4、6、8、9、12 整除），
+          使其成为金融从业者最顺手的脱口心算尺。
+        </p>
+
+        <div class="figure reveal">
+          <div data-lab="compound"></div>
+          <p class="figure__cap">动手玩：拖动本金、名义利率、年数和通胀率，亲眼观察名义终值曲线与真实购买力曲线如何拉开剪刀差。</p>
+        </div>
+
+        <p>
+          趁着实验台就在眼前，建议立刻动手试两组参数：
+          第一组，把本金留在 10 万元，名义利率拉到 8%、年数拉到 30 年、通胀设在 3%，你会直观看到账面名义金额超过 100 万元，
+          但扣完通胀后的真实购买力柱子被削去一大截（仅剩约 41.5 万元）；
+          第二组，把名义利率设成 5%、通胀也推到 5%、年数拉到 30 年，账面名义财富膨胀到 43.2 万元，
+          而代表真实购买力的数值纹丝不动地停在 10 万元——三十年忙活一场，只跑平了货币贬值。
+        </p>
+
+        <h2>5. 折现与现值：全部金融资产定价的母公式</h2>
+        <p>
+          把复利公式 <var>FV</var> = <var>PV</var>(1 + <var>r</var>)<sup><var>n</var></sup> 倒过来解出 <var>PV</var>，
+          我们便得到了整个现代金融学最重要的一条定价母公式：
+        </p>
+        <div class="mathblock reveal">
+          <var>PV</var> = <span class="frac"><span><var>FV</var></span><span>(1 + <var>r</var>)<sup><var>n</var></sup></span></span>
+          <span class="label">折现（Discounting）：把未来第 n 年收到的 FV，按折现率 r 换算成今天的现值 PV</span>
+        </div>
+        <p>
+          这个逆向换算称为<span class="term">折现（discounting）</span>，分母里的 <var>r</var> 称为<span class="term">折现率（discount rate）</span>，
+          算出来的 <var>PV</var> 称为<span class="term">现值（present value）</span>。
+          为什么“10 年后的 100 万元”在今天绝不值 100 万元？原因由三道坚实的经济支柱共同支撑：
+        </p>
+        <ol>
+          <li><strong>机会成本</strong>：如果今天就能拿到钱，立刻投入国债或生产性资本，未来 10 年本可以持续生息；等待 10 年意味着放弃了这笔无风险收益。</li>
+          <li><strong>通胀侵蚀</strong>：在温和正通胀经济体中，10 年后每一块钱对应的真实购买力大概率低于今天。</li>
+          <li><strong>违约与不确定性风险</strong>：时间跨度越长，承诺方破产、行业颠覆或现金流不及预期的可能性越大，出资人必然要求更高的风险补偿，把折现率 <var>r</var> 往上抬。</li>
+        </ol>
+        <p>
+          亲手算一遍“10 年后确定收到的 100 万元，在不同折现率下今天究竟值多少钱”：
+        </p>
+        <ul>
+          <li><strong>按 <var>r</var> = 3% 折现</strong>（接近长期无风险国债水平）：100 ÷ 1.03<sup>10</sup> = 100 ÷ 1.3439 ≈ <strong>74.41 万元</strong>；</li>
+          <li><strong>按 <var>r</var> = 8% 折现</strong>（稳健权益预期回报参考）：100 ÷ 1.08<sup>10</sup> = 100 ÷ 2.1589 ≈ <strong>46.32 万元</strong>（直接腰斩过半）；</li>
+          <li><strong>按 <var>r</var> = 15% 折现</strong>（高风险创业股权要求回报）：100 ÷ 1.15<sup>10</sup> = 100 ÷ 4.0456 ≈ <strong>24.72 万元</strong>（不到账面金额的四分之一）。</li>
+        </ul>
+        <p>
+          注意这个结果对股票估值（尤其是高成长科技股）的震撼含义：高成长公司的绝大部分利润都在十年甚至十五年之后，
+          一旦市场无风险利率或风险折现率从 8% 跳升到 15%，即便公司十年后的远景盈利预期丝毫没变，它今天的合理现值也可能瞬间蒸发将近一半。
+          下面这张双面板坐标曲线图，把“向未来复利爆发”与“回今天折现衰减”这两枚硬币的两面放在同一视野里：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 356" role="img" aria-label="单利与复利终值增长曲线及未来现金流折现衰减双面板坐标图">
+              <!-- 左面板: 向未来看(复利 vs 单利) -->
+              <rect x="14" y="14" width="358" height="328" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="193" y="38" text-anchor="middle" fill="#eef4ff" font-size="13.5" font-weight="700">向未来看：10 万元终值增长（0—30 年）</text>
+
+              <!-- 左网格与坐标轴 (x: 55..345, y: 280..56; V: 0..320万) -->
+              <g stroke="#46587a" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.5">
+                <line x1="55" y1="210" x2="345" y2="210" />
+                <line x1="55" y1="140" x2="345" y2="140" />
+                <line x1="55" y1="70" x2="345" y2="70" />
+              </g>
+              <line x1="55" y1="280" x2="348" y2="280" stroke="#46587a" stroke-width="1.4" />
+              <line x1="55" y1="54" x2="55" y2="280" stroke="#46587a" stroke-width="1.4" />
+
+              <!-- 左刻度 -->
+              <g fill="#8499bd" font-size="10.5">
+                <text x="48" y="284" text-anchor="end">0</text>
+                <text x="48" y="214" text-anchor="end">100万</text>
+                <text x="48" y="144" text-anchor="end">200万</text>
+                <text x="48" y="74" text-anchor="end">300万</text>
+                <text x="55" y="297" text-anchor="middle">0年</text>
+                <text x="151.7" y="297" text-anchor="middle">10年</text>
+                <text x="248.3" y="297" text-anchor="middle">20年</text>
+                <text x="345" y="297" text-anchor="middle">30年</text>
+              </g>
+
+              <!-- 左曲线: 单利 8% (虚线) -->
+              <polyline
+                points="55.0,273.0 74.3,271.9 93.7,270.8 113.0,269.6 132.3,268.5 151.7,267.4 171.0,266.3 190.3,265.2 209.7,264.0 229.0,262.9 248.3,261.8 267.7,260.7 287.0,259.6 306.3,258.4 325.7,257.3 345.0,256.2"
+                fill="none" stroke="#8499bd" stroke-width="1.8" stroke-dasharray="5 4"
+              />
+              <!-- 左曲线: 复利 4% -->
+              <polyline
+                points="55.0,273.0 74.3,272.4 93.7,271.8 113.0,271.1 132.3,270.4 151.7,269.6 171.0,268.8 190.3,267.9 209.7,266.9 229.0,265.8 248.3,264.7 267.7,263.4 287.0,262.1 306.3,260.6 325.7,259.0 345.0,257.3"
+                fill="none" stroke="#6ac3ff" stroke-width="2"
+              />
+              <!-- 左曲线: 复利 8% -->
+              <polyline
+                points="55.0,273.0 74.3,271.8 93.7,270.5 113.0,268.9 132.3,267.0 151.7,264.9 171.0,262.4 190.3,259.4 209.7,256.0 229.0,252.0 248.3,247.4 267.7,241.9 287.0,235.6 306.3,228.2 325.7,219.6 345.0,209.6"
+                fill="none" stroke="#8ef0d1" stroke-width="2.4"
+              />
+              <!-- 左曲线: 复利 12% -->
+              <polyline
+                points="55.0,273.0 74.3,271.2 93.7,269.0 113.0,266.2 132.3,262.7 151.7,258.3 171.0,252.7 190.3,245.8 209.7,237.1 229.0,226.2 248.3,212.5 267.7,195.3 287.0,173.7 306.3,146.7 325.7,112.8 345.0,70.3"
+                fill="none" stroke="#ffcf72" stroke-width="2.8"
+              />
+
+              <!-- 左端点圆点与清晰防重叠标注 -->
+              <circle cx="345" cy="70.3" r="4.5" fill="#ffcf72" />
+              <text x="336" y="64" text-anchor="end" fill="#ffcf72" font-size="11" font-weight="700">复利 12%：299.6万</text>
+
+              <circle cx="345" cy="209.6" r="4.5" fill="#8ef0d1" />
+              <text x="336" y="201" text-anchor="end" fill="#8ef0d1" font-size="11" font-weight="700">复利 8%：100.6万</text>
+
+              <circle cx="345" cy="256.2" r="3.5" fill="#8499bd" />
+              <text x="275" y="248" text-anchor="end" fill="#b6c5e1" font-size="10.5">单利 8%：34.0万</text>
+
+              <circle cx="345" cy="257.3" r="3.5" fill="#6ac3ff" />
+              <text x="336" y="274" text-anchor="end" fill="#6ac3ff" font-size="10.5">复利 4%：32.4万</text>
+
+              <text x="193" y="325" text-anchor="middle" fill="#8499bd" font-size="10.5">12% 复利第 30 年达 4% 复利的 9.24 倍</text>
+
+              <!-- 右面板: 回今天看(折现衰减) -->
+              <rect x="388" y="14" width="358" height="328" rx="14" fill="rgba(15, 26, 46, 0.72)" stroke="#46587a" stroke-width="1.2" />
+              <text x="567" y="38" text-anchor="middle" fill="#eef4ff" font-size="13.5" font-weight="700">回今天看：未来 100 万元的现值衰减</text>
+
+              <!-- 右网格与坐标轴 (x: 430..720, y: 280..56; PV: 0..110万) -->
+              <g stroke="#46587a" stroke-width="0.8" stroke-dasharray="3 4" opacity="0.5">
+                <line x1="430" y1="229.1" x2="720" y2="229.1" />
+                <line x1="430" y1="178.2" x2="720" y2="178.2" />
+                <line x1="430" y1="127.3" x2="720" y2="127.3" />
+                <line x1="430" y1="76.4" x2="720" y2="76.4" />
+              </g>
+              <line x1="430" y1="280" x2="724" y2="280" stroke="#46587a" stroke-width="1.4" />
+              <line x1="430" y1="54" x2="430" y2="280" stroke="#46587a" stroke-width="1.4" />
+
+              <!-- 右刻度 -->
+              <g fill="#8499bd" font-size="10.5">
+                <text x="423" y="284" text-anchor="end">0</text>
+                <text x="423" y="233" text-anchor="end">25万</text>
+                <text x="423" y="182" text-anchor="end">50万</text>
+                <text x="423" y="131" text-anchor="end">75万</text>
+                <text x="423" y="80" text-anchor="end">100万</text>
+                <text x="430" y="297" text-anchor="middle">0年</text>
+                <text x="526.7" y="297" text-anchor="middle" fill="#ffcf72" font-weight="700">10年</text>
+                <text x="623.3" y="297" text-anchor="middle">20年</text>
+                <text x="720" y="297" text-anchor="middle">30年</text>
+              </g>
+
+              <!-- t = 10 年竖虚线参考 -->
+              <line x1="526.7" y1="62" x2="526.7" y2="280" stroke="#ffcf72" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.7" />
+
+              <!-- 右曲线: r = 3% -->
+              <polyline
+                points="430.0,76.4 449.3,88.1 468.7,99.1 488.0,109.5 507.3,119.2 526.7,128.5 546.0,137.2 565.3,145.4 584.7,153.1 604.0,160.4 623.3,167.3 642.7,173.7 662.0,179.8 681.3,185.6 700.7,191.0 720.0,196.1"
+                fill="none" stroke="#8ef0d1" stroke-width="2.4"
+              />
+              <!-- 右曲线: r = 8% -->
+              <polyline
+                points="430.0,76.4 449.3,105.4 468.7,130.3 488.0,151.7 507.3,170.0 526.7,185.7 546.0,199.1 565.3,210.7 584.7,220.6 604.0,229.0 623.3,236.3 642.7,242.5 662.0,247.9 681.3,252.5 700.7,256.4 720.0,259.8"
+                fill="none" stroke="#6ac3ff" stroke-width="2.4"
+              />
+              <!-- 右曲线: r = 15% -->
+              <polyline
+                points="430.0,76.4 449.3,126.0 468.7,163.6 488.0,192.0 507.3,213.4 526.7,229.7 546.0,241.9 565.3,251.2 584.7,258.2 604.0,263.5 623.3,267.6 642.7,270.6 662.0,272.9 681.3,274.6 700.7,275.9 720.0,276.9"
+                fill="none" stroke="#ff8fa3" stroke-width="2.4"
+              />
+
+              <!-- t = 10 年交点与标注 -->
+              <circle cx="526.7" cy="128.5" r="4.5" fill="#8ef0d1" />
+              <text x="536" y="124" fill="#8ef0d1" font-size="11" font-weight="700">r = 3%：74.4万</text>
+
+              <circle cx="526.7" cy="185.7" r="4.5" fill="#6ac3ff" />
+              <text x="536" y="182" fill="#6ac3ff" font-size="11" font-weight="700">r = 8%：46.3万</text>
+
+              <circle cx="526.7" cy="229.7" r="4.5" fill="#ff8fa3" />
+              <text x="536" y="236" fill="#ff8fa3" font-size="11" font-weight="700">r = 15%：24.7万</text>
+
+              <text x="567" y="325" text-anchor="middle" fill="#8499bd" font-size="10.5">折现率越高、兑现越晚，未来承诺在今天的现值衰减越陡峭</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 1-2：左图按精确数学点绘制 10 万元在不同计息模式下的 30 年终值轨迹；右图展示未来 100 万元在不同折现率下的现值衰减曲线，竖虚线标出第 10 年的三个精确估值点。</p>
+        </div>
+
+        <h3>多期现金流：净现值（NPV）与内部收益率（IRR）</h3>
+        <p>
+          真实的债券、公司股权或厂房投资，极少只在未来某一年返还一笔钱，而是在 <var>t</var> = 0, 1, 2, …, <var>N</var> 期陆续产生一串现金流 <var>CF</var><sub>t</sub>
+          （掏出去的本金记为负数，收回的利息或分红记为正数）。把每一期现金流分别折回今天再加总，就得到<span class="term">净现值（NPV，Net Present Value）</span>：
+        </p>
+        <div class="mathblock reveal">
+          <var>NPV</var>(<var>r</var>) = ∑<sub><var>t</var>=0</sub><sup><var>N</var></sup> <span class="frac"><span><var>CF</var><sub><var>t</var></sub></span><span>(1 + <var>r</var>)<sup><var>t</var></sup></span></span>
+          = <var>CF</var><sub>0</sub> + <span class="frac"><span><var>CF</var><sub>1</sub></span><span>1 + <var>r</var></span></span> + <span class="frac"><span><var>CF</var><sub>2</sub></span><span>(1 + <var>r</var>)<sup>2</sup></span></span> + ⋯ + <span class="frac"><span><var>CF</var><sub><var>N</var></sub></span><span>(1 + <var>r</var>)<sup><var>N</var></sup></span></span>
+          <span class="label">决策准绳：在你的要求回报率 r 下，NPV &gt; 0 说明资产创造净价值，NPV &lt; 0 则应放弃</span>
+        </div>
+        <p>
+          紧接着追问一个自然的问题：究竟把折现率 <var>r</var> 调到多少，才会让 <var>NPV</var>(<var>r</var>) 恰好等于 0？
+          那个让净现值归零的临界折现率 <var>r</var><sup>*</sup>，叫作<span class="term">内部收益率（IRR，Internal Rate of Return）</span>——
+          它衡量这笔多期现金流内含的真实年化复合回报率。
+        </p>
+        <p>
+          手工算一个三期项目：今天投入 100 万元（<var>CF</var><sub>0</sub> = −100），未来三年末依次收回 35 万、45 万和 50 万元（名义回款合计 130 万元）：
+        </p>
+        <ul>
+          <li><strong>当折现率 <var>r</var> = 10% 时</strong>：三期现值依次为 35 ÷ 1.10 = 31.818 万、45 ÷ 1.10² = 37.190 万、50 ÷ 1.10³ = 37.566 万，
+            合计回款现值 106.574 万，减去初始投入 100 万，得到 <var>NPV</var>(10%) = <strong>+6.57 万元</strong>（大于 0，说明项目实际年化回报高于 10%）。</li>
+          <li><strong>当折现率 <var>r</var> = 15% 时</strong>：三期现值依次降至 35 ÷ 1.15 = 30.435 万、45 ÷ 1.15² = 34.026 万、50 ÷ 1.15³ = 32.876 万，
+            合计仅 97.337 万，得到 <var>NPV</var>(15%) = <strong>−2.66 万元</strong>（小于 0，说明项目实际回报低于 15%）。</li>
+        </ul>
+        <p>
+          因为 <var>NPV</var>(<var>r</var>) 随着 <var>r</var> 增大连续单调递减，且在 10% 处为正、在 15% 处为负，
+          由介值定理可知，使 <var>NPV</var> 归零的精确 IRR 必然夹在 10% 与 15% 之间。
+          这类高次方程没有简洁的通用解析根，但在代码里用 20 行二分法即可精确到小数点后十位以上：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">dcf_npv_irr.py · 零依赖 Python 实现净现值与二分法求 IRR</figcaption>
+          <pre class="code-walk__code"><code>def npv(cashflows, rate):
+    """按给定折现率 rate 计算现金流序列 [CF_0, CF_1, ...] 的净现值。"""
+    return sum(cf / ((1.0 + rate) ** t) for t, cf in enumerate(cashflows))  <b class="cw-tag">1</b>
+
+
+def irr(cashflows, low=-0.99, high=10.0, tol=1e-9, max_iter=100):
+    """在单调区间 [low, high] 内用二分法求解 NPV(r) = 0 的内部收益率。"""
+    npv_low = npv(cashflows, low)
+    npv_high = npv(cashflows, high)
+    if npv_low * npv_high &gt; 0:                                             <b class="cw-tag">2</b>
+        raise ValueError("端点 NPV 同号，请检查现金流符号或放宽搜索区间")
+
+    for _ in range(max_iter):
+        mid = (low + high) / 2.0                                           <b class="cw-tag">3</b>
+        npv_mid = npv(cashflows, mid)
+        if abs(npv_mid) &lt; tol or (high - low) / 2.0 &lt; tol:
+            return mid
+        if npv_low * npv_mid &gt; 0:                                          <b class="cw-tag">4</b>
+            low, npv_low = mid, npv_mid
+        else:
+            high = mid
+    return (low + high) / 2.0
+
+
+cfs = [-100, 35, 45, 50]
+print(f"NPV(10%) = {npv(cfs, 0.10):+.2f} 万元")  # 输出: +6.57 万元
+print(f"NPV(15%) = {npv(cfs, 0.15):+.2f} 万元")  # 输出: -2.66 万元
+print(f"精确 IRR  = {irr(cfs):.2%}")              # 输出: 13.48%             <b class="cw-tag">5</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>严格对应净现值公式：<code>t = 0</code> 时分母为 1，初始投入 <code>CF<sub>0</sub></code> 不折现；后续每期除以 <code>(1 + rate) ** t</code>。</li>
+            <li>先校验搜索区间两端 <code>npv_low</code> 与 <code>npv_high</code> 异号，确保区间内至少存在一个实数零点。</li>
+            <li>每轮迭代取区间中点 <code>mid</code>，将搜索宽度砍半；60 次迭代后区间误差小于 2<sup>−60</sup> ≈ 10<sup>−18</sup>，轻松打穿双精度浮点上限。</li>
+            <li>若中点与左端点同号，说明零点落在右半段，把左边界推至 <code>mid</code>；否则把右边界收至 <code>mid</code>。</li>
+            <li>代入正文三期项目 <code>[-100, 35, 45, 50]</code>，与手算完全一致，求得精确 IRR 等于 <strong>13.48%</strong>。</li>
+          </ol>
+        </figure>
+
+        <p>
+          回头看这条折现母公式，你会发现整本书第二部分几乎全是它的具体展开：
+          在<a class="xref" href="chapter-05.html">第 5 章</a>的债券定价中，<var>CF</var><sub>t</sub> 是合同写死的票息与到期面值，
+          反解 <var>NPV</var> = 0 得到的 IRR 就是债券的到期收益率（YTM）；
+          在<a class="xref" href="chapter-04.html">第 4 章</a>的股票估值中，<var>CF</var><sub>t</sub> 是公司未来不确定的自由现金流或股利，
+          把它们折回今天便是内在价值（DCF 模型）。金融工具名目繁多，定价底层始终共用这一套时间价值标尺。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">别盲信单一 IRR 数值：现金流多次变号会出现“多个 IRR”</span>
+          <p>
+            只有“前期投入（负号）、后期回收（正号）”这类符号只翻转一次的常规现金流，才能保证 <var>NPV</var>(<var>r</var>) 严格单调并存在唯一 IRR。
+            假设某采矿项目现金流为 <code>[-100, +230, -132]</code>（第 0 年建矿花 100 万，第 1 年卖矿赚 230 万，第 2 年生态复垦要倒贴 132 万）：
+            你会算出 <var>NPV</var>(10%) = 0 且 <var>NPV</var>(20%) = 0——同一个项目同时拥有 <strong>10% 和 20% 两个截然不同的 IRR</strong>！
+            因此在评估复杂项目或结构化产品时，永远应该画出完整的 <var>NPV</var>(<var>r</var>) 曲线，把净现值而非单一 IRR 作为最终判据。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>统一计价货币消除以物易物的需求双重巧合，将社会需要维护的相对价格数量从 <var>N</var>(<var>N</var>−1)/2 压缩至 <var>N</var>，同时承担交易媒介、记账单位与价值储藏三项职能。</li>
+            <li>格雷欣法则“劣币驱逐良币”仅在法律强行固定不同成色货币的法定比价时成立；在自由浮动汇率下，市场会自发淘汰信用破产的劣币。</li>
+            <li>费雪交易方程式 <var>MV</var> = <var>PQ</var> 表明物价同时受货币供应量与流通速度共同驱动；持续通胀会悄然把购买力从现金持有者和固定债权人转移给固定债务人。</li>
+            <li>实际利率须按精确费雪公式 <var>r</var><sub>real</sub> = (1 + <var>r</var><sub>nom</sub>)/(1 + <var>π</var>) − 1 计算；通胀走高时，简单相减会系统性高估真实回报。</li>
+            <li>复利在长期跨度上呈指数分化，72 法则由 ln 2 ≈ 0.6931 修正而来，在 6%—10% 区间可极高精度心算翻倍年数。</li>
+            <li>折现 <var>PV</var> = <var>FV</var>/(1 + <var>r</var>)<sup><var>n</var></sup> 与多期净现值 <var>NPV</var> 是全部金融资产定价的母公式，对于常规单调现金流可用二分法快速求得内部收益率 IRR。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某高通胀经济体的银行理财标称年化收益 16%，同期 CPI 通胀率为 10%。请分别用近似减法与精确费雪公式计算实际年化收益率；若投入 10 万元持续 5 年，按精确公式计算，5 年后的真实购买力折合今天多少钱？</summary>
+            <div class="quiz__a">
+              <p>
+                近似减法：16% − 10% = <strong>6.00%</strong>。
+              </p>
+              <p>
+                精确费雪公式：<var>r</var><sub>real</sub> = (1 + 0.16) ÷ (1 + 0.10) − 1 = 1.16 ÷ 1.10 − 1 ≈ <strong>5.45%</strong>（精确值 5.4545%），近似减法高估了 0.55 个百分点。
+              </p>
+              <p>
+                5 年后的真实购买力 = 10 × (1.16 ÷ 1.10)<sup>5</sup> ≈ 10 × 1.3041 = <strong>13.04 万元</strong>（对比若误按 6% 算出的 13.38 万元，短短 5 年就虚高了 3,400 元）。
+              </p>
+            </div>
+          </details>
+
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：你有权在两个无风险回款方案中任选其一：方案 A 今天一次性拿 100 万元；方案 B 未来 3 年每年末各拿 38 万元（名义合计 114 万元）。当市场折现率为 6% 时该选谁？如果折现率升至 10%，结论会反转吗？</summary>
+            <div class="quiz__a">
+              <p>
+                方案 A 的现值始终等于 <strong>100.00 万元</strong>。只需计算方案 B 在两种折现率下的现值：
+              </p>
+              <p>
+                <strong>折现率 6% 时</strong>：<var>PV</var><sub>B</sub> = 38/1.06 + 38/1.06² + 38/1.06³ = 35.849 + 33.820 + 31.906 = <strong>101.57 万元</strong> &gt; 100 万元，应选<strong>方案 B</strong>。
+              </p>
+              <p>
+                <strong>折现率 10% 时</strong>：<var>PV</var><sub>B</sub> = 38/1.10 + 38/1.10² + 38/1.10³ = 34.545 + 31.405 + 28.550 = <strong>94.50 万元</strong> &lt; 100 万元，结论彻底反转，应选<strong>方案 A</strong>。这直观体现了利率上升如何压低远期现金流的吸引力。
+              </p>
+            </div>
+          </details>
+
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：假设长期通胀率稳定在 3.6%/年。用 72 法则估算，压在箱底的 10 万元现金大约多少年后购买力缩水一半？如果希望这笔钱的“真实购买力”在 18 年内翻倍，名义年化收益率至少需要达到多少？</summary>
+            <div class="quiz__a">
+              <p>
+                <strong>购买力腰斩时间</strong>：按 72 法则估算，72 ÷ 3.6 = <strong>20 年</strong>（精确值 ln 2 ÷ ln 1.036 ≈ 19.60 年，非常接近）。
+              </p>
+              <p>
+                <strong>18 年真实翻倍所需名义回报</strong>：先用 72 法则倒推所需的<em>实际年化收益率</em> ≈ 72 ÷ 18 = <strong>4.00%</strong>；
+                再代入精确费雪公式反解名义利率：<var>r</var><sub>nom</sub> = (1 + 0.04)(1 + 0.036) − 1 = 1.07744 − 1 ≈ <strong>7.74%</strong>（比粗略相加 4% + 3.6% = 7.60% 还要更高一些）。
+              </p>
+            </div>
+          </details>
+
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某消费分期广告宣称“借款 12,000 元，分 12 个月等额偿还，每月还 1,060 元，全年总利息仅 720 元，折合年利率 6%”。为什么这个 6% 严重低估了真实资金成本？用本章的 IRR 思路估算真实有效年化利率。</summary>
+            <div class="quiz__a">
+              <p>
+                陷阱在于<strong>分母错用</strong>：广告拿 720 元总利息直接除以初始本金 12,000 元得出 6%，仿佛你一整年都完整占用了 12,000 元。
+                实际上，从第 1 个月末起你就在逐月归还本金，第 12 个月手头只剩约 1,000 元本金，全年平均实际占用的本金只有初始金额的略过一半（约 6,500 元），因此真实利率接近宣称利率的两倍！
+              </p>
+              <p>
+                把现金流 <code>[+12000, -1060, -1060, ..., -1060]</code>（共 12 期 −1,060）代入本章的 <code>irr()</code> 函数，
+                可求得精确月度 IRR ≈ <strong>0.908%</strong>，对应名义年化（APR = 12 × 0.908%）≈ <strong>10.90%</strong>，
+                按月复利折算的真实有效年化利率（EAR = 1.00908<sup>12</sup> − 1）高达 <strong>11.46%</strong>！
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          现在我们已经拿到了所有金融资产定价的母公式，但公式分母里那个至关重要的折现率 <var>r</var> 究竟从何而来？
+          为什么 1 年期国债、10 年期国债和民营企业债的利率截然不同？
+          下一章（<a class="xref" href="chapter-02.html">第 2 章</a>）将深入拆解信用风险、利率期限结构与收益率曲线。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 20 章 · 指数增强策略：跟踪误差与风格约束 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="从四大主流策略谱系切入指数增强：拆解 Beta 与 Alpha 收益公式，对比沪深 300、中证 500、中证 1000 三档战场，推导跟踪误差、信息比率与主动管理基本定律，深扒“空气指增”风格漂移与 2024 年小微盘踩踏教训，并用 Python 审计事前跟踪误差归因。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="20">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 20 章 · 第五部分 · 量化策略谱系</p>
+        <h1>指数增强策略：跟踪误差与风格约束</h1>
+
+        <p class="lead">
+          在第四部分（<a class="xref" href="chapter-14.html">第 14 章</a>至<a class="xref" href="chapter-19.html">第 19 章</a>）里，我们已经搭完了一整条现代量化投研流水线：超额逻辑、因子检验、点时数据、回测防过拟合、机器学习打分以及带风控约束的组合优化器。进入第五部分“量化策略谱系”，我们要回答最现实的问题：<strong>同一座投研工厂，究竟能造出哪几类赚钱的策略产品？</strong>第一站，就是国内机构与个人研究者落地最广、规模最大的基石策略——<span class="term">指数增强（Index Enhancement）</span>。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>国内四大主流定量策略（<strong>指数增强、市场中性、CTA 趋势、套利与高频</strong>）的收益来源、风险画像、容量天花板与资金适配场景；</li>
+            <li>收益拆解公式 <code>R<sub>指增</sub> = R<sub>基准</sub> + α<sub>超额</sub></code> 的真相——打破“指增等于稳健理财”的误解，分清绝对净值与相对超额净值；</li>
+            <li><strong>沪深 300、中证 500、中证 1000 / 国证 2000</strong> 三档基准如何决定选股宽度、对手盘、冲击成本与合理的年化超额上限；</li>
+            <li><strong>跟踪误差（TE）</strong>、<strong>信息比率（IR）</strong>与格里诺尔德–卡恩<strong>主动管理基本定律</strong> <code>IR ≈ IC · √BR</code>（含传递系数 TC），以及为何有效广度远低于名义下注次数；</li>
+            <li>成分股占比、行业偏离与市值约束为何是生命线——复盘“空气指增”在 <strong>2024 年初小微盘踩踏</strong>中的惨痛教训；</li>
+            <li>半年一次指数调样日的价格冲击、优秀指增为何仍会连续跑输 3–6 个月，并用纯 Python 审计事前跟踪误差与风险归因。</li>
+          </ul>
+        </section>
+
+        <h2>1. 量化策略全景：四大主流策略如何站队</h2>
+        <p>
+          初学者最常犯的错，是把“量化”当成某种固定收益特征的单一品种，以为只要写代码跑模型，净值就该像理财一样笔直向上。实际上，<strong>量化只是依托统计规律与程序化执行的生产方式，而非单一风险资产</strong>。同样的因子引擎装进不同的资产池、对冲框架和换手周期，产出的风险与容量特征判若云泥。先把国内四大主流量化策略放进同一张表里做全景定位：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>策略大类</th>
+                <th>核心收益来源</th>
+                <th>波动与回撤特征</th>
+                <th>策略容量上限</th>
+                <th>适配资金属性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-gold"><strong>指数增强</strong><br />（本章主角）</td>
+                <td>大盘 <strong>Beta（≈1）</strong> + 股票横截面选股 <strong>Alpha</strong></td>
+                <td><strong>高波动</strong>（年化 15%–25%），牛市大赚、熊市随大盘下跌，只是跌得比基准少</td>
+                <td class="is-pos"><strong>极大</strong>（百亿至千亿级，无做空与贴水瓶颈）</td>
+                <td>长期配置权益、愿担股市波动、力争跑赢宽基 ETF 的主力资金</td>
+              </tr>
+              <tr>
+                <td><strong>市场中性</strong><br />（<a class="xref" href="chapter-21.html">第 21 章</a>）</td>
+                <td>纯股票选股 <strong>Alpha</strong> − 股指期货贴水 / 融券成本</td>
+                <td class="is-pos"><strong>低波动</strong>（年化 4%–8%），与大盘方向无关，但怕深贴水与风格错配</td>
+                <td><strong>中大</strong>（受期货持仓限额、基差深度与券源约束）</td>
+                <td>追求绝对收益、类固收替代的低波资金</td>
+              </tr>
+              <tr>
+                <td><strong>CTA 趋势与套利</strong><br />（<a class="xref" href="chapter-22.html">第 22 章</a>）</td>
+                <td>商品与金融期货动量趋势、展期期限结构与跨期价差</td>
+                <td><strong>中高波动</strong>，单边通胀或商品暴跌期表现亮眼（“危机 Alpha”），震荡市反复磨损</td>
+                <td><strong>中等</strong>（数十亿至百亿级，受商品合约盘口深度限制）</td>
+                <td>与股市低相关，极适合作为组合中的危机分散舱</td>
+              </tr>
+              <tr>
+                <td><strong>套利与高频做市</strong><br />（<a class="xref" href="chapter-22.html">第 22 章</a>、<a class="xref" href="chapter-23.html">第 23 章</a>）</td>
+                <td>ETF / 期现 / 可转债定价偏差与订单簿瞬时买卖价差</td>
+                <td class="is-pos"><strong>极低波动</strong>、夏普极高，但单笔利润极薄、容错率近乎为零</td>
+                <td class="is-neg"><strong>极小</strong>（数千万至数亿级，边际收益快速衰减）</td>
+                <td>券商自营或专业高频自营盘，极少对外募资</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 20-1：国内四大主流量化策略全景对比。选错策略赛道，再强的模型也会在错误的风险画像里折戟。</p>
+        </div>
+
+        <p>
+          <strong>指数增强</strong>之所以成为公募、百亿量化私募和个人研究者最易落地的第一大策略，原因无比实在：它不需要抢稀缺的融券券源，不必承受股指期货常年的贴水失血，股票资金利用率高达 <strong>95%–100%</strong>，且无缝升级了<a class="xref" href="chapter-06.html">第 6 章</a>的被动指数投资——如果你本就打算长期持有宽基指数，靠量化模型每年稳定多抠出 5%–10% 的超额收益，复利滚上十年便是天壤之别。
+        </p>
+
+        <h2>2. 收益拆解：指增的钱究竟是 Beta 赚的，还是 Alpha 赚的？</h2>
+        <p>
+          做指数增强的第一课，是把每一天账户盈亏剖成两半。设指数增强组合收益率为 <var>R</var><sub>指增</sub>，同期对标基准指数收益率为 <var>R</var><sub>基准</sub>，二者之差即<span class="term">超额收益（Excess Return / Alpha）</span>：
+        </p>
+        <div class="mathblock reveal">
+          <var>R</var><sub>指增</sub> = <var>R</var><sub>基准</sub> + <var>α</var><sub>超额</sub>
+          <span class="label">一般写法为 R<sub>p</sub> = β<sub>p</sub> · R<sub>b</sub> + α<sub>p</sub>；规范指增几乎满仓股票且严控风格，故 β<sub>p</sub> ≈ 1.0</span>
+        </div>
+        <p>
+          这条极简等式直接戳破了一个零售市场最危险的幻觉——<strong>把指增当成“稳健理财”</strong>。由于指增股票仓位常年维持在 90%–98%（私募更近满仓），它对大盘的暴露 <strong>Beta ≈ 1</strong>。拿一只每年能稳定做出 <strong>+8% 超额</strong>（已是行业拔尖水平）的中证 500 指增，代入三种市场年份算账：
+        </p>
+        <ul>
+          <li><strong>牛市（基准 +30%）</strong>：指增 <code>+30% + 8% = +38%</code>，大盘红利叠加超额奶油；</li>
+          <li><strong>震荡市（基准 0%）</strong>：指增 <code>0% + 8% = +8%</code>，大盘原地踏步却稳稳盈利，体感最舒服；</li>
+          <li><strong>熊市（基准 −25%）</strong>：指增 <code>−25% + 8% = −17%</code>！量化团队交出了跑赢大盘 8 个点的满分答卷，但持有人打开账户一看，<strong>本金照样实打实亏掉 17%！</strong></li>
+        </ul>
+
+        <p>
+          正因为绝对净值 <var>V</var><sub>p</sub>(<var>t</var>) 常被大盘巨浪遮蔽，专业机构评估指增时，永远把绝对净值与基准 <var>V</var><sub>b</sub>(<var>t</var>) 对照，并在下方独立画出剥离大盘涨跌的<strong>相对超额净值曲线</strong> <code>V<sub>相对</sub>(t) = V<sub>p</sub>(t) / V<sub>b</sub>(t)</code>（行业里也常用日超额连乘 <code>∏(1 + r<sub>p,t</sub> − r<sub>b,t</sub>)</code> 近似）。这里顺带厘清一个常见报表口径：<strong>几何超额</strong> <code>α<sub>几何</sub> = (1 + R<sub>p</sub>) / (1 + R<sub>b</sub>) − 1</code> 与<strong>算术超额</strong> <code>R<sub>p</sub> − R<sub>b</sub></code> 并不完全相等，两者正好相差一个复利交叉项 <code>R<sub>b</sub> · α<sub>几何</sub></code>！如图 20-1 三年终点所示，基准涨 +15.0%、相对超额净值涨 +22.0%，但绝对净值之差却被复利放大到 <code>(1.15 × 1.22 − 1) − 0.15 = +25.3%</code>——牛市里超额会叠在更大基数上滚雪球，熊市里算术差值则显得收窄，所以跨周期考评选股能力一律优先看几何相对净值曲线。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 420" role="img" aria-label="指数增强净值拆解双联图：上方展示基准指数与指数增强绝对净值走势，下方独立展示相对超额净值曲线与阶段性超额回撤阴影">
+              <defs>
+                <marker id="ch20-gap" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch20-dd" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <!-- 上图标题与网格 -->
+              <text x="76" y="28" fill="#eef4ff" font-size="13.5" font-weight="700">绝对净值对比：指数增强 V_p(t) vs 基准指数 V_b(t)（Beta ≈ 1，同涨同跌）</text>
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="76" y1="48.0" x2="664" y2="48.0" />
+                <line x1="76" y1="88.0" x2="664" y2="88.0" />
+                <line x1="76" y1="128.0" x2="664" y2="128.0" />
+                <line x1="76" y1="168.0" x2="664" y2="168.0" />
+                <line x1="76" y1="194.7" x2="664" y2="194.7" />
+              </g>
+              <line x1="76" y1="212" x2="668" y2="212" stroke="#46587a" stroke-width="1.5" />
+              <line x1="76" y1="42" x2="76" y2="212" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="66" y="52">1.45</text>
+                <text x="66" y="92">1.30</text>
+                <text x="66" y="132">1.15</text>
+                <text x="66" y="172">1.00</text>
+                <text x="66" y="199">0.90</text>
+              </g>
+
+              <!-- 熊市段 & 超额回撤段阴影 -->
+              <rect x="174" y="44" width="98" height="168" fill="rgba(106,195,255,0.06)" />
+              <rect x="370" y="252" width="147" height="114" fill="rgba(255,143,163,0.07)" />
+              <g stroke="#344b70" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="370" y1="104" x2="370" y2="366" />
+                <line x1="468" y1="159" x2="468" y2="366" />
+              </g>
+
+              <!-- 基准曲线 -->
+              <polyline
+                points="76,168.0 125,136.0 174,104.0 223,141.3 272,178.7 321,157.3 370,146.7 419,165.3 468,184.0 517,170.7 566,154.7 615,141.3 664,128.0"
+                fill="none"
+                stroke="#8499bd"
+                stroke-width="2.2"
+                stroke-dasharray="6 4"
+                stroke-linejoin="round"
+              />
+              <!-- 指增曲线 -->
+              <polyline
+                points="76,168.0 125,128.5 174,87.5 223,117.9 272,150.4 321,120.0 370,103.5 419,134.4 468,158.9 517,134.9 566,109.9 615,85.6 664,60.5"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+
+              <!-- 上图标注 -->
+              <text x="223" y="64" text-anchor="middle" fill="#b6c5e1" font-size="11">熊市段：基准 −22.6%</text>
+              <text x="223" y="79" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">指增仍跌 −18.1%（少跌 4.5%）</text>
+
+              <circle cx="664" cy="60.5" r="5" fill="#6ac3ff" />
+              <text x="652" y="55" text-anchor="end" fill="#6ac3ff" font-size="12" font-weight="700">指增 1.403 (+40.3%)</text>
+              <circle cx="664" cy="128.0" r="4.5" fill="#8499bd" />
+              <text x="652" y="146" text-anchor="end" fill="#b6c5e1" font-size="11.5">基准 1.150 (+15.0%)</text>
+              <line x1="664" y1="120" x2="664" y2="70" stroke="#8ef0d1" stroke-width="2" marker-end="url(#ch20-gap)" />
+              <text x="654" y="100" text-anchor="end" fill="#8ef0d1" font-size="11.5" font-weight="700">+25.3%</text>
+
+              <!-- 下图标题与网格 -->
+              <text x="76" y="242" fill="#eef4ff" font-size="13.5" font-weight="700">剥离 Beta 后的相对超额净值 V_p(t) / V_b(t)（衡量纯粹选股能力）</text>
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="76" y1="256.0" x2="664" y2="256.0" />
+                <line x1="76" y1="289.8" x2="664" y2="289.8" />
+                <line x1="76" y1="323.7" x2="664" y2="323.7" />
+                <line x1="76" y1="357.5" x2="664" y2="357.5" />
+              </g>
+              <line x1="76" y1="370" x2="668" y2="370" stroke="#46587a" stroke-width="1.5" />
+              <line x1="76" y1="252" x2="76" y2="370" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="66" y="260">1.24</text>
+                <text x="66" y="294">1.16</text>
+                <text x="66" y="328">1.08</text>
+                <text x="66" y="361">1.00</text>
+              </g>
+
+              <!-- 超额回撤阴影 -->
+              <polygon
+                points="370,294.1 419,294.1 468,294.1 517,294.1 545,294.1 517,300.3 468,315.2 419,308.9 370,294.1"
+                fill="rgba(255,143,163,0.28)"
+              />
+              <polyline
+                points="370,294.1 419,294.1 468,294.1 517,294.1 545,294.1"
+                fill="none"
+                stroke="#f0c96a"
+                stroke-width="1.5"
+                stroke-dasharray="5 3"
+              />
+              <polyline
+                points="76,357.5 125,347.0 174,336.4 223,323.7 272,310.8 321,300.6 370,294.1 419,308.9 468,315.2 517,300.3 566,289.8 615,277.2 664,264.5"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="2.8"
+                stroke-linejoin="round"
+              />
+
+              <!-- 超额回撤标注 -->
+              <circle cx="370" cy="294.1" r="4.5" fill="#f0c96a" />
+              <circle cx="468" cy="315.2" r="4.5" fill="#ff8fa3" />
+              <line x1="468" y1="296" x2="468" y2="310" stroke="#ff8fa3" stroke-width="1.8" marker-end="url(#ch20-dd)" />
+              <rect x="378" y="324" width="168" height="36" rx="8" fill="rgba(255,143,163,0.12)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="462" y="340" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">超额回撤 −4.3%（连续 2 季）</text>
+              <text x="462" y="354" text-anchor="middle" fill="#b6c5e1" font-size="10.2">风格逆风期，优秀指增亦会跑输</text>
+
+              <circle cx="664" cy="264.5" r="5" fill="#8ef0d1" />
+              <text x="652" y="261" text-anchor="end" fill="#8ef0d1" font-size="12" font-weight="700">相对超额 1.220 (+22.0%)</text>
+
+              <!-- X 轴时间刻度 -->
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="76" y="394">第 0 年</text>
+                <text x="174" y="394">Q2</text>
+                <text x="272" y="394">第 1 年</text>
+                <text x="370" y="394">Q6</text>
+                <text x="468" y="394">第 2 年</text>
+                <text x="566" y="394">Q10</text>
+                <text x="664" y="394">第 3 年</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 20-1：指数增强净值拆解双联图。三年累计看，基准涨 +15.0% 而指增涨 +40.3%，差额来自稳步抬升的相对超额（+22.0%，复利放大差值）；但在 Q2 至第 1 年熊市段，即使超额持续走高，绝对净值仍随大盘大跌 −18.1%。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">买指增前先答第一题：你愿不愿意持有它的基准指数？</span>
+          <p>
+            决定一只指增产品未来一年大赚还是大亏，<strong>八成以上取决于基准 Beta 的方向</strong>，而非模型超额是 5% 还是 8%。若你无法承受大盘 −20% 的回撤，就不该选指数增强，而应转向下一章把 Beta 彻底剥离的<a class="xref" href="chapter-21.html">市场中性策略</a>。
+          </p>
+        </div>
+
+        <h2>3. 基准选择决定战场：沪深 300、中证 500 与中证 1000 / 国证 2000</h2>
+        <p>
+          选定指增赛道后，第一个战略抉择不是换模型，而是<strong>选对标基准</strong>。基准划定了你的战场——决定了成分股数量（选股宽度）、对手盘结构、卖方研报密度（定价有效性，见<a class="xref" href="chapter-14.html">第 14 章</a>）以及大资金进出的冲击成本（<a class="xref" href="chapter-10.html">第 10 章</a>）。A 股量化指增天然分为三档战场（近年还新增行业更均衡的<strong>中证 A500</strong> 作为大中盘新锐基准）：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>对标基准</th>
+                <th>成分画像与行业结构</th>
+                <th>市场有效性与对手盘</th>
+                <th>合理长期年化超额</th>
+                <th>容量、换手与痛点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>沪深 300</strong><br />（大盘蓝筹）</td>
+                <td>市值最大、流动性最好的 300 只龙头；金融、白酒、能源权重高度集中</td>
+                <td class="is-neg"><strong>有效性最高</strong>。卖方研究极度密集，机构与北向主导定价，错误定价极少</td>
+                <td><strong>2%–5%</strong><br />（长期稳超 6% 已极难）</td>
+                <td>容量<strong>千亿级</strong>、滑点极低；但成分少且头部权重集中，高频量价难挖厚超额</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>中证 500</strong><br />（中盘成长）</td>
+                <td>剔除前 300 后的 500 只中盘股；医药、电子、化工、制造分布最均衡</td>
+                <td><strong>效率适中</strong>。机构覆盖不如 300 密集，个人活跃，基本面与量价同时奏效</td>
+                <td class="is-gold"><strong>5%–10%</strong><br />（经典量化指增主战场）</td>
+                <td>容量<strong>数百亿级</strong>，兼顾广度与深度；近年量化资金拥挤，超额中枢已逐步收敛</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>中证 1000 / 国证 2000</strong><br />（小盘股）</td>
+                <td>中证 1000 为第 801–1800 名；国证 2000 覆盖 2000 只更小市值股，权重极分散</td>
+                <td class="is-pos"><strong>定价最不充分</strong>。大量个股零研报覆盖，散户占比高，情绪过反应频繁</td>
+                <td class="is-pos"><strong>8%–15%+</strong><br />（量价与非线性 ML 威力最大）</td>
+                <td class="is-neg">单股日成交额小、<strong>冲击成本高</strong>、容量受限；对小盘流动性退潮与风格切换极敏感</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 20-2：A 股三档核心宽基指增战场对比。不存在“既要千亿容量、又要稳定 15% 超额”的永动机。</p>
+        </div>
+
+        <p>
+          这张表背后是一条铁律般的<strong>“不可能三角”</strong>：<strong>高超额、大容量、低跟踪误差</strong>永远无法同时拉满。除了散户占比与研报密度，<strong>指数自身的权重集中度</strong>同样深刻左右着选股难度：沪深 300 按自由流通市值加权，前 20 只超大盘龙头（如白酒、银行、新能源与保险巨头）合计权重接近三成，单只股票权重可达 3%–5%，在严控跟踪误差的前提下，一旦模型看空这几只巨无霸，稍微低配就会瞬间吃掉大半风险预算；而中证 500、中证 1000 的权重极其扁平，最大单股权重往往不足 1.5%，优化器可以把数百只微小超配均匀铺满全池，天然拥有更高的信号传递效率。因此沪深 300 容量深不见底却超额偏薄，中证 1000 与国证 2000 选股沃土丰厚却在百亿规模下撞上冲击成本天花板；个人研究者资金体量小，反而在中小盘宽基池里享有大机构求之不得的<strong>零冲击成本红利</strong>。
+        </p>
+
+        <h2>4. 自由度的标价：跟踪误差、信息比率与主动管理基本定律</h2>
+        <p>
+          指增要在“紧贴基准”与“跑赢基准”之间走钢丝，究竟该给组合多大的偏离自由度？这就需要三把硬核标尺：<strong>主动权重、跟踪误差（TE）与信息比率（IR）</strong>。
+        </p>
+
+        <h3>4.1 跟踪误差（TE）与信息比率（IR）</h3>
+        <p>
+          设组合在第 <var>i</var> 只股票上的权重为 <var>w</var><sub>p,i</sub>，基准权重为 <var>w</var><sub>b,i</sub>，差值 <code>w<sub>a,i</sub> = w<sub>p,i</sub> − w<sub>b,i</sub></code> 称为<span class="term">主动权重（Active Weight）</span>。满仓组合与基准权重之和均为 1，故必然满足 <code>∑ w<sub>a,i</sub> = 0</code>：每超配 1% 看好股，就必须低配 1% 看空股。
+        </p>
+        <p>
+          每日超额收益序列 <code>R<sub>p</sub> − R<sub>b</sub></code> 的年化标准差，就是给偏离自由度标价的<span class="term">跟踪误差（Tracking Error，TE）</span>；单位跟踪误差换回的年化期望超额，则是<a class="xref" href="chapter-13.html">第 13 章</a>介绍过的<span class="term">信息比率（Information Ratio，IR）</span>：
+        </p>
+        <div class="mathblock reveal">
+          TE = Std(<var>R</var><sub>p</sub> − <var>R</var><sub>b</sub>) · √252
+          &nbsp;&nbsp;&nbsp;&nbsp;
+          TE<sub>事前</sub> = √(<var>w</var><sub>a</sub><sup>T</sup><var>Σ</var><var>w</var><sub>a</sub>)
+          &nbsp;&nbsp;&nbsp;&nbsp;
+          IR = <span class="frac"><span><var>E</var>[<var>R</var><sub>p</sub> − <var>R</var><sub>b</sub>]</span><span>TE</span></span>
+          <span class="label">左为事后实现跟踪误差；中为基于风险协方差矩阵 Σ 的事前跟踪误差；右为信息比率</span>
+        </div>
+        <p>
+          <strong>TE 就是你的风险预算</strong>。对比两只策略：甲年化超额 6%、TE = 4%（<code>IR = 1.50</code>）；乙年化超额 10%、TE 却飙到 12%（<code>IR = 0.83</code>）。谁的选股真本事更硬？是<strong>甲</strong>！近似正态估算下，乙一年跑输基准的概率高达 <code>Φ(−0.83) ≈ 20.3%</code>（每五年就大概率输一年且动辄输十几个点），而甲的年度跑输概率仅 <code>Φ(−1.50) ≈ 6.7%</code>。行业实盘里，IR &lt; 0.5 属平庸，0.5–1.0 为合格，1.0–1.5 为优秀，规范约束下连续五年稳超 <strong>1.5</strong> 已属金字塔尖。
+        </p>
+
+        <h3>4.2 主动管理基本定律：微弱信号 × 超大广度为何能垒出高 IR？</h3>
+        <p>
+          量化模型对单只股票下周涨跌的预测准确率往往只比抛硬币高一两分（IC 仅 0.04–0.06），凭什么能长期跑赢深度调研的明星基金经理？1989 年，格里诺尔德（Grinold）与卡恩（Kahn）提出了量化投资最著名的<span class="term">主动管理基本定律</span>；2002 年，克拉克（Clarke）等人补上了反映实盘限制的<strong>传递系数 TC</strong>：
+        </p>
+        <div class="mathblock reveal">
+          IR ≈ IC · √BR
+          &nbsp;&nbsp;&nbsp;&nbsp;（带实战约束完整版：IR ≈ TC · IC · √BR）
+          <span class="label">IC 为单次预测信息系数；BR 为一年内互相独立的有效下注次数（广度）；TC ∈ [0, 1] 为不可做空与风控约束下的信号传递效率</span>
+        </div>
+        <p>
+          这条公式把主观集中选股与量化分散选股放进了同一把尺子里：
+        </p>
+        <ul>
+          <li><strong>主观价值大师（低 BR × 高 IC）</strong>：一年精挑 16 次深度独立押注（<code>BR = 16</code>），靠商业洞见把预测能力做到惊人的 <code>IC = 0.25</code>，代入得 <code>IR = 0.25 × √16 = 1.00</code>，高度依赖天赋且难扩张；</li>
+          <li><strong>量化指数增强（高 BR × 微 IC）</strong>：单次截面预测仅 <code>IC = 0.05</code>，但同时覆盖数千只股并配合中高频调仓，一年凑出 <code>BR = 1,600</code> 次有效独立下注，哪怕受限于不可做空与行业中性令 <code>TC = 0.65</code>，照样能垒出 <code>IR = 0.65 × 0.05 × √1,600 = 1.30</code>！</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 390" role="img" aria-label="主动管理基本定律 IR = IC 乘以根号 BR 的等高线图：横轴为对数刻度的有效广度 BR，纵轴为预测能力 IC，对比主观集中大师区与量化高广度主战场">
+              <text x="82" y="26" fill="#eef4ff" font-size="13.5" font-weight="700">主动管理基本定律等高线：IR = IC · √BR（横轴广度 BR 取对数刻度）</text>
+
+              <!-- 坐标网格 -->
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="82" y1="48" x2="652" y2="48" />
+                <line x1="82" y1="93" x2="652" y2="93" />
+                <line x1="82" y1="138" x2="652" y2="138" />
+                <line x1="82" y1="183" x2="652" y2="183" />
+                <line x1="82" y1="228" x2="652" y2="228" />
+                <line x1="82" y1="273" x2="652" y2="273" />
+                <line x1="172.7" y1="48" x2="172.7" y2="318" />
+                <line x1="272.0" y1="48" x2="272.0" y2="318" />
+                <line x1="362.7" y1="48" x2="362.7" y2="318" />
+                <line x1="462.0" y1="48" x2="462.0" y2="318" />
+                <line x1="552.7" y1="48" x2="552.7" y2="318" />
+                <line x1="652.0" y1="48" x2="652.0" y2="318" />
+              </g>
+
+              <!-- 理论禁区 -->
+              <rect x="462" y="54" width="182" height="62" rx="10" fill="rgba(255,143,163,0.08)" stroke="rgba(255,143,163,0.35)" stroke-dasharray="4 3" />
+              <text x="553" y="79" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">高 BR × 高 IC 理论禁区</text>
+              <text x="553" y="99" text-anchor="middle" fill="#b6c5e1" font-size="10.5">巨额套利资金会迅速抹平此类印钞机</text>
+
+              <!-- 坐标轴 -->
+              <line x1="82" y1="318" x2="664" y2="318" stroke="#46587a" stroke-width="1.6" />
+              <line x1="82" y1="44" x2="82" y2="318" stroke="#46587a" stroke-width="1.6" />
+
+              <!-- 刻度文字 -->
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="72" y="52">0.30</text>
+                <text x="72" y="97">0.25</text>
+                <text x="72" y="142">0.20</text>
+                <text x="72" y="187">0.15</text>
+                <text x="72" y="232">0.10</text>
+                <text x="72" y="277">0.05</text>
+                <text x="72" y="322">0.00</text>
+              </g>
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="82" y="338">10</text>
+                <text x="172.7" y="338">30</text>
+                <text x="272.0" y="338">100</text>
+                <text x="362.7" y="338">300</text>
+                <text x="462.0" y="338">1,000</text>
+                <text x="552.7" y="338">3,000</text>
+                <text x="652.0" y="338">10,000</text>
+              </g>
+              <text x="664" y="366" text-anchor="end" fill="#b6c5e1" font-size="12">有效独立下注广度 BR（对数刻度）→</text>
+              <text x="72" y="34" text-anchor="end" fill="#b6c5e1" font-size="11.5">技能 IC ↑</text>
+
+              <!-- 四条精确等高线 -->
+              <polyline
+                points="82.0,175.7 97.8,188.7 113.7,200.5 129.5,211.3 145.3,221.1 161.2,229.9 177.0,238.0 192.8,245.3 208.7,251.9 224.5,258.0 240.3,263.5 256.2,268.5 272.0,273.0 287.8,277.1 303.7,280.9 319.5,284.3 335.3,287.3 351.2,290.1 367.0,292.7 382.8,295.0 398.7,297.1 414.5,299.0 430.3,300.8 446.2,302.3 462.0,303.8 477.8,305.1 493.7,306.3 509.5,307.3 525.3,308.3 541.2,309.2 557.0,310.0 572.8,310.7 588.7,311.4 604.5,312.0 620.3,312.5 636.2,313.0 652.0,313.5"
+                fill="none"
+                stroke="#8499bd"
+                stroke-width="1.8"
+                stroke-dasharray="5 4"
+              />
+              <polyline
+                points="90.7,48.0 106.3,72.3 121.9,94.5 137.5,114.6 153.1,133.0 168.7,149.7 184.2,164.8 199.8,178.6 215.4,191.2 231.0,202.6 246.6,213.0 262.2,222.5 277.8,231.1 293.4,238.9 309.0,246.1 324.6,252.6 340.2,258.5 355.8,263.8 371.3,268.7 386.9,273.1 402.5,277.2 418.1,280.9 433.7,284.2 449.3,287.3 464.9,290.0 480.5,292.6 496.1,294.8 511.7,296.9 527.3,298.8 542.9,300.6 558.4,302.1 574.0,303.6 589.6,304.9 605.2,306.1 620.8,307.1 636.4,308.1 652.0,309.0"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="2.4"
+              />
+              <polyline
+                points="157.6,48.0 171.3,69.6 185.1,89.4 198.8,107.6 212.5,124.4 226.3,139.9 240.0,154.1 253.7,167.2 267.5,179.2 281.2,190.3 294.9,200.5 308.7,209.9 322.4,218.5 336.1,226.5 349.9,233.8 363.6,240.5 377.3,246.7 391.1,252.4 404.8,257.6 418.5,262.4 432.3,266.9 446.0,271.0 459.7,274.7 473.5,278.2 487.2,281.4 500.9,284.3 514.7,287.0 528.4,289.5 542.1,291.7 555.9,293.8 569.6,295.8 583.3,297.5 597.1,299.2 610.8,300.7 624.5,302.1 638.3,303.3 652.0,304.5"
+                fill="none"
+                stroke="#f0c96a"
+                stroke-width="2.6"
+              />
+              <polyline
+                points="205.1,48.0 217.5,67.6 229.9,85.7 242.3,102.5 254.7,118.2 267.2,132.6 279.6,146.1 292.0,158.5 304.4,170.1 316.8,180.8 329.2,190.7 341.6,200.0 354.1,208.5 366.5,216.5 378.9,223.8 391.3,230.6 403.7,237.0 416.1,242.8 428.5,248.3 441.0,253.3 453.4,258.0 465.8,262.4 478.2,266.4 490.6,270.1 503.0,273.6 515.4,276.8 527.9,279.8 540.3,282.6 552.7,285.1 565.1,287.5 577.5,289.7 589.9,291.8 602.3,293.7 614.8,295.4 627.2,297.1 639.6,298.6 652.0,300.0"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="2.6"
+              />
+
+              <!-- 等高线药丸标签（集中在 x=272 处，垂直各隔 45px 零重叠） -->
+              <rect x="244" y="129" width="56" height="18" rx="9" fill="#0b1526" stroke="#8ef0d1" stroke-width="1" />
+              <text x="272" y="142" text-anchor="middle" fill="#8ef0d1" font-size="10.8" font-weight="700">IR = 2.0</text>
+              <rect x="244" y="174" width="56" height="18" rx="9" fill="#0b1526" stroke="#f0c96a" stroke-width="1" />
+              <text x="272" y="187" text-anchor="middle" fill="#f0c96a" font-size="10.8" font-weight="700">IR = 1.5</text>
+              <rect x="244" y="219" width="56" height="18" rx="9" fill="#0b1526" stroke="#6ac3ff" stroke-width="1" />
+              <text x="272" y="232" text-anchor="middle" fill="#6ac3ff" font-size="10.8" font-weight="700">IR = 1.0</text>
+              <rect x="244" y="264" width="56" height="18" rx="9" fill="#0b1526" stroke="#8499bd" stroke-width="1" />
+              <text x="272" y="277" text-anchor="middle" fill="#8499bd" font-size="10.8" font-weight="700">IR = 0.5</text>
+
+              <!-- 区域 1：主观价值大师 -->
+              <ellipse cx="145" cy="116" rx="46" ry="32" fill="rgba(240,201,106,0.16)" stroke="#f0c96a" stroke-width="1.6" />
+              <circle cx="140" cy="112" r="4.5" fill="#f0c96a" />
+              <rect x="92" y="156" width="144" height="44" rx="8" fill="rgba(18,29,49,0.94)" stroke="#f0c96a" stroke-width="1.1" />
+              <text x="164" y="173" text-anchor="middle" fill="#f0c96a" font-size="11.2" font-weight="700">主观集中大师区</text>
+              <text x="164" y="190" text-anchor="middle" fill="#b6c5e1" font-size="10">低 BR (15–40) × 高 IC</text>
+
+              <!-- 区域 2：量化指增主战场 -->
+              <ellipse cx="520" cy="281" rx="76" ry="22" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1.6" />
+              <circle cx="510" cy="280" r="4.5" fill="#8ef0d1" />
+              <rect x="408" y="192" width="228" height="46" rx="8" fill="rgba(18,29,49,0.94)" stroke="#8ef0d1" stroke-width="1.1" />
+              <text x="522" y="210" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">量化指数增强主战场</text>
+              <text x="522" y="228" text-anchor="middle" fill="#b6c5e1" font-size="10.2">高 BR (800–4,000) × 微 IC (0.03–0.06)</text>
+              <line x1="518" y1="238" x2="513" y2="274" stroke="#8ef0d1" stroke-width="1.3" stroke-dasharray="3 3" />
+            </svg>
+          </div>
+          <p class="figure__cap">图 20-2：主动管理基本定律等高线图。同一条 IR = 1.5 的金色曲线上，左上角靠稀缺天才的高深度集中下注，右下角靠量化覆盖数千只股票与高频轮动的广度优势；右上角“既超高频又超高准确率”的区域在竞争市场里几乎不存在。</p>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">别算假广度：有效独立 BR 远低于名义下注次数</span>
+          <p>
+            切忌傻算“500 只股 × 250 天 = 125,000 次 → √BR = 353 → IR = 17.6！”真实市场里，<strong>截面相关性</strong>（同行业同风格股票齐涨齐跌，独立维度远小于股票数）与<strong>时间自相关性</strong>（财务或月频信号今天与明天高度雷同）会把名义广度大幅打折。同时，A 股个股<strong>不能随意做空</strong>（权重须 ≥ 0）：看空一只仅占基准 0.1% 权重的烂股，最多只能低配 0.1% 清零，无法像看多那样超配 +1%，这直接把传递系数 <strong>TC 压到 0.4–0.7</strong>。
+          </p>
+        </div>
+
+        <p>
+          理解了 <code>IR ≈ TC · IC · √BR</code>，也就能看清不同规模量化团队的换手率拐点：从年度调仓加速到月频、周频甚至双日频，短周期量价因子能显著抬高有效广度 √BR，把毛信息比率推上新台阶；但一旦换手频率高到把每笔单子的滑点与冲击成本（<a class="xref" href="chapter-19.html">第 19 章</a>指出冲击成本近似随成交额的非线性幂次攀升）推得比微弱 IC 还大，<strong>净信息比率</strong>就会调头向下。因此每一种资金规模都对应着自己的最优换手区间：十亿级私募可以跑到年化双边 50–80 倍换手，百亿级公募指增通常不得不稳在 6–15 倍换手，把研究重心更多压向基本面、一致预期与中低频量价融合。
+        </p>
+
+        <h2>5. 约束设计的艺术：规范指增 vs “空气指增”与风格漂移之痛</h2>
+        <p>
+          回到<a class="xref" href="chapter-19.html">第 19 章</a>的组合优化器，指增每天求解的本质是在最大化预期 Alpha 的同时，惩罚主动方差 <code>w<sub>a</sub><sup>T</sup>Σw<sub>a</sub></code> 与交易成本，并严守四道护栏：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>风控约束维度</th>
+                <th>规范公募 / 严控私募阈值</th>
+                <th>核心作用与防范的风险</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>成分股占比下限</strong></td>
+                <td class="is-pos">≥ 80%（公募合同硬红线）；私募常见 50%–80%</td>
+                <td>防止挂羊头卖狗肉，确保资金留在基准定义的市值与行业生态内</td>
+              </tr>
+              <tr>
+                <td><strong>一级行业偏离上限</strong></td>
+                <td class="is-pos">±1.0% 至 ±2.0%（相对申万一级行业权重）</td>
+                <td>锁死赛道押注，避免重演单一行业暴涨暴跌式失控</td>
+              </tr>
+              <tr>
+                <td><strong>Barra 风格敞口上限</strong></td>
+                <td class="is-pos">市值（Size）±0.3σ；估值 / 动量 / 波动率 ±0.3σ–0.5σ</td>
+                <td>杜绝把小微盘、高波题材股的风格 Beta 伪装成选股 Alpha</td>
+              </tr>
+              <tr>
+                <td><strong>单股偏离与事前 TE</strong></td>
+                <td class="is-gold">单股主动权重 ±0.5%–1.0%；年化事前 TE 控在 3%–6%</td>
+                <td>防范个股暴雷，确保超额曲线不至于剧烈脱轨</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 20-3：规范指数增强的四大硬约束护栏。约束越严，超额纯净度与抗极端冲击能力越高。</p>
+        </div>
+
+        <h3>深扒“空气指增”与 2024 年初小微盘踩踏惨剧</h3>
+        <p>
+          顺风期里，上述约束像束手束脚的紧箍咒；潮水退去时，它们才是保命的安全绳。A 股量化史上最惨痛的教训，正是 <strong>2024 年春节前的小微盘流动性踩踏</strong>。
+        </p>
+        <p>
+          2021 至 2023 年间，全市场市值末尾的小微盘股（平均市值常在 20 亿–40 亿元）连续三年暴涨跑赢大盘。一批号称“中证 500 指增”或“沪深 300 指增”的产品彻底抛弃了成分股比例与市值约束，被业内戏称为<span class="term">空气指增</span>——全市场随意选股，只在宣传页上挂着 300/500 当业绩基准。只要把市值暴露（Size）偷偷放宽到 <strong>−1.2σ 甚至 −2.0σ</strong>、重仓几百只微盘股，顺风期账面就能轻松印出“年化超额 +20%、IR 破 3”的逆天业绩！投资人以为买到了神级选股，其实买到的只是高度拥挤的<strong>小微盘风格 Beta</strong>。
+        </p>
+        <p>
+          2024 年 1 月末至 2 月初，灾难骤降：宏观避险叠加大型资金集中护盘买入沪深 300 与上证 50 ETF，大盘蓝筹稳稳抗跌甚至收红；而微盘端在雪球敲入与高杠杆 DMA 产品平仓（<a class="xref" href="chapter-21.html">第 21 章</a>）的双重冲击下，同质化量化模型同周批量抛售缺乏接盘的微盘股，流动性瞬间蒸发、千股砸向跌停。短短 <strong>1–2 周</strong>，微盘股暴跌逾 30%，严重<span class="term">风格漂移（Style Drift）</span>的“空气指增”<strong>单周超额回撤高达 −10% 至 −15%</strong>，一口气吐光两年“假超额”，甚至逼得部分管理人在地板价割肉换大盘、在节后微盘反弹中再遭二次打脸。反观常年严守成分股 ≥ 80%、市值 ±0.3σ 的规范指增，同期超额回撤稳稳锁在 1%–2% 以内，甚至录得正超额。
+        </p>
+
+        <p>
+          需要辩证说明的是，<strong>扩大选股范围本身并非原罪</strong>——在公募合规框架（80% 成分股内）之外，把 20% 增强仓位拓展到成分股以外的优质标的，或者设计一只明确告知投资人“全市场选股、但严格锁定市值与行业风格敞口”的量化多头产品，都能有效增加广度 BR。真正致命的是<strong>名实不符的风格漂移</strong>：合同与路演把产品包装成“低跟踪误差的 300/500 指增”，实盘却把市值与流动性护栏拆得干干净净，把高波动的微盘 Beta 包装成稳健选股 Alpha 卖给毫无防备的客户。
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">两招识破“偷买微盘股的假指增”</span>
+          <p>
+            第一，查定期报告里的<strong>成分股占比</strong>与持仓股票<strong>市值中位数</strong>是否与基准严重脱节；第二，拿该产品过去两年的周度超额收益，对“<strong>万得微盘股（或中证 2000）减沪深 300</strong>”的大小盘价差做线性回归——若斜率显著为正且判定系数 <var>R</var><sup>2</sup> 超过 0.4，它的超额大半只是暴露在微盘上的风格赌注！
+          </p>
+        </div>
+
+        <h2>6. 指数定期调样冲击、阶段性跑输与事前风控代码实战</h2>
+        <p>
+          即便严守约束，一只规范指增在实盘中仍须直面两项客观现实：<strong>半年一次的成分股调样冲击</strong>，以及<strong>连续 3–6 个月跑输基准的统计常态</strong>。
+        </p>
+
+        <h3>6.1 半年一次定期调样日：被动资金挤兑与博弈</h3>
+        <p>
+          沪深 300、中证 500、中证 1000 每半年调整一次成分股（通常在<strong>每年 6 月与 12 月第二个星期五的下一交易日</strong>生效，提前约两周公告，单次调整比例一般不超过 10%）。跟踪这些指数的被动 ETF 规模高达万亿元（<a class="xref" href="chapter-06.html">第 6 章</a>），为死死压低跟踪误差，被动基金经理只能在生效日前一日尾盘集合竞价或极短窗口内扎堆买入新纳入股、砸盘被剔除股，催生显著的<strong>异常换手与短期价格扭曲</strong>（新纳入股短期溢价、被剔除股机械超跌，生效后往往均值回归）。规范指增的做法是将换仓拆成 5–10 天平滑过渡、避开尾盘拥堵，并警惕事件驱动资金提前抢跑带来的“公告即见顶”陷阱。
+        </p>
+
+        <h3>6.2 为什么优秀指增也会连续跑输 3–6 个月？</h3>
+        <p>
+          哪怕模型货真价实拥有 <strong>年化超额 6%、TE = 4%（IR = 1.50）</strong> 的顶级实力，按时间长度 <var>T</var> 年缩放（超额按 <var>T</var>、跟踪误差按 √<var>T</var>），考察窗口越短、噪音越重：
+        </p>
+        <ul>
+          <li><strong>1 年期</strong>：期望 +6.0%、TE = 4.0%，<code>z = −1.50</code> → 跑输概率仅 <strong>6.7%</strong>；</li>
+          <li><strong>半年期</strong>：期望 +3.0%、TE = 4.0% ÷ √2 ≈ 2.83%，<code>z = −1.06</code> → 跑输概率升至 <strong>14.5%</strong>（约每三年遇一次半年跑输）；</li>
+          <li><strong>单季度</strong>：期望 +1.5%、TE = 4.0% ÷ 2 = 2.0%，<code>z = −0.75</code> → 跑输概率高达 <strong>22.7%</strong>（近四分之一季度跑输！）。</li>
+        </ul>
+        <p>
+          再叠加市场阶段性极端抱团或题材急拉，优秀指增连续跑输 3–6 个月完全属于正常统计波动。在超额低谷忍痛赎回、追高去买刚涨完的风格漂移产品，是投资人亏损最常见的原因。
+        </p>
+
+        <h3>6.3 代码实战：事前跟踪误差与风险归因体检</h3>
+        <p>
+          每天收盘优化完目标权重、发单前，风控脚本必须给持仓做一次“事前 X 光扫描”：核对主动权重、行业偏离、市值敞口，并把事前方差 <code>TE<sup>2</sup> = w<sub>a</sub><sup>T</sup>Σw<sub>a</sub></code> 拆成<strong>风格/行业共同因子风险</strong>与<strong>个股特质选股风险</strong>两块。健康指增应把绝大部分主动方差花在选股特质上，而非硬赌风格：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">ch20_te_audit.py · 指数增强主动权重、风格敞口与事前跟踪误差归因</figcaption>
+          <pre class="code-walk__code"><code>import math
+
+# 6 只成分股简化基准池: 基准权重 wb、市值 z 分数 size、个股特质波动 idv
+UNIVERSE = [
+    {"code": "A1", "sec": "金融", "wb": 0.22, "size":  1.4, "idv": 0.18},
+    {"code": "A2", "sec": "金融", "wb": 0.18, "size":  1.0, "idv": 0.20},
+    {"code": "B1", "sec": "科技", "wb": 0.18, "size":  0.3, "idv": 0.30},
+    {"code": "B2", "sec": "科技", "wb": 0.12, "size": -1.5, "idv": 0.32},
+    {"code": "C1", "sec": "消费", "wb": 0.16, "size":  0.4, "idv": 0.24},
+    {"code": "C2", "sec": "消费", "wb": 0.14, "size": -1.7, "idv": 0.28},
+]
+SIGMA_SIZE, SIGMA_SEC = 0.12, 0.14          # 市值与单行业因子年化波动率    <b class="cw-tag">1</b>
+
+def audit_enhanced_portfolio(name, wp_list):
+    wa = [wp - s["wb"] for wp, s in zip(wp_list, UNIVERSE)]               <b class="cw-tag">2</b>
+    assert abs(sum(wa)) &lt; 1e-9, "主动权重之和必须严格等于 0"
+
+    # 1) 行业主动偏离检验 (红线: ±2%)
+    sec_exp = {}
+    for s, w in zip(UNIVERSE, wa):
+        sec_exp[s["sec"]] = sec_exp.get(s["sec"], 0.0) + w                <b class="cw-tag">3</b>
+
+    # 2) 市值风格主动敞口检验 (红线: ±0.3σ)
+    size_exp = sum(w * s["size"] for s, w in zip(UNIVERSE, wa))           <b class="cw-tag">4</b>
+
+    # 3) 事前跟踪误差分解: TE² = 共同因子方差 + 个股特质方差
+    var_size = (size_exp * SIGMA_SIZE) ** 2
+    var_sec  = sum((v * SIGMA_SEC) ** 2 for v in sec_exp.values())
+    var_spec = sum((w * s["idv"]) ** 2 for s, w in zip(UNIVERSE, wa))     <b class="cw-tag">5</b>
+    tot_var  = var_size + var_sec + var_spec
+    te = math.sqrt(tot_var)
+
+    factor_share = (var_size + var_sec) / tot_var
+    spec_share   = var_spec / tot_var
+    print(f"[{name}] 事前TE={te:.2%} | 市值敞口={size_exp:+.3f}σ | "
+          f"因子风险占比={factor_share:.1%} | 选股特质占比={spec_share:.1%}") <b class="cw-tag">6</b>
+    print("   行业偏离:", {k: f"{v:+.1%}" for k, v in sec_exp.items()})
+
+# 对比一: 严控行业与市值的规范指增
+audit_enhanced_portfolio("规范指增", [0.19, 0.22, 0.19, 0.10, 0.17, 0.13])
+# 对比二: 偷买小盘 B2/C2 的风格漂移组合
+audit_enhanced_portfolio("风格漂移", [0.08, 0.06, 0.16, 0.32, 0.10, 0.28])</code></pre>
+          <ol class="code-walk__notes">
+            <li>用结构化多因子风险模型（<a class="xref" href="chapter-19.html">第 19 章</a>）把协方差矩阵拆成市值、行业与个股特质三层（假设正交以利直观归因）。</li>
+            <li>计算主动权重 <code>w<sub>a</sub> = w<sub>p</sub> − w<sub>b</sub></code> 并校验 <code>∑w<sub>a</sub> = 0</code>。</li>
+            <li>按一级行业汇总主动权重，立刻揪出违规超低配的赛道赌注。</li>
+            <li>市值暴露 <code>∑ w<sub>a,i</sub>·z<sub>size,i</sub></code> 越负，组合越向小微盘漂移。</li>
+            <li>事前方差由风格、行业与特质方差叠加而成——方差是平方项，敞口放大 3 倍会让对应风险贡献暴涨 9 倍。</li>
+            <li>运行结果立判高下：<strong>规范指增</strong> <code>事前 TE = 1.41%</code>，行业偏离 ±1.0%、市值 +0.052σ，<strong>78.5% 主动方差来自个股选股特质</strong>；而<strong>风格漂移</strong>组合市值歪到 <code>−0.884σ</code>、金融低配 −26.0%，事前 TE 暴涨至 <strong>14.29%</strong>，足足 <strong>65.3% 主动风险都在硬赌风格与行业！</strong></li>
+          </ol>
+        </figure>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>四大定量策略分工清晰：<strong>指数增强</strong>（股票 Beta + Alpha，大容量）、<strong>市场中性</strong>（纯 Alpha 低波）、<strong>CTA</strong>（期货趋势危机分散）、<strong>套利与高频</strong>（极小容量）。</li>
+            <li>指增拆解为 <code>R<sub>指增</sub> = R<sub>基准</sub> + α<sub>超额</sub></code>；满仓股票（Beta ≈ 1）决定其熊市仍随大盘跌，评判选股能力必须看剥离大盘后的相对超额净值曲线。</li>
+            <li>三档战场各有取舍：沪深 300 容量千亿但超额偏薄（2%–5%），中证 500 均衡经典（5%–10%），中证 1000 / 国证 2000 超额最厚（8%–15%+）但冲击成本高、容量受限。</li>
+            <li><code>TE = Std(R<sub>p</sub> − R<sub>b</sub>)√252</code> 为自由度标价，<code>IR = E[α] / TE</code> 衡量超额性价比；<strong>主动管理基本定律</strong> <code>IR ≈ TC·IC·√BR</code> 揭示量化靠高有效广度化微弱 IC 为高 IR 的底层逻辑。</li>
+            <li>严守成分股占比、行业偏离、风格敞口与单股/TE 上限是生命线；2024 年初小微盘踩踏证明，靠风格漂移赚来的“空气指增”假超额一周即可回撤 10%–15%。</li>
+            <li>半年调样日应平滑换仓避开被动资金挤兑；即使 IR = 1.5 的优秀指增单季跑输概率也超两成，事前归因应保证绝大部分主动方差落在个股选股特质上。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：用主动管理基本定律对比：主观经理甲一年做 16 次高度独立选股、IC = 0.25（无约束 TC = 1.0）；量化团队乙覆盖全市场，有效独立广度 BR = 900、IC = 0.05，受不可做空与行业约束 TC = 0.65。分别算两者理论 IR，并说明扩大股票池为何不能无限抬高有效 BR。</summary>
+            <div class="quiz__a">
+              <p>代入 <code>IR ≈ TC·IC·√BR</code>：甲 <code>IR = 1.0 × 0.25 × √16 = 1.00</code>；乙 <code>IR = 0.65 × 0.05 × √900 = 0.975</code>（几近打平；若乙借助中高频量价将有效广度升至 1,600，IR 便达 1.30）。</p>
+              <p>扩大股票池无法无限抬高有效 BR：一是新增股共享行业与风格因子，<strong>截面相关性</strong>令有效独立维度递减；二是低频因子存在<strong>时间自相关性</strong>，频繁换手不增加新信息；三是边缘小微盘流动性匮乏，滑点会吞光微弱 IC。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某中证 500 指增预期年化超额 6%、年化跟踪误差 TE = 4%（假设各期超额独立正态）。求 IR，并估算任意 1 年及任意 1 个季度（0.25 年）跑输基准的概率（提示：Φ(−1.5) ≈ 6.7%，Φ(−0.75) ≈ 22.7%）。</summary>
+            <div class="quiz__a">
+              <p>信息比率：<code>IR = 6% ÷ 4% = 1.50</code>。</p>
+              <p><strong>1 年期跑输概率</strong>：<code>z = (0 − 6%) / 4% = −1.50</code>，概率为 <code>Φ(−1.50) ≈ 6.7%</code>。</p>
+              <p><strong>单季跑输概率</strong>：期望 <code>6% × 0.25 = 1.5%</code>，单季跟踪误差 <code>4% × √0.25 = 2.0%</code>，<code>z = −1.5% / 2.0% = −0.75</code>，跑输概率高达 <code>Φ(−0.75) ≈ 22.7%</code>——几乎每四季输一季，绝不能凭一两个季度跑输草率否定真 Alpha。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：某私募标榜“沪深 300 增强”，实盘却把 75% 仓位放在全市场总市值不足 50 亿元的小微盘股中，过去两年相对沪深 300 录得年化 +18% 超额。指出其中隐藏的风险敞口及爆雷场景。</summary>
+            <div class="quiz__a">
+              <p>这 18% 隐藏着三重巨大风险敞口：<strong>极端负市值风格敞口</strong>（实质做多微盘、做空大盘蓝筹）、<strong>高流动性风险敞口</strong>（小微盘日均成交额远低于蓝筹，遇赎回极易踩踏）以及<strong>严重行业结构错配</strong>（沪深 300 重仓金融白酒能源，微盘集中在分散小制造与小科技）。</p>
+              <p>一旦遇上 <strong>2024 年 1–2 月</strong>式的大盘蓝筹护盘上涨、小微盘资金挤兑踩踏，该组合超额曲线会在一两周内暴跌 10%–15% 以上，一口气吐光多年“假超额”。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：沪深 300 与中证 500 每年 6 月、12 月成分股调整时，为何新纳入与被剔除个股会出现异常换手与短期价格扭曲？规范指增应如何应对？</summary>
+            <div class="quiz__a">
+              <p>万亿级被动指数基金与 ETF 以最小化跟踪误差为考核刚性红线，必须在生效日前一日尾盘或极短窗口集中买入新纳入股、卖出被剔除股，催生与基本面无关的巨额刚性买卖盘，导致放量换手与短暂溢价/超跌。</p>
+              <p>规范指增应提前 5–10 天<strong>分批平滑过渡</strong>避开尾盘流动性拥堵；若参与调样回归博弈，须严格扣除冲击成本并防范短线事件资金提前抢跑引发的“公告即见顶”。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此，我们已经掌握了如何满仓紧贴基准、严守风控约束挖出纯净选股超额。但若你既垂涎每年 10%–15% 的选股 Alpha，又不想扛住股市大盘动辄 −25% 的熊市回撤，有没有办法用金融衍生品把指数增强里的 <strong>Beta</strong> 干脆利落地切掉？下一章翻开绝对收益账本——<a class="xref" href="chapter-21.html">第 21 章 · 市场中性策略：Beta 对冲与基差账本</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

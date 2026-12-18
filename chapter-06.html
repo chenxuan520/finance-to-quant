@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 6 章 · 基金、指数与 ETF 套利机制 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="拆透基金净值账本、股票指数编制与除数修正法、主动与被动的费率复利算术、ETF 一二级市场实物申赎套利闭环，以及 TWR 与 MWR 收益率剪刀差。"
+    />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="6">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 6 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>基金、指数与 ETF 套利机制</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-04.html">第 4 章</a>和<a class="xref" href="chapter-05.html">第 5 章</a>里，我们拆清了单只股票与单只债券的账本。但在真实市场里，个人很难靠几万元买齐几百只股票去分散风险，专业量化团队也常需要一键买入或对冲整个板块。把一篮子证券打包进一个权责独立、每日按市价清算的标准化容器里，就诞生了<span class="term">投资基金</span>与<span class="term">交易型开放式指数基金（ETF）</span>。本章用账本、算术与套利闭环，彻底拆开这台金融打包机。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>基金财产如何与管理人破产隔离，以及<strong>单位净值、累计净值、复权单位净值</strong>在分红拆份后的精确差异；</li>
+            <li>股票指数的四种加权逻辑、<strong>自由流通市值加权</strong>的工程意义，以及<strong>除数修正法</strong>如何平滑调样与拆股；</li>
+            <li>威廉·夏普的<strong>主动投资算术铁律</strong>，以及 1.50% 与 0.15% 年费率在 20 年复利下如何拉出吞噬本金的剪刀差；</li>
+            <li><strong>ETF 一二级市场实物申赎套利闭环</strong>的运作细节，以及停牌与 QDII 额度受限如何令套利失灵；</li>
+            <li>公募、私募（含高水位线）、FOF 与货币基金在门槛、费率、仓位与披露上的结构对比；</li>
+            <li>好基金为何让多数基民亏钱——用 Python 算清<strong>时间加权收益（TWR）</strong>与<strong>资金加权收益（MWR / IRR）</strong>的差距。</li>
+          </ul>
+        </section>
+
+        <h2>1. 基金的底层账本：净值、份额与申赎</h2>
+        <p>
+          在法律上，公募基金并不是一家“拿你的钱去炒股的公司”，而是一个实行<strong>信托破产隔离</strong>的独立财产池。你的资金并不进入基金公司账户，而是存放在商业银行（<span class="term">基金托管人</span>）专户里；基金公司（<span class="term">基金管理人</span>）只负责下达投资指令，碰不到现金本身。哪怕基金公司经营不善倒闭，基金财产依然归全体份额持有人所有，债权人无权查封。
+        </p>
+        <p>
+          既然成千上万人随时买进（申购）和卖出（赎回），如何公平定价“今天每一份到底值多少钱”？每个交易日收盘后，基金公司和托管银行各自独立按收盘市价核算一遍估值表，得出<span class="term">单位净值（NAV）</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          单位净值（NAV） = <span class="frac"><span>基金总资产 − 基金总负债</span><span>基金总份额</span></span>
+          <span class="label">总资产含持仓证券收盘市值、现金与应收股息；总负债含应付管理费、托管费与赎回款</span>
+        </div>
+
+        <p>
+          开放式场外基金实行<strong>未知价原则</strong>：交易日 15:00 前提交的申购申请，统一按当晚算出的收盘净值确认份额。若按昨日已知净值成交，股市大涨日就会涌入大批套利者在尾盘按昨日低价抢份额，直接稀释老持有人权益。具体到账份额按两步精确折算：先扣前端申购费得出<strong>净申购金额 = 申购金额 ÷（1 + 申购费率）</strong>，再算出<strong>确认份额 = 净申购金额 ÷ 当日单位净值</strong>。此外，中国证监会硬性规定，除货币基金与部分债券基金外，持有不足 7 个自然日赎回的开放式基金，必须收取不低于 <strong>1.50% 的惩罚性赎回费，并全额计入基金财产</strong>——这笔钱不归基金公司，而是直接补偿给留守的老持有人，专门用来打击高频短炒资金反复摊薄组合收益。
+        </p>
+
+        <h3>分红与拆份后，三个净值为什么分道扬镳？</h3>
+        <p>
+          打开基金详情页，常见<strong>单位净值</strong>、<strong>累计净值</strong>和<strong>复权单位净值</strong>三个数字。一旦经历现金分红或份额拆分，三者立刻拉开差距。假设第 0 天你花 10,000 元买入某基金（暂略申赎费），初始净值 1.0000 元，拿到 10,000 份，依次经历四步变化：
+        </p>
+        <ul>
+          <li><strong>第 1 阶段（上涨 50%）</strong>：总资产增至 15,000 元，份额 10,000 份，三个净值均为 1.5000 元。</li>
+          <li><strong>第 2 阶段（每份分红 0.50 元）</strong>：基金池划出 5,000 元派发现金，资产降至 10,000 元，<strong>单位净值</strong>跌回 1.0000 元。<strong>累计净值</strong>把历史分红简单加回：<code>1.0000 + 0.5000 = 1.5000</code> 元。<strong>复权单位净值</strong>则假设选择<span class="term">红利再投资</span>——将 5,000 元按除权日净值 1.0000 元立刻买回 5,000 份，总份额增至 15,000 份，总资产仍是 15,000 元，此时复权净值仍为 1.5000 元。</li>
+          <li><strong>第 3 阶段（分红后再涨 40%）</strong>：分化来了！单位净值从 1.0000 涨至 1.4000 元；<strong>累计净值</strong>仅等于 <code>1.4000 + 0.5000 = 1.9000</code> 元（隐含假设分红现金闲置不生息）；但红利再投资的 15,000 份全部享受了 40% 涨幅，总资产达到 <code>15,000 × 1.4000 = 21,000</code> 元，真实复利回报 +110%，对应<strong>复权单位净值</strong>为 <code>1.5000 × 1.40 = 2.1000</code> 元！</li>
+          <li><strong>第 4 阶段（1 拆 2 份额拆分）</strong>：份额翻倍到 30,000 份、单位净值折半为 0.7000 元，总资产纹丝不动仍是 21,000 元，<strong>复权单位净值稳稳停在 2.1000 元</strong>。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>阶段与事件</th>
+                <th>总资产（再投口径）</th>
+                <th>持仓总份额</th>
+                <th>单位净值</th>
+                <th>累计净值</th>
+                <th>复权单位净值</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 0 阶段：初始建仓</td>
+                <td>10,000 元</td>
+                <td>10,000 份</td>
+                <td>1.0000</td>
+                <td>1.0000</td>
+                <td>1.0000</td>
+              </tr>
+              <tr>
+                <td>第 1 阶段：持仓上涨 50%</td>
+                <td>15,000 元</td>
+                <td>10,000 份</td>
+                <td>1.5000</td>
+                <td>1.5000</td>
+                <td>1.5000</td>
+              </tr>
+              <tr>
+                <td>第 2 阶段：每份分红 0.50 元</td>
+                <td>15,000 元</td>
+                <td>15,000 份</td>
+                <td class="is-gold">1.0000</td>
+                <td>1.5000</td>
+                <td class="is-pos">1.5000</td>
+              </tr>
+              <tr>
+                <td>第 3 阶段：市场再涨 40%</td>
+                <td>21,000 元</td>
+                <td>15,000 份</td>
+                <td>1.4000</td>
+                <td>1.9000</td>
+                <td class="is-pos">2.1000</td>
+              </tr>
+              <tr>
+                <td>第 4 阶段：1 拆 2 份额拆分</td>
+                <td>21,000 元</td>
+                <td>30,000 份</td>
+                <td class="is-neg">0.7000</td>
+                <td>1.9000（拆前口径）</td>
+                <td class="is-pos">2.1000</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">评估历史业绩与做策略回测，必须统一使用复权单位净值（与<a class="xref" href="chapter-12.html">第 12 章</a>股票后复权口径一致）。</p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">警惕“1 元低净值基金更便宜”的经典错觉</span>
+          <p>
+            很多营销话术鼓吹 1.00 元新发基金“便宜、空间大”，其实基金净值完全不等于估值高低。同样掏 10,000 元，买 1.00 元基金 A 得 10,000 份，买 4.00 元基金 B 得 2,500 份；只要底层股票组合相同，市场涨 10% 后，A 总值 11,000 元，B 总值也是精确的 11,000 元，回报分毫不差。真正影响成本的是 <strong>A 类与 C 类份额的费率结构</strong>：A 类收一次性前端申购费（常见折后 0.15%），适合长持一年以上；C 类免申购费但按日计提年化 0.20%–0.60% 销售服务费，只适合短期波段，久拿反而吃亏。
+          </p>
+        </div>
+
+        <h2>2. 股票指数是怎么编出来的</h2>
+        <p>
+          评价一只基金是否优秀，必须有一把透明的比较标尺——<span class="term">股票指数</span>。决定一条指数性格的核心规则，是如何给成分股分配权重。全球主流指数演化出四种加权方法：
+        </p>
+        <ul>
+          <li><strong>价格加权（Price-Weighted）</strong>：代表是<strong>道琼斯工业平均指数（DJIA）</strong>和日经 225。直接把成分股股价相加除以除数，弊端明显——高股价中小公司天然拥有远超低股价巨头的权重，拆股还会凭空腰斩权重。</li>
+          <li><strong>总市值加权（Total Market-Cap Weighted）</strong>：按“股价 × 总股本”加权，早期<strong>上证综指</strong>即采用此法。但总股本包含大量不流通的控股股东锁定筹码，易出现“极小流通盘绑架整个指数”的失真。</li>
+          <li><strong>自由流通市值加权（Free-Float Market-Cap Weighted）</strong>：现代宽基指数的黄金标准，<strong>沪深 300、中证 500、中证 1000、标普 500</strong> 皆采用此法。它剔除发起人限售股、国有战略锁定股等非流通筹码，只用“市场真能买到的自由流通股本”计算权重，确保巨量指数基金具备<strong>可投资性</strong>。中证指数还配套“分级靠档”规则，将自由流通比例按区间靠档，避免小幅变动触发频繁调仓摩擦。</li>
+          <li><strong>等权加权（Equal-Weighted）</strong>：每只成分股初始权重均为 <code>1 ÷ N</code>，定期再平衡时自动卖涨买跌，天然带有小盘与反转因子暴露，换手率高于市值加权。</li>
+        </ul>
+
+        <h3>除数修正法：为什么调样与拆股不会让指数跳空？</h3>
+        <p>
+          自由流通市值加权指数的点位公式如下：
+        </p>
+
+        <div class="mathblock reveal">
+          指数点位 = <span class="frac"><span>∑（成分股股价<sub><var>i</var></sub> × 调整股本数<sub><var>i</var></sub>）</span><span>除数 <var>D</var></span></span> × 基点
+          <span class="label">调整股本数 = 总股本 × 自由流通靠档比例；基点通常设为 1000 点</span>
+        </div>
+
+        <p>
+          每半年定期调换样本股，或成分股增发配股时，分子上的“总调整市值”会骤增或骤降。为防止指数在无交易状态下凭空跳空，编制机构执行<span class="term">除数修正法（Divisor Adjustment）</span>——在变更生效前的收盘瞬间强制令新旧点位相等，反解新除数：
+        </p>
+
+        <div class="mathblock reveal">
+          新除数 <var>D</var><sub>新</sub> = 旧除数 <var>D</var><sub>旧</sub> × <span class="frac"><span>修正后总调整市值</span><span>修正前总调整市值</span></span>
+          <span class="label">等比例缩放分母，彻底吸收调样、增发与拆股带来的非市场变动</span>
+        </div>
+
+        <p>
+          算一笔实数：假设基点 1,000 点，某日收盘总调整市值 3,000 亿元，旧除数 <var>D</var><sub>旧</sub> = 1,000 亿元，收盘点位为 3,000.00 点。盘后剔除一只 100 亿元旧股、纳入一只 250 亿元新股，总调整市值变为 3,150 亿元。若不修除数，次日指数将凭空跳涨 5%！修正除数为 <code>1,000 × (3,150 ÷ 3,000) = 1,050</code> 亿元后，次日开盘基准点位 <code>(3,150 ÷ 1,050) × 1,000 = 3,000.00</code> 点，曲线无缝衔接。
+        </p>
+        <p>
+          此外还须区分<strong>价格指数</strong>与<strong>全收益指数</strong>：常见沪深 300（000300）不计入分红再投资，每次成分股除息都会拉低点位；沪深 300 全收益指数（H00300）则将现金红利再投入。按 2.5%–3.0% 年股息率复利 10 年，全收益指数比价格指数高出近三成——这也是优质沪深 300 ETF 长期稳赢价格指数的核心原因。在评价一只指数基金管得好不好时，专业机构最核心的指标不是它涨了多少，而是<span class="term">跟踪误差（Tracking Error）</span>——即基金日收益率与标的指数日收益率之差的年化标准差。管理费扣除、保留现金应付赎回、成分股停牌无法交易、半年调样时的冲击成本，都会让基金走势偏离指数；对于像中证 1000 或中证全指这类成分股极多的指数，基金经理有时还会用<strong>优化抽样复制</strong>替代全量买入，在控制交易成本与压低跟踪误差之间寻找工程平衡（见<a class="xref" href="chapter-20.html">第 20 章</a>）。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>宽基指数</th>
+                <th>成分股数</th>
+                <th>加权方式</th>
+                <th>风格特征与代表意义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>沪深 300</strong></td>
+                <td>300 只</td>
+                <td>自由流通市值（分级靠档）</td>
+                <td>大盘蓝筹基准，金融消费制造权重高，对应 IF 股指期货</td>
+              </tr>
+              <tr>
+                <td><strong>中证 500</strong></td>
+                <td>500 只</td>
+                <td>自由流通市值（分级靠档）</td>
+                <td>中盘成长与周期代表，量化指增主战场，对应 IC 期货</td>
+              </tr>
+              <tr>
+                <td><strong>中证 1000</strong></td>
+                <td>1,000 只</td>
+                <td>自由流通市值（分级靠档）</td>
+                <td>小盘科技与细分龙头，弹性与 Alpha 空间大，对应 IM 期货</td>
+              </tr>
+              <tr>
+                <td><strong>创业板指 / 科创 50</strong></td>
+                <td>100 / 50 只</td>
+                <td>自由流通市值（权重上限）</td>
+                <td>新能源、医药、半导体与硬科技高成长高波动赛道</td>
+              </tr>
+              <tr>
+                <td><strong>标普 500</strong></td>
+                <td>约 500 家</td>
+                <td>自由流通市值加权</td>
+                <td>覆盖美股约 80% 市值，全球股票核心定价锚</td>
+              </tr>
+              <tr>
+                <td><strong>纳斯达克 100</strong></td>
+                <td>100 家</td>
+                <td>修正市值加权（集中度上限）</td>
+                <td>剔除金融股，重仓全球科技与互联网龙头</td>
+              </tr>
+              <tr>
+                <td><strong>道琼斯工业</strong></td>
+                <td>30 家</td>
+                <td>股价加权（历史沿革）</td>
+                <td>30 家美国巨无霸蓝筹，历史悠久但机构基准已被标普取代</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">国内外常见宽基股票指数对照表。</p>
+
+        <h2>3. 主动管理与被动指数：算术铁律与费率复利侵蚀</h2>
+        <p>
+          1991 年，诺贝尔经济学奖得主威廉·夏普在《主动投资的算术》中仅凭小学加减法立下一条铁律：把全市场资金一分为二——按市值权重持有全市场的<strong>被动资金</strong>，以及剩下全部<strong>主动资金</strong>。全体市场资金扣费前加权平均收益等于市场收益 <var>R</var><sub>m</sub>，被动资金扣费前也等于 <var>R</var><sub>m</sub>，因此<strong>全体主动资金扣费前的资金加权平均收益必然精确等于 <var>R</var><sub>m</sub></strong>。而主动投资要承担高得多的管理费、调研费与高换手摩擦成本（见<a class="xref" href="chapter-10.html">第 10 章</a>），扣费之后，主动资金整体在数学上必然跑输被动指数：
+        </p>
+
+        <div class="mathblock reveal">
+          主动资金净收益 = <var>R</var><sub>m</sub> − <var>c</var><sub>主动</sub> &nbsp;&lt;&nbsp; <var>R</var><sub>m</sub> − <var>c</var><sub>被动</sub> = 被动资金净收益
+          <span class="label">扣费前主动博弈是零和，扣费后全体主动资金必然沦为负和</span>
+        </div>
+
+        <p>
+          当然，这并非否认个体主动经理或量化策略能赢——在散户占比高、情绪化交易频繁的市场（见<a class="xref" href="chapter-14.html">第 14 章</a>），纪律严明的团队确能赚取正超额（Alpha）。但你必须明白：你多赚的每一元超额收益，都来自对手盘少赚的一元，且手续费与管理费每天都在按比例抽水。
+        </p>
+
+        <h3>20 年复利账本：1.50% 年费率如何吃掉一整笔原始本金</h3>
+        <p>
+          很多人轻视一年 1.35% 的费率差，却忘了<strong>费率同样按复利侵蚀终值</strong>。假设初始本金 <strong>100,000 元</strong>，底层股票组合毛年化回报 <strong>8.00%</strong>，按直观年净复利公式 <code>终值 = 100,000 × (1 + 8.00% − 年费率)<sup>n</sup></code> 对比四个档位：0.00% 无费基准、0.15% 宽基 ETF（净 7.85%）、1.50% 典型主动基金（含管理费、托管费与常规换手摩擦，净 6.50%）、2.50% 高费高换手产品（净 5.50%）。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>持有年限</th>
+                <th>0.00% 无费基准</th>
+                <th>0.15% 宽基 ETF</th>
+                <th>1.50% 主动产品</th>
+                <th>2.50% 高费高换手</th>
+                <th>1.50% 较 ETF 少赚</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 0 年</td>
+                <td>100,000 元</td>
+                <td>100,000 元</td>
+                <td>100,000 元</td>
+                <td>100,000 元</td>
+                <td>0 元</td>
+              </tr>
+              <tr>
+                <td>第 5 年</td>
+                <td>146,933 元</td>
+                <td class="is-pos">145,915 元</td>
+                <td>137,009 元</td>
+                <td class="is-neg">130,696 元</td>
+                <td class="is-gold">−8,907 元</td>
+              </tr>
+              <tr>
+                <td>第 10 年</td>
+                <td>215,892 元</td>
+                <td class="is-pos">212,913 元</td>
+                <td>187,714 元</td>
+                <td class="is-neg">170,814 元</td>
+                <td class="is-gold">−25,199 元</td>
+              </tr>
+              <tr>
+                <td>第 15 年</td>
+                <td>317,217 元</td>
+                <td class="is-pos">310,672 元</td>
+                <td>257,184 元</td>
+                <td class="is-neg">223,248 元</td>
+                <td class="is-gold">−53,488 元</td>
+              </tr>
+              <tr>
+                <td>第 20 年</td>
+                <td>466,096 元</td>
+                <td class="is-pos">453,318 元</td>
+                <td>352,365 元</td>
+                <td class="is-neg">291,776 元</td>
+                <td class="is-neg">−100,954 元</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">100,000 元本金在 8.00% 毛年化下的 20 年复利终值对比。1.50% 年费率吃掉了 31.07% 的总复利盈利，2.50% 更是吞噬近半（47.62%）。</p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 390" role="img" aria-label="20 年期 0.15% 与 1.50%、2.50% 年费率对 10 万元复利终值的剪刀差衰减曲线图">
+              <defs>
+                <linearGradient id="ch6-gap-1" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#f0c96a" stop-opacity="0.04" />
+                  <stop offset="100%" stop-color="#f0c96a" stop-opacity="0.22" />
+                </linearGradient>
+                <linearGradient id="ch6-gap-2" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ff8fa3" stop-opacity="0.04" />
+                  <stop offset="100%" stop-color="#ff8fa3" stop-opacity="0.20" />
+                </linearGradient>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="15" font-weight="700">10 万元本金（8% 毛年化）在不同综合年费率下的 20 年复利剪刀差</text>
+
+              <g stroke="#243756" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="78" y1="258" x2="598" y2="258" />
+                <line x1="78" y1="206" x2="598" y2="206" />
+                <line x1="78" y1="154" x2="598" y2="154" />
+                <line x1="78" y1="102" x2="598" y2="102" />
+                <line x1="78" y1="50" x2="598" y2="50" />
+              </g>
+              <g fill="#8499bd" font-size="12" text-anchor="end">
+                <text x="68" y="314">0 万</text>
+                <text x="68" y="262">10 万</text>
+                <text x="68" y="210">20 万</text>
+                <text x="68" y="158">30 万</text>
+                <text x="68" y="106">40 万</text>
+                <text x="68" y="54">50 万</text>
+              </g>
+
+              <line x1="78" y1="310" x2="606" y2="310" stroke="#46587a" stroke-width="1.6" />
+              <line x1="78" y1="46" x2="78" y2="310" stroke="#46587a" stroke-width="1.6" />
+
+              <g fill="#8499bd" font-size="12" text-anchor="middle">
+                <text x="78" y="332">第 0 年</text>
+                <text x="208" y="332">第 5 年</text>
+                <text x="338" y="332">第 10 年</text>
+                <text x="468" y="332">第 15 年</text>
+                <text x="598" y="332">第 20 年</text>
+              </g>
+
+              <path
+                d="M 78.0,258.0 L 130.0,249.5 L 182.0,239.6 L 234.0,228.2 L 286.0,214.8 L 338.0,199.3 L 390.0,181.2 L 442.0,160.2 L 494.0,135.8 L 546.0,107.3 L 598.0,74.3 L 598.0,126.8 L 546.0,148.5 L 494.0,167.6 L 442.0,184.4 L 390.0,199.3 L 338.0,212.4 L 286.0,223.9 L 234.0,234.1 L 182.0,243.1 L 130.0,251.0 Z"
+                fill="url(#ch6-gap-1)"
+              />
+              <path
+                d="M 78.0,258.0 L 130.0,251.0 L 182.0,243.1 L 234.0,234.1 L 286.0,223.9 L 338.0,212.4 L 390.0,199.3 L 442.0,184.4 L 494.0,167.6 L 546.0,148.5 L 598.0,126.8 L 598.0,158.3 L 546.0,173.7 L 494.0,187.5 L 442.0,200.0 L 390.0,211.1 L 338.0,221.2 L 286.0,230.2 L 234.0,238.3 L 182.0,245.6 L 130.0,252.1 Z"
+                fill="url(#ch6-gap-2)"
+              />
+
+              <path
+                d="M 78.0,258.0 L 130.0,249.3 L 182.0,239.3 L 234.0,227.5 L 286.0,213.8 L 338.0,197.7 L 390.0,179.1 L 442.0,157.3 L 494.0,131.9 L 546.0,102.2 L 598.0,67.6"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="1.5"
+                stroke-dasharray="5 4"
+                opacity="0.7"
+              />
+              <path
+                d="M 78.0,258.0 L 130.0,249.5 L 182.0,239.6 L 234.0,228.2 L 286.0,214.8 L 338.0,199.3 L 390.0,181.2 L 442.0,160.2 L 494.0,135.8 L 546.0,107.3 L 598.0,74.3"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 78.0,258.0 L 130.0,251.0 L 182.0,243.1 L 234.0,234.1 L 286.0,223.9 L 338.0,212.4 L 390.0,199.3 L 442.0,184.4 L 494.0,167.6 L 546.0,148.5 L 598.0,126.8"
+                fill="none"
+                stroke="#f0c96a"
+                stroke-width="2.8"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 78.0,258.0 L 130.0,252.1 L 182.0,245.6 L 234.0,238.3 L 286.0,230.2 L 338.0,221.2 L 390.0,211.1 L 442.0,200.0 L 494.0,187.5 L 546.0,173.7 L 598.0,158.3"
+                fill="none"
+                stroke="#ff8fa3"
+                stroke-width="2.6"
+                stroke-linecap="round"
+              />
+
+              <circle cx="78" cy="258" r="4.5" fill="#eef4ff" />
+              <circle cx="598" cy="74.3" r="5" fill="#8ef0d1" />
+              <circle cx="598" cy="126.8" r="5" fill="#f0c96a" />
+              <circle cx="598" cy="158.3" r="5" fill="#ff8fa3" />
+
+              <text x="610" y="58" fill="#6ac3ff" font-size="11">0.00% 无费基准：46.61 万</text>
+              <text x="610" y="80" fill="#8ef0d1" font-size="12" font-weight="700">0.15% ETF：45.33 万</text>
+              <text x="610" y="131" fill="#f0c96a" font-size="12" font-weight="700">1.50% 主动：35.24 万</text>
+              <text x="610" y="164" fill="#ff8fa3" font-size="12" font-weight="700">2.50% 高费：29.18 万</text>
+
+              <line x1="604" y1="86" x2="604" y2="120" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="3 2" />
+              <rect x="612" y="192" width="136" height="88" rx="10" fill="rgba(18, 29, 49, 0.92)" stroke="#33507d" stroke-width="1.2" />
+              <text x="680" y="213" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">相对 0.15% ETF 少赚</text>
+              <text x="680" y="236" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">1.50% 档：−10.10 万</text>
+              <text x="680" y="258" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">2.50% 档：−16.15 万</text>
+              <text x="680" y="274" text-anchor="middle" fill="#8499bd" font-size="10">（吞噬 1~1.6 倍原始本金）</text>
+
+              <g font-size="11" fill="#b6c5e1">
+                <line x1="94" y1="364" x2="116" y2="364" stroke="#8ef0d1" stroke-width="3" />
+                <text x="122" y="368">0.15% 宽基 ETF（净 7.85%）</text>
+                <line x1="296" y1="364" x2="318" y2="364" stroke="#f0c96a" stroke-width="2.8" />
+                <text x="324" y="368">1.50% 主动产品（净 6.50%）</text>
+                <line x1="498" y1="364" x2="520" y2="364" stroke="#ff8fa3" stroke-width="2.6" />
+                <text x="526" y="368">2.50% 高费高换手（净 5.50%）</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 6-1：前 5 年曲线彼此紧贴，跨过第 10 年后复利剪刀差急剧张开——第 20 年时，1.50% 费率档比 0.15% ETF 少赚 10.10 万元，正好蒸发掉一整笔原始本金。</p>
+        </div>
+
+        <h2>4. ETF 的核心引擎：一二级市场实物申赎套利闭环</h2>
+        <p>
+          普通封闭式基金挂牌交易却不允许按净值赎回，因此常年出现 10%–20% 的深度折价——即便账上明明白白装着值 1.00 元的股票，场内交易价却只有 0.85 元。1993 年问世的<span class="term">交易型开放式指数基金（ETF）</span>用一套精巧的双市场结构彻底解决了这个问题：<strong>同时开放一级市场与二级市场，并用“实物申赎”把两者焊死成套利闭环。</strong>
+        </p>
+        <ul>
+          <li><strong>二级市场（交易所场内）</strong>：普通投资者按 100 份（1 手）实时买卖，交易所每 15 秒刷新一次底层股票实时市值——即<span class="term">参考单位净值（IOPV）</span>。</li>
+          <li><strong>一级市场（基金公司实物申赎）</strong>：面向券商做市商与套利机构等<span class="term">授权参与人（AP）</span>。基金公司每日开盘前公布<span class="term">申购赎回清单（PCF）</span>，载明 1 个最小申赎单位（如 100 万份 ETF）对应的一篮子成分股精确股数。AP 用一篮子真股票换 ETF（申购），或交回 ETF 换回一篮子真股票（赎回）。</li>
+        </ul>
+        <p>
+          假设某沪深 300 ETF 最小申赎单位 100 万份，当前 IOPV 为 <strong>4.000 元</strong>（一篮子股票值 400.0 万元）。一旦盘中情绪把场内价格推离净值，逐利的 AP 会瞬间出手搬砖：
+        </p>
+        <ol>
+          <li><strong>场内溢价套利（市价 4.040 元 &gt; IOPV 4.000 元，溢价 +1.0%）</strong>：AP 在二级市场按 PCF 买齐一篮子股票（花 400.0 万元）→ 一级市场实物申购换出 100 万份 ETF → 二级市场按 4.040 元卖出（收回 404.0 万元），扣摩擦净赚约 3.6 万元！买股推高 IOPV、卖 ETF 压低场内价，溢价几秒内消失。</li>
+          <li><strong>场内折价套利（市价 3.960 元 &lt; IOPV 4.000 元，折价 −1.0%）</strong>：路径完全反转。AP 场内以 3.960 元买入 100 万份 ETF（花 396.0 万元）→ 一级市场赎回一篮子成分股 → 二级市场卖出股票变现 400.0 万元！买盘托起 ETF 市价、卖股压低 IOPV，折价同样瞬间修复。</li>
+        </ol>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 780 460" role="img" aria-label="ETF 一二级市场实物申赎套利闭环图：包含溢价申购卖出路径与折价买入赎回路径">
+              <defs>
+                <marker id="ch6-arr-mint" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch6-arr-gold" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <rect x="14" y="14" width="752" height="206" rx="16" fill="rgba(142, 240, 209, 0.04)" stroke="rgba(142, 240, 209, 0.3)" stroke-width="1.2" />
+              <text x="32" y="42" fill="#8ef0d1" font-size="14" font-weight="700">路径一：场内溢价套利（ETF 市价 4.040 元 &gt; IOPV 4.000 元，溢价 +1.0%）</text>
+
+              <text x="108" y="64" text-anchor="middle" fill="#6ac3ff" font-size="11">二级市场（股票盘口）</text>
+              <text x="306" y="64" text-anchor="middle" fill="#8ef0d1" font-size="11">一级市场（基金公司）</text>
+              <text x="504" y="64" text-anchor="middle" fill="#6ac3ff" font-size="11">二级市场（ETF 盘口）</text>
+              <text x="688" y="64" text-anchor="middle" fill="#8ef0d1" font-size="11">市场自愈结果</text>
+
+              <rect x="30" y="74" width="156" height="78" rx="12" fill="#102038" stroke="#6ac3ff" stroke-width="1.6" />
+              <text x="108" y="99" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">① 买一篮子股票</text>
+              <text x="108" y="119" text-anchor="middle" fill="#b6c5e1" font-size="11">按 PCF 清单买齐成分股</text>
+              <text x="108" y="138" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">投入现金 400.0 万元</text>
+
+              <line x1="186" y1="113" x2="224" y2="113" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch6-arr-mint)" />
+
+              <rect x="228" y="74" width="156" height="78" rx="12" fill="#112736" stroke="#8ef0d1" stroke-width="1.8" />
+              <text x="306" y="99" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">② 一级实物申购</text>
+              <text x="306" y="119" text-anchor="middle" fill="#b6c5e1" font-size="11">一篮子股票交付基金公司</text>
+              <text x="306" y="138" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">换回 100 万份 ETF</text>
+
+              <line x1="384" y1="113" x2="422" y2="113" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch6-arr-mint)" />
+
+              <rect x="426" y="74" width="156" height="78" rx="12" fill="#102038" stroke="#6ac3ff" stroke-width="1.6" />
+              <text x="504" y="99" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">③ 场内卖出 ETF</text>
+              <text x="504" y="119" text-anchor="middle" fill="#b6c5e1" font-size="11">二级盘口 4.040 元抛售</text>
+              <text x="504" y="138" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">收回现金 404.0 万元</text>
+
+              <line x1="582" y1="113" x2="618" y2="113" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch6-arr-mint)" />
+
+              <rect x="622" y="74" width="130" height="78" rx="12" fill="rgba(142, 240, 209, 0.14)" stroke="#8ef0d1" stroke-width="1.6" />
+              <text x="687" y="100" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">溢价被抹平</text>
+              <text x="687" y="120" text-anchor="middle" fill="#eef4ff" font-size="11">买股拉高 IOPV</text>
+              <text x="687" y="138" text-anchor="middle" fill="#eef4ff" font-size="11">卖盘压低 ETF 价</text>
+
+              <path d="M 504 152 L 504 188 L 108 188 L 108 158" fill="none" stroke="#8ef0d1" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ch6-arr-mint)" />
+              <rect x="206" y="174" width="204" height="28" rx="14" fill="#0d1b30" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="308" y="192" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">授权参与人（AP）循环套利赚差价</text>
+
+              <rect x="14" y="238" width="752" height="206" rx="16" fill="rgba(240, 201, 106, 0.04)" stroke="rgba(240, 201, 106, 0.3)" stroke-width="1.2" />
+              <text x="32" y="266" fill="#f0c96a" font-size="14" font-weight="700">路径二：场内折价套利（ETF 市价 3.960 元 &lt; IOPV 4.000 元，折价 −1.0%）</text>
+
+              <text x="108" y="288" text-anchor="middle" fill="#ff8fa3" font-size="11">二级市场（ETF 盘口）</text>
+              <text x="306" y="288" text-anchor="middle" fill="#f0c96a" font-size="11">一级市场（基金公司）</text>
+              <text x="504" y="288" text-anchor="middle" fill="#ff8fa3" font-size="11">二级市场（股票盘口）</text>
+              <text x="688" y="288" text-anchor="middle" fill="#f0c96a" font-size="11">市场自愈结果</text>
+
+              <rect x="30" y="298" width="156" height="78" rx="12" fill="#1d1b2c" stroke="#ff8fa3" stroke-width="1.6" />
+              <text x="108" y="323" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">① 场内买折价 ETF</text>
+              <text x="108" y="343" text-anchor="middle" fill="#b6c5e1" font-size="11">二级盘口 3.960 元扫货</text>
+              <text x="108" y="362" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">投入现金 396.0 万元</text>
+
+              <line x1="186" y1="337" x2="224" y2="337" stroke="#f0c96a" stroke-width="2.2" marker-end="url(#ch6-arr-gold)" />
+
+              <rect x="228" y="298" width="156" height="78" rx="12" fill="#23222b" stroke="#f0c96a" stroke-width="1.8" />
+              <text x="306" y="323" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">② 一级实物赎回</text>
+              <text x="306" y="343" text-anchor="middle" fill="#b6c5e1" font-size="11">100 万份交还基金公司</text>
+              <text x="306" y="362" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">换回一篮子成分股</text>
+
+              <line x1="384" y1="337" x2="422" y2="337" stroke="#f0c96a" stroke-width="2.2" marker-end="url(#ch6-arr-gold)" />
+
+              <rect x="426" y="298" width="156" height="78" rx="12" fill="#1d1b2c" stroke="#ff8fa3" stroke-width="1.6" />
+              <text x="504" y="323" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">③ 场内卖出股票</text>
+              <text x="504" y="343" text-anchor="middle" fill="#b6c5e1" font-size="11">二级市场卖出成分股</text>
+              <text x="504" y="362" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">收回现金 400.0 万元</text>
+
+              <line x1="582" y1="337" x2="618" y2="337" stroke="#f0c96a" stroke-width="2.2" marker-end="url(#ch6-arr-gold)" />
+
+              <rect x="622" y="298" width="130" height="78" rx="12" fill="rgba(240, 201, 106, 0.14)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="687" y="324" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">折价被修复</text>
+              <text x="687" y="344" text-anchor="middle" fill="#eef4ff" font-size="11">买盘托起 ETF 价</text>
+              <text x="687" y="362" text-anchor="middle" fill="#eef4ff" font-size="11">卖股压低 IOPV</text>
+
+              <path d="M 504 376 L 504 412 L 108 412 L 108 382" fill="none" stroke="#f0c96a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ch6-arr-gold)" />
+              <rect x="206" y="398" width="204" height="28" rx="14" fill="#0d1b30" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="308" y="416" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">授权参与人（AP）反向搬砖吃折价</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 6-2：ETF 市价紧贴 IOPV 并非依赖基金公司护盘，而是依靠逐利的授权参与人（AP）沿着两条反向实物申赎闭环瞬间抽干偏离。</p>
+        </div>
+
+        <p>
+          实物申赎还附带两大结构红利：一是<strong>极低现金拖累</strong>，无需像场外基金那样常留 5% 现金应付赎回，仓位可贴近 99.5%；二是<strong>保护留守持有人</strong>，大额申赎的冲击成本由套利 AP 自行消化，不会污染基金净值。对没有股票证券账户、只想在银行或第三方平台做场外定投的普通投资者，基金公司还配套发行了 <strong>ETF 联接基金（Feeder Fund）</strong>：它把不低于 90% 的资产直接买入对应的场内目标 ETF，且对持有目标 ETF 的那部分资产<strong>不重复收取管理费与托管费</strong>；代价是为了应付场外现金赎回，账上须留存至少 5% 现金或国债，牛市里的仓位弹性略逊于直接买场内 ETF。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">什么时候套利会失灵？警惕停牌与 QDII 高溢价陷阱</span>
+          <p>
+            只要一级市场通道受阻，ETF 便瞬间退化为封闭筹码：<strong>一、跨境 QDII 额度耗尽</strong>——当追踪纳斯达克 100 或日经 225 的 QDII-ETF 因外汇额度用尽而暂停一级申购时，AP 无法新增份额砸盘，场内情绪曾多次将部分产品炒出 10% 至 25% 的离谱溢价！一旦新额度获批或情绪退潮，即便海外股市未跌，高溢价接盘资金也会迅速回撤两成。下单前务必核对<strong>溢价率（（市价 − IOPV）÷ IOPV）</strong>。<strong>二、成分股停牌或涨跌停锁死</strong>——PCF 清单内部分股票无法成交，只能改用“现金替代”，AP 面临额外价格风险而退场观望，折溢价随之走阔。
+          </p>
+        </div>
+
+        <h2>5. 公募、私募、FOF 与货币基金全景对比</h2>
+        <p>
+          资管行业各类产品本质上都是门槛、费率、流动性、仓位约束与信息披露的不同组合。先看大家最熟悉的<strong>货币市场基金</strong>：为什么它的单位净值常年停在 1.0000 元不动、看起来毫无波动？因为监管允许传统货基采用<strong>摊余成本法</strong>估值，把每天赚到的利息按“万份收益”直接折算成新份额发给你；但后台每天同时用市场真实价格做<strong>影子定价</strong>监控，一旦遭遇信用违约或流动性挤兑导致真实市价与 1.0000 元偏离过大，货基同样会击穿面值（2008 年雷曼兄弟破产次日，美国老牌货币基金 Reserve Primary Fund 净值跌破 1 美元，引发全球商业票据市场冻结，证明世上没有绝对零风险的资产）。再往下看权益类产品，最需看透的两个硬核条款是私募的<strong>高水位线</strong>与 FOF 的<strong>双重收费</strong>。
+        </p>
+        <p>
+          私募证券基金常见<strong>“1.5%–2.0% 管理费 + 20% 业绩报酬”</strong>，但必须遵守<span class="term">高水位线（High-Water Mark，HWM）</span>条款：只有净值创出历史新高时，才能对超出前高的<strong>新增盈利</strong>提取 20%。例如第 1 年净值从 1.00 涨到 1.20，提成 0.04 后扣后净值 1.16（新水位线锁死在 1.16）；第 2 年跌至 0.95；第 3 年反弹 15.8% 到 1.10——因为仍低于 1.16，<strong>一分钱业绩报酬也不能收</strong>，防止管理人借净值震荡反复抽成。
+        </p>
+        <p>
+          <span class="term">FOF（基金中基金）</span>通过买一篮子子基金实现二次分散（见<a class="xref" href="chapter-13.html">第 13 章</a>），但暗藏<strong>双重收费</strong>与私募 FOF 特有的<strong>费率不对称</strong>：若等权投两只私募，甲赚 20%、乙亏 20%，母基金扣费前盈亏为 0，甲却照常抽走 20% 业绩报酬（占母盘 2%），导致客户整体反亏 2%。公募 FOF 对自家子基金通常免双重管理费，但跨机构与私募 FOF 必须逐层核对费率。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>产品类型</th>
+                <th>投资门槛</th>
+                <th>典型费率结构</th>
+                <th>流动性</th>
+                <th>仓位与工具约束</th>
+                <th>信息披露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>货币基金</strong></td>
+                <td>极低（1 元起）</td>
+                <td>年化 0.25%–0.45%，无申赎费</td>
+                <td>T+1，部分支持限额 T+0</td>
+                <td>仅限短期高评级货币工具，禁买股票</td>
+                <td>每日七日年化与万份收益</td>
+              </tr>
+              <tr>
+                <td><strong>公募指数 / ETF</strong></td>
+                <td>极低（10 元或 1 手）</td>
+                <td>管理费 0.15%–0.50% + 托管费 0.05%–0.10%</td>
+                <td>ETF 实时买卖；场外 T+1</td>
+                <td>近乎满仓复制指数，几乎无择时</td>
+                <td>最高：ETF 每日公布全量 PCF 持仓</td>
+              </tr>
+              <tr>
+                <td><strong>公募主动股基</strong></td>
+                <td>极低（10 元起）</td>
+                <td>管理费约 1.20% + 托管费 0.20% + 申赎费</td>
+                <td>T+1，部分设 1–3 年持有期</td>
+                <td>股票仓位 ≥ 80%，“双十限制”，限杠杆做空</td>
+                <td>每日净值，季报前十大、年报全仓</td>
+              </tr>
+              <tr>
+                <td><strong>私募证券基金</strong></td>
+                <td>高（100 万元起，合格投资者）</td>
+                <td>1.5%–2.0% 管理费 + 20% 业绩报酬（高水位线）</td>
+                <td>常设 6–12 月锁定期，月/季开放</td>
+                <td>极灵活：仓位 0%–100%，可期货对冲、融券、加杠杆</td>
+                <td>仅对持有人按周/月披露净值，不公开持仓</td>
+              </tr>
+              <tr>
+                <td><strong>FOF</strong></td>
+                <td>公募 10 元；私募 100 万</td>
+                <td>母层管理费 + 子基金费率（注意双重收费）</td>
+                <td>公募 T+3；私募多按季开放</td>
+                <td>≥ 80% 投向其他基金，擅长跨策略二次分散</td>
+                <td>公募季报披露重仓子基金；私募透明度低</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="calc-table__cap">国内五大类基金工具全景对比表。</p>
+
+        <h2>6. 基金收益率与基民收益率的剪刀差：TWR 与 MWR</h2>
+        <p>
+          资管业最痛的悖论叫<strong>“基金赚钱，基民不赚钱”</strong>：一只五年翻倍的好基金，大部分持有人账单却是亏的。根源在于衡量收益的两把尺子完全不同：
+        </p>
+        <ul>
+          <li><strong>时间加权收益率（TWR）</strong>：评价<strong>基金经理能力</strong>，只把各阶段净值涨幅连乘，彻底剔除外部资金申赎时点的影响。</li>
+          <li><strong>资金加权收益率（MWR / 内部收益率 IRR）</strong>：评价<strong>持有人真实口袋盈亏</strong>，即令全部申购（负现金流）与赎回残值（正现金流）折现净现值为 0 的年化折现率（见<a class="xref" href="chapter-01.html">第 1 章</a>）：</li>
+        </ul>
+
+        <div class="mathblock reveal">
+          <span class="frac"><span>CF<sub>0</sub></span><span>(1 + IRR)<sup>0</sup></span></span> + <span class="frac"><span>CF<sub>1</sub></span><span>(1 + IRR)<sup>1</sup></span></span> + … + <span class="frac"><span>CF<sub><var>n</var></sub></span><span>(1 + IRR)<sup><var>n</var></sup></span></span> = 0
+          <span class="label">投入重金的年份权重最大；高位追涨重仓会让 MWR 断崖低于基金 TWR</span>
+        </div>
+
+        <p>
+          看一个典型 3 年剧本：某基金净值轨迹为 <code>1.00 → 1.50 → 2.00 → 1.40</code>，3 年累计涨 +40.00%，年化 TWR 高达 <strong>+11.87%</strong>。而基民小王第 0 年试水投 10,000 元，第 1 年涨 50% 后加仓 20,000 元，第 2 年翻倍登顶榜单后在 2.00 元高点重仓梭哈 100,000 元，第 3 年跌 30% 至 1.40 元时绝望清仓。最终总投入 130,000 元仅收回 <strong>102,666.67 元</strong>，实亏 <strong>−27,333.33 元</strong>！用纯 Python 精确算出两把尺子的剪刀差：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ch06_twr_vs_mwr.py · 对比基金 TWR 与基民 MWR（IRR）</figcaption>
+          <pre class="code-walk__code"><code>def calc_twr_and_mwr(navs, investments):
+    """navs: 各年末净值序列; investments: 第 0..n-1 年初投入金额"""
+    years = len(navs) - 1
+    twr_cum = navs[-1] / navs[0] - 1.0                             <b class="cw-tag">1</b>
+    twr_ann = (navs[-1] / navs[0]) ** (1.0 / years) - 1.0
+
+    # 按每笔买入时刻净值确认份额, 汇总期末总市值
+    total_shares = sum(amt / nav for amt, nav in zip(investments, navs[:-1]))  <b class="cw-tag">2</b>
+    final_value = total_shares * navs[-1]
+    total_invested = sum(investments)
+
+    # 投资者视角年度现金流: 投入为负, 期末全额赎回为正
+    cash_flows = [-amt for amt in investments] + [final_value]     <b class="cw-tag">3</b>
+
+    # 二分法求解令 NPV(r) == 0 的内部收益率 IRR (年化 MWR)
+    def npv(r):
+        return sum(cf / ((1.0 + r) ** t) for t, cf in enumerate(cash_flows))
+
+    lo, hi = -0.95, 5.0                                            <b class="cw-tag">4</b>
+    for _ in range(100):
+        mid = (lo + hi) / 2.0
+        if npv(mid) &gt; 0:
+            lo = mid
+        else:
+            hi = mid
+    mwr_ann = (lo + hi) / 2.0
+
+    return {
+        "twr_ann": twr_ann,
+        "mwr_ann": mwr_ann,
+        "net_pnl": final_value - total_invested,
+        "final_value": final_value,
+    }
+
+
+navs = [1.00, 1.50, 2.00, 1.40]
+investments = [10_000, 20_000, 100_000]                            <b class="cw-tag">5</b>
+res = calc_twr_and_mwr(navs, investments)
+print(f"基金年化 TWR = {res['twr_ann']:+.2%}")   # +11.87%
+print(f"基民年化 MWR = {res['mwr_ann']:+.2%}")   # -16.89%
+print(f"基民净盈亏   = {res['net_pnl']:+,.2f} 元")  # -27,333.33 元</code></pre>
+          <ol class="code-walk__notes">
+            <li>时间加权收益（TWR）只看净值起点 <code>1.00</code> 与终点 <code>1.40</code>，3 年累计 +40.00%，年化 <code>+11.87%</code>。</li>
+            <li>逐笔按买入净值折算份额共 <code>73,333.33</code> 份，期末按 1.40 元变现仅 <code>102,666.67</code> 元。</li>
+            <li>现金流向量 <code>[-10000, -20000, -100000, +102666.67]</code> 暴露了“低位轻仓赚钱、山顶重仓挨打”的资金错配。</li>
+            <li>因符号仅切换一次，<code>npv(r)</code> 在 <code>(-1, +∞)</code> 严格单调，二分法 100 次即达机器精度。</li>
+            <li>同一只年化 <code>+11.87%</code> 的基金，小王的真实资金加权年化回报竟是 <strong>−16.89%</strong>，剪刀差高达 <strong>28.76 个百分点</strong>！</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">量化视角如何用好 TWR 与 MWR：为什么定投能走出“微笑曲线”</span>
+          <p>
+            回测评估策略信号必须用 <strong>TWR</strong>，避免大客户申赎扭曲业绩；但评估客户真实体验和个人配置，必须盯紧 <strong>MWR</strong>。如果把小王追涨杀跌的操作反过来，改用纪律化的<strong>定期定额投资（定投）</strong>，结果会截然不同。举一笔极简的“微笑曲线”账：某基金 3 个阶段净值走出 <code>1.00 → 0.50 → 1.00</code>，期间基金自身 TWR 恰好为 <strong>0.00%</strong>（原地踏步）；但如果你每期固定投 1,000 元，三期分别买到 1,000 份、2,000 份与 1,000 份，共拿 4,000 份！期末净值回到 1.00 元时，总投入 3,000 元变成 <strong>4,000 元</strong>，净赚 <strong>+33.33%</strong>，个人 MWR 远超基金自身的 TWR。定投不是魔法，它只是用机械纪律强迫你在便宜时买走更多份额，彻底消除了人性高位重仓的毁灭冲动。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>基金实行托管银行独立隔离与未知价申赎；衡量历史真实回报必须用<strong>复权单位净值</strong>，切勿轻信“1 元低净值更便宜”。</li>
+            <li>主流宽基采用<strong>自由流通市值加权</strong>并用<strong>除数修正法</strong>平滑调样拆股；长周期对比需认清价格指数与全收益指数的分红差距。</li>
+            <li>夏普算术证明全体主动资金扣费后必然跑输被动指数；1.50% 年费率相对 0.15% ETF 在 20 年复利下吞噬整笔原始本金。</li>
+            <li>ETF 靠 AP 打通一二级市场实物申赎套利闭环，使市价紧贴 IOPV；但成分股停牌或 QDII 外汇额度耗尽暂停申购时，高溢价风险会骤然引爆。</li>
+            <li>公募、私募、FOF 与货基各具约束；私募须核对<strong>高水位线</strong>，FOF 须算清<strong>双重收费</strong>。</li>
+            <li><strong>TWR</strong> 衡量基金经理能力，<strong>MWR（IRR）</strong>衡量基民真实盈亏；追涨杀跌会把双位数年化好基金买成惨亏账单。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某基金初始单位净值 1.00 元，你投入 20,000 元买入。涨至 1.60 元时每份现金分红 0.40 元（选红利再投资），随后再涨 25%。请算此时单位净值、累计净值、复权单位净值与账户总市值。</summary>
+            <div class="quiz__a">
+              <p>分红前持有 20,000 份，派现 8,000 元后除息<strong>单位净值</strong>为 <code>1.60 − 0.40 = 1.20</code> 元；红利再投按 1.20 元买回 <code>6,666.67</code> 份，总份额达 <code>26,666.67</code> 份。再涨 25% 后：<strong>单位净值</strong> = <code>1.20 × 1.25 = 1.50</code> 元；<strong>累计净值</strong> = <code>1.50 + 0.40 = 1.90</code> 元；总市值 = <code>26,666.67 × 1.50 = 40,000</code> 元，<strong>复权单位净值</strong> = <code>1.60 × 1.25 = 2.00</code> 元。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某自由流通市值加权指数基点 1,000 点，收盘调整总市值 5,000 亿元，当前除数 2,000 亿元。盘后调样剔除 200 亿元旧股、纳入 450 亿元新股。求收盘点位及新除数。</summary>
+            <div class="quiz__a">
+              <p>收盘点位 = <code>(5,000 ÷ 2,000) × 1,000 = 2,500.00</code> 点；调样后总调整市值 = <code>5,000 − 200 + 450 = 5,250</code> 亿元；新除数 = <code>2,000 × (5,250 ÷ 5,000) = 2,100</code> 亿元。验算次日基准：<code>(5,250 ÷ 2,100) × 1,000 = 2,500.00</code> 点，零跳空衔接。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：盘中两只 ETF 同时出现 +4.0% 溢价：一只是沪深 300 ETF，另一只是因额度耗尽暂停申购的跨境纳斯达克 100 QDII-ETF。哪只溢价会被秒级抹平？另一只为何暗藏重创风险？</summary>
+            <div class="quiz__a">
+              <p><strong>沪深 300 ETF</strong> 一级申购畅通，AP 会立刻买股申购并场内抛售，几秒内抽干溢价。<strong>暂停申购的 QDII-ETF</strong> 切断了新增供给，溢价可能受情绪支撑维持多日；一旦恢复申购或炒作退潮，哪怕美股纹丝不动，溢价归零也会令高位接盘者瞬间白亏约 <code>4 ÷ 104 ≈ 3.85%</code> 本金。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：100,000 元投 20 年、毛年化 8.00%，0.20% 与 1.50% 年费率终值差多少？另若某私募高水位线 1.25 元，今年净值从 1.00 涨到 1.20，能否收 20% 业绩报酬？</summary>
+            <div class="quiz__a">
+              <p>0.20% 档净年化 7.80%，终值 <code>100,000 × 1.078<sup>20</sup> ≈ 449,133</code> 元；1.50% 档净年化 6.50%，终值 <code>100,000 × 1.065<sup>20</sup> ≈ 352,365</code> 元，相差 <strong>96,769 元</strong>，几乎蒸发一整笔原始本金。第二问<strong>不能收取</strong>：当前 1.20 元仍低于高水位线 1.25 元，须待净值创出 1.25 元以上新高后才可对超出部分计提。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此，股票、债券、基金与 ETF 全都是“掏 100% 现金买现货”的玩法。但如果要今天锁定三个月后的价格，或只押十几万元去对冲上百万元的指数敞口，现货就不够用了。下一章进入带杠杆与每日清算的衍生品战场：<a class="xref" href="chapter-07.html">第 7 章 · 期货、远期与杠杆保证金</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

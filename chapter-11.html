@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 11 章 · A 股交易制度与账户账本 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="拆解券商、交易所与中登三方清算链路、交易账户资金与持仓状态机、沪深主板/创业板/科创板/北交所四板块全景制度、T+1 与涨跌停约束、融资融券及 A 股精确交易费用账单。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 11 章 · A 股交易制度与账户账本" />
+    <meta
+      property="og:description"
+      content="一笔 A 股委托如何穿过券商、交易所与中登？可用/冻结/可取资金如何跳变？四大板块、T+1、涨跌停、做空机制与精确收费账单一次讲透。"
+    />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="11">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 11 章 · 第三部分 · 市场机器：交易制度与数据</p>
+        <h1>A 股交易制度与账户账本</h1>
+
+        <p class="lead">
+          上一章拆解了全球通用的订单簿与撮合引擎，但真实交易从来不在真空里发生，而运行在一套带着清算交收、板块围栏与税费账单的本土制度机器上。
+          <strong>把 A 股的后台链路、账户状态机与硬约束摸透</strong>，你的回测才不会画出实盘永远无法复现的空中楼阁。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>一笔委托怎样依次穿过<strong>券商柜台、交易所撮合引擎与中登公司</strong>完成清算过户（DVP）；</li>
+            <li>账户里的<strong>可用资金、冻结资金、可取资金</strong>及<strong>当前持仓、可卖数量</strong>如何随买卖撤单实时跳变；</li>
+            <li>沪深主板、创业板、科创板、北交所四大板块在代码、涨跌幅、新股规则、最小单位与门槛上的精确差异；</li>
+            <li>A 股交易时间轴，以及 <strong>T+1、涨跌停板流动性枯竭、ST/*ST 与退市四条红线</strong>对量化回测的致命影响；</li>
+            <li>A 股做空机制（融资融券 130% 平仓线与高成本 vs 股指期货对冲），并用 Python 算清现行税费与“最低 5 元佣金”陷阱；</li>
+            <li>一只股票从注册制上市到退市摘牌的完整生命周期，以及它为何是构建<strong>点时股票池</strong>的基石。</li>
+          </ul>
+        </section>
+
+        <h2>1. 一笔委托的真实旅程：券商、交易所与中登</h2>
+        <p>
+          个人投资者无法直接接入交易所撮合主机，每一笔合法成交背后都是<strong>券商、交易所与中国结算（中登）</strong>三方精密接力。
+          按时间尺度，整条链路分为“盘中毫秒级撮合”与“收盘后日终清算”两个阶段：
+        </p>
+        <ol>
+          <li>
+            <strong>券商柜台风控验资与冻结</strong>：你在 App 或程序脚本点下“买入”，指令先到券商交易柜台。
+            柜台瞬间校验可用资金（含预估费用）、涨跌停价格范围、最小股数以及板块权限；全部通过后立即<strong>冻结对应资金</strong>，防止同一笔钱被重复下单。
+          </li>
+          <li>
+            <strong>报盘网关送达交易所</strong>：校验通过的委托被封装为标准报文，经券商租用的席位专线，按代码路由至<strong>上交所、深交所或北交所</strong>。
+          </li>
+          <li>
+            <strong>交易所撮合与成交回报</strong>：订单进入<a class="xref" href="chapter-10.html">第 10 章</a>的订单簿按规则撮合。成交后，交易所立即把<strong>成交回报</strong>沿原路推回券商。
+          </li>
+          <li>
+            <strong>前端账本瞬时更新</strong>：券商收到回报后，将冻结资金转为实扣款、把买入股数计入“当前持仓”；受 T+1 限制，新买股份的“可卖数量”此时仍锁为 0。
+          </li>
+          <li>
+            <strong>日终中登统一清算（DVP 银货对付）</strong>：15:00 收盘后，交易所把全天成交明细送往全国唯一法定登记机构——<strong>中国证券登记结算有限责任公司（中登）</strong>。
+            中登在当晚做多边净额清算，严格按<span class="term">银货对付（DVP）</span>原则同步划转券商备付金并变更股东名册，根绝“交钱拿不到股”的违约风险。
+            次一交易日开盘前，券商同步中登结果：昨日新买股票解锁为可卖，昨日卖股回款解锁为可取。
+          </li>
+        </ol>
+        <p>
+          顺带解答一个金融零基础读者最常担心的安全问题：<strong>把几十万元转进券商股票账户，万一这家券商经营不善倒闭了，我的钱和股票会跟着打水漂吗？</strong>
+          答案是不会。我国 A 股全面实行<strong>客户交易结算资金第三方存管制度</strong>：你的现金并没有存进券商自己的公司金库，而是独立存放在由商业银行监管的专用存管账户里，券商无权挪用；
+          你的股票份额也并不只记在券商的本地数据库里，而是实名登记在中登公司（中国结算）的国家级法定股东名册下。
+          即使极端情况下开户券商停业托管，你的银行资金与中登名下的股权依然完整隔离，只需办理转托管至其他合规券商即可继续交易。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 436" role="img" aria-label="A 股委托清算交收全链路与交易账户资金持仓状态机流程图">
+              <defs>
+                <marker id="ch11-arr-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+                <marker id="ch11-arr-mint" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch11-arr-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="ch11-arr-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <rect x="14" y="14" width="712" height="186" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.22)" stroke-width="1.2" />
+              <text x="32" y="39" fill="#f0c96a" font-size="13" font-weight="700">一、委托执行与清算交收全链路</text>
+              <text x="708" y="39" text-anchor="end" fill="#8499bd" font-size="11">实线：盘中毫秒级实时通道 ｜ 虚线：收盘后日终批量清算</text>
+
+              <rect x="30" y="64" width="132" height="74" rx="11" fill="rgba(106,195,255,0.10)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="96" y="92" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">投资者终端</text>
+              <text x="96" y="112" text-anchor="middle" fill="#b6c5e1" font-size="11">App / 量化策略脚本</text>
+              <text x="96" y="128" text-anchor="middle" fill="#8499bd" font-size="10.5">提交买入 / 卖出 / 撤单</text>
+
+              <rect x="200" y="64" width="146" height="74" rx="11" fill="rgba(139,123,255,0.12)" stroke="#8b7bff" stroke-width="1.4" />
+              <text x="273" y="92" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">券商柜台与网关</text>
+              <text x="273" y="112" text-anchor="middle" fill="#b6c5e1" font-size="11">验资 · 权限校验 · 冻结</text>
+              <text x="273" y="128" text-anchor="middle" fill="#8499bd" font-size="10.5">经席位专线报盘</text>
+
+              <rect x="384" y="64" width="148" height="74" rx="11" fill="rgba(142,240,209,0.10)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="458" y="92" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">交易所撮合引擎</text>
+              <text x="458" y="112" text-anchor="middle" fill="#b6c5e1" font-size="11">上交所 · 深交所 · 北交所</text>
+              <text x="458" y="128" text-anchor="middle" fill="#8499bd" font-size="10.5">订单簿排队与撮合成交</text>
+
+              <rect x="570" y="64" width="140" height="74" rx="11" fill="rgba(240,201,106,0.11)" stroke="#f0c96a" stroke-width="1.4" />
+              <text x="640" y="92" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">中登（中国结算）</text>
+              <text x="640" y="112" text-anchor="middle" fill="#b6c5e1" font-size="11">日终净额清算与过户</text>
+              <text x="640" y="128" text-anchor="middle" fill="#8499bd" font-size="10.5">DVP 银货对付交收</text>
+
+              <line x1="162" y1="101" x2="195" y2="101" stroke="#6ac3ff" stroke-width="2" marker-end="url(#ch11-arr-blue)" />
+              <text x="180" y="92" text-anchor="middle" fill="#6ac3ff" font-size="10.5">① 下单</text>
+
+              <line x1="346" y1="101" x2="379" y2="101" stroke="#6ac3ff" stroke-width="2" marker-end="url(#ch11-arr-blue)" />
+              <text x="364" y="92" text-anchor="middle" fill="#6ac3ff" font-size="10.5">② 报盘</text>
+
+              <line x1="532" y1="101" x2="565" y2="101" stroke="#f0c96a" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#ch11-arr-gold)" />
+              <text x="550" y="92" text-anchor="middle" fill="#f0c96a" font-size="10.5">④ 交收</text>
+
+              <path d="M 458 138 L 458 168 L 273 168 L 273 143" fill="none" stroke="#8ef0d1" stroke-width="1.8" marker-end="url(#ch11-arr-mint)" />
+              <text x="366" y="185" text-anchor="middle" fill="#8ef0d1" font-size="11">③ 成交回报毫秒回传，券商前端实时刷新账本</text>
+
+              <path d="M 640 138 L 640 176 L 515 176" fill="none" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="4 4" />
+              <text x="640" y="191" text-anchor="middle" fill="#f0c96a" font-size="10.5">T 日晚间完成过户，次日解锁 T+1</text>
+
+              <rect x="14" y="216" width="348" height="206" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.22)" stroke-width="1.2" />
+              <text x="32" y="241" fill="#6ac3ff" font-size="13" font-weight="700">二、资金账户状态机（银证转账 T+1）</text>
+
+              <rect x="30" y="262" width="114" height="52" rx="10" fill="rgba(142,240,209,0.12)" stroke="#8ef0d1" stroke-width="1.3" />
+              <text x="87" y="285" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">可用资金</text>
+              <text x="87" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">可立即场内买股</text>
+
+              <rect x="226" y="262" width="120" height="52" rx="10" fill="rgba(255,207,114,0.12)" stroke="#ffcf72" stroke-width="1.3" />
+              <text x="286" y="285" text-anchor="middle" fill="#ffcf72" font-size="12.5" font-weight="700">冻结资金</text>
+              <text x="286" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">买单在途临时锁定</text>
+
+              <rect x="116" y="352" width="144" height="52" rx="10" fill="rgba(106,195,255,0.12)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="188" y="375" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">可取资金</text>
+              <text x="188" y="393" text-anchor="middle" fill="#b6c5e1" font-size="10.5">可银证转出至银行卡</text>
+
+              <line x1="144" y1="278" x2="221" y2="278" stroke="#ffcf72" stroke-width="1.7" marker-end="url(#ch11-arr-gold)" />
+              <text x="185" y="272" text-anchor="middle" fill="#ffcf72" font-size="10">挂买单冻结</text>
+
+              <line x1="226" y1="298" x2="149" y2="298" stroke="#8ef0d1" stroke-width="1.7" marker-end="url(#ch11-arr-mint)" />
+              <text x="185" y="313" text-anchor="middle" fill="#8ef0d1" font-size="10">撤单立刻返还</text>
+
+              <path d="M 87 314 L 87 378 L 111 378" fill="none" stroke="#6ac3ff" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ch11-arr-blue)" />
+              <text x="34" y="346" fill="#b6c5e1" font-size="10">卖股回款先入可用</text>
+              <text x="34" y="360" fill="#6ac3ff" font-size="10">日终清算 → T+1可取</text>
+
+              <path d="M 286 314 L 286 340" fill="none" stroke="#ff8fa3" stroke-width="1.6" marker-end="url(#ch11-arr-red)" />
+              <text x="306" y="358" text-anchor="middle" fill="#ff8fa3" font-size="10">成交后实扣</text>
+
+              <rect x="378" y="216" width="348" height="206" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.22)" stroke-width="1.2" />
+              <text x="396" y="241" fill="#8ef0d1" font-size="13" font-weight="700">三、股票持仓状态机（股票交易 T+1）</text>
+
+              <rect x="394" y="262" width="132" height="52" rx="10" fill="rgba(240,201,106,0.10)" stroke="#f0c96a" stroke-width="1.3" />
+              <text x="460" y="285" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">当日新买股份</text>
+              <text x="460" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">计入持仓 · 可卖 = 0</text>
+
+              <rect x="578" y="262" width="132" height="52" rx="10" fill="rgba(142,240,209,0.12)" stroke="#8ef0d1" stroke-width="1.3" />
+              <text x="644" y="285" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">可卖数量</text>
+              <text x="644" y="303" text-anchor="middle" fill="#b6c5e1" font-size="10.5">昨日及更早底仓</text>
+
+              <rect x="578" y="352" width="132" height="52" rx="10" fill="rgba(255,143,163,0.12)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="644" y="375" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">冻结待卖股份</text>
+              <text x="644" y="393" text-anchor="middle" fill="#b6c5e1" font-size="10.5">挂卖单在途锁定</text>
+
+              <line x1="526" y1="288" x2="573" y2="288" stroke="#f0c96a" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#ch11-arr-gold)" />
+              <text x="551" y="276" text-anchor="middle" fill="#f0c96a" font-size="10">日终过户</text>
+              <text x="551" y="304" text-anchor="middle" fill="#f0c96a" font-size="10">T+1 解锁</text>
+
+              <line x1="628" y1="314" x2="628" y2="347" stroke="#ff8fa3" stroke-width="1.7" marker-end="url(#ch11-arr-red)" />
+              <text x="598" y="335" text-anchor="end" fill="#ff8fa3" font-size="10">挂卖冻结</text>
+
+              <line x1="660" y1="352" x2="660" y2="319" stroke="#8ef0d1" stroke-width="1.7" marker-end="url(#ch11-arr-mint)" />
+              <text x="668" y="335" fill="#8ef0d1" font-size="10">撤单释放</text>
+
+              <text x="460" y="370" text-anchor="middle" fill="#b6c5e1" font-size="10.5">卖单成交后股份扣除，</text>
+              <text x="460" y="388" text-anchor="middle" fill="#8ef0d1" font-size="10.5">回款立即可入“可用资金”</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 11-1：A 股“券商—交易所—中登”三方清算链路与账户状态机：盘中仅刷新前端账本，法定股权过户与 T+1 解锁在收盘后由中登按 DVP 完成。</p>
+        </div>
+
+        <h2>2. 交易账户的状态机：可用、冻结、可取与 T+1 账本</h2>
+        <p>
+          证券账户后台是一套严谨的<strong>有限状态机</strong>，核心管着五组字段：
+        </p>
+        <ul>
+          <li><strong>可用资金</strong>：此刻可用于场内买股的钱；当日卖股回款立刻入可用，方便随时换仓。</li>
+          <li><strong>冻结资金</strong>：已挂买单等待成交时被圈住的钱；成交实扣，撤单瞬间返还。</li>
+          <li><strong>可取资金</strong>：此刻可银证转出至银行卡的钱；当日卖股回款须待日终清算完毕，<strong>次一交易日</strong>才进入可取（银证转账 T+1）。</li>
+          <li><strong>当前持仓</strong>：账户名下的总股数（昨日底仓 + 今日新买 − 今日已卖）。</li>
+          <li><strong>可卖数量</strong>：今天允许挂卖的股数；受股票 T+1 约束，今日新买股份不计入可卖，在途挂卖单也会临时扣减可卖（撤单返还）。</li>
+        </ul>
+
+        <h3>一笔“买 1 万 → 挂卖撤单 → 卖 1 万”的字段跳变实录</h3>
+        <p>
+          设 T 日开盘前账户有现金 20,000 元（全部可用且可取）与昨日买入的股票 A 底仓 1,000 股（单价 10 元，全部可卖）。
+          连续执行六步动作（为突出主干状态跃迁，表内暂略少量交易费用）：
+        </p>
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>时间与操作动作</th>
+                <th>可用资金（元）</th>
+                <th>冻结资金（元）</th>
+                <th>可取资金（元）</th>
+                <th>当前持仓（股）</th>
+                <th>可卖数量（股）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>T 日开盘前（初始状态）</td>
+                <td>20,000</td>
+                <td>0</td>
+                <td>20,000</td>
+                <td>1,000</td>
+                <td>1,000</td>
+              </tr>
+              <tr>
+                <td>① 挂限价买单：买 1,000 股 @ 10.00（未成）</td>
+                <td class="is-neg">10,000</td>
+                <td class="is-gold">10,000</td>
+                <td>10,000</td>
+                <td>1,000</td>
+                <td>1,000</td>
+              </tr>
+              <tr>
+                <td>② 买单全部成交（买入 1 万元）</td>
+                <td>10,000</td>
+                <td>0</td>
+                <td>10,000</td>
+                <td class="is-pos">2,000</td>
+                <td class="is-gold">1,000</td>
+              </tr>
+              <tr>
+                <td>③ 挂限价卖单：卖 1,000 股 @ 10.50（未成）</td>
+                <td>10,000</td>
+                <td>0</td>
+                <td>10,000</td>
+                <td>2,000</td>
+                <td class="is-neg">0</td>
+              </tr>
+              <tr>
+                <td>④ 撤销 10.50 元卖单</td>
+                <td>10,000</td>
+                <td>0</td>
+                <td>10,000</td>
+                <td>2,000</td>
+                <td class="is-pos">1,000</td>
+              </tr>
+              <tr>
+                <td>⑤ 改价 10.00 元卖出 1,000 股成交（卖 1 万元）</td>
+                <td class="is-pos">20,000</td>
+                <td>0</td>
+                <td class="is-gold">10,000</td>
+                <td>1,000</td>
+                <td class="is-neg">0</td>
+              </tr>
+              <tr>
+                <td>⑥ T+1 日开盘前（中登日终清算完毕）</td>
+                <td>20,000</td>
+                <td>0</td>
+                <td class="is-pos">20,000</td>
+                <td>1,000</td>
+                <td class="is-pos">1,000</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 11-1：账户资金三字段与持仓两字段在完整交易周期里的状态跃迁</p>
+        </div>
+
+        <p>
+          盯住第 ② 步与第 ⑤ 步，就看破了所谓“<strong>底仓做 T</strong>”的本质：你并没有打破 T+1，第 ⑤ 步卖出去的是<strong>昨日底仓那 1,000 股</strong>，今日新买的 1,000 股依然被锁到次日第 ⑥ 步才解锁。
+        </p>
+        <p>
+          此外，券商持仓页里还有一个最容易误导新手的数字——<strong>摊薄成本价</strong>。
+          假设你花 10,000 元买进 1,000 股某股票（每股成本 10 元）；等股价涨到 20 元时，你卖掉 600 股收回 12,000 元现金，手里还剩 400 股。
+          按国内券商默认的“摊薄成本”公式计算，剩余 400 股的显示成本等于“（历史总买入 10,000 − 历史总卖出 12,000）÷ 400 股 = <strong>−5.00 元</strong>”！
+          很多散户看到成本变负，便产生一种“剩下的股票全是白捡、跌到 0 也不亏”的心理错觉。
+          量化账本坚决不吃这套心理会计：在专业核算里，<strong>已实现盈亏</strong>（已卖出部分落袋的差价）与<strong>浮动盈亏</strong>（现存持仓按市价重估的纸面盈亏）只是两种拆分口径，
+          唯一诚实的标尺是<strong>总资产净值（总资产 = 可用资金 + 冻结资金 + 全部持仓实时市值）</strong>。只要你还拿着那 400 股，股价从 20 元跌回 10 元，你的真实总资产就实打实地蒸发了 4,000 元，绝不是什么“白捡的利润”。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">程序化实盘必须自建“本地在途账本”</span>
+          <p>
+            不要在高频发单循环里直接依赖柜台异步查询余额，否则上一笔委托尚未刷新回报、下一毫秒又发重复单，会立刻触发超买或超卖废单。
+            成熟的实盘系统（见<a class="xref" href="chapter-26.html">第 26 章</a>）一定在本地内存同步扣减在途冻结额，按成交与撤单回报逐笔对账，每日盘前以中登清算文件做权威对齐。
+          </p>
+        </div>
+
+        <h2>3. A 股不是一个统一市场：四板块制度全景</h2>
+        <p>
+          自科创板、创业板注册制、北交所设立与全面注册制落地以来，A 股已分化为制度差异巨大的四大板块。
+          用一套写死的参数跑全市场，策略上线第一天就会触发大面积拒单：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>制度维度</th>
+                <th>沪深主板</th>
+                <th>创业板（深交所）</th>
+                <th>科创板（上交所）</th>
+                <th>北京证券交易所</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>代码前缀</strong></td>
+                <td>沪 <code>600 / 601 / 603 / 605</code>；深 <code>000 / 001 / 002 / 003</code></td>
+                <td><code>300 / 301</code></td>
+                <td><code>688 / 689</code></td>
+                <td><code>920</code>（现统一号段）及原存量 <code>43 / 83 / 87</code></td>
+              </tr>
+              <tr>
+                <td><strong>常规涨跌幅</strong></td>
+                <td><strong>±10%</strong>（ST / *ST 收窄为 <strong>±5%</strong>）</td>
+                <td><strong>±20%</strong>（ST / *ST 仍为 <strong>±20%</strong>）</td>
+                <td><strong>±20%</strong>（ST / *ST 仍为 <strong>±20%</strong>）</td>
+                <td><strong>±30%</strong>（全市场弹性最大）</td>
+              </tr>
+              <tr>
+                <td><strong>新股上市初期</strong></td>
+                <td><strong>前 5 日</strong>不设涨跌幅（盘中较开盘 ±30%、±60% 各临停 10 分钟）</td>
+                <td><strong>前 5 日</strong>不设涨跌幅（±30%、±60% 各临停 10 分钟）</td>
+                <td><strong>前 5 日</strong>不设涨跌幅（±30%、±60% 各临停 10 分钟）</td>
+                <td>仅<strong>上市首日</strong>不设涨跌幅（±30%、±60% 临停）；<strong>次日起</strong>即 ±30%</td>
+              </tr>
+              <tr>
+                <td><strong>最小买入单位</strong></td>
+                <td><strong>100 股（1 手）整数倍</strong>；零股卖出须一次性申报</td>
+                <td><strong>100 股整数倍</strong>；零股须一次性卖出</td>
+                <td><strong>200 股起买</strong>，超 200 股可按 <strong>1 股递增</strong>；余股不足 200 股一次性卖出</td>
+                <td><strong>100 股起买</strong>，超 100 股可按 <strong>1 股递增</strong>；余股不足 100 股一次性卖出</td>
+              </tr>
+              <tr>
+                <td><strong>盘后固定价格交易</strong></td>
+                <td>无</td>
+                <td>有（15:05–15:30 按收盘价撮合）</td>
+                <td>有（15:05–15:30 按收盘价撮合）</td>
+                <td>无</td>
+              </tr>
+              <tr>
+                <td><strong>个人准入门槛</strong></td>
+                <td>常规开户与风险测评，<strong>无额外资金与经验门槛</strong></td>
+                <td>前 20 交易日日均资产 <strong>≥ 10 万元</strong> + <strong>≥ 2 年</strong>经验</td>
+                <td>前 20 交易日日均资产 <strong>≥ 50 万元</strong> + <strong>≥ 2 年</strong>经验</td>
+                <td>前 20 交易日日均资产 <strong>≥ 50 万元</strong> + <strong>≥ 2 年</strong>经验</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 11-2：A 股四大板块核心制度与适当性门槛全景对比（全面注册制现行口径）</p>
+        </div>
+
+        <p>
+          工程落地时还要盯紧三个暗坑：一是科创板 <strong>200 股起买</strong>，一只 150 元的高价科创股单手起购门槛就是 3 万元，小资金策略极易报废；
+          二是创业板与科创板的 ST 股涨跌幅依然是 <strong>±20%</strong>，波动远高于主板 ST 的 ±5%；
+          三是全面注册制在连续竞价阶段推行的 <strong>2% 有效申报价格笼子</strong>。
+        </p>
+        <p>
+          很多从旧教材学来的交易脚本，急着抢筹时习惯直接按涨停价挂限价买单、急着止损时直接按跌停价挂限价卖单——放在今天的 A 股，这种单子一发出去就会立刻触碰价格笼子！
+          按现行沪深交易所规则，连续竞价期间，买入限价不得高于<strong>买入基准价（通常为当前即时卖一价）的 102%</strong> 与“基准价 + 10 个最小变动价位”二者中的较高者；
+          卖出限价不得低于<strong>卖出基准价（通常为当前即时买一价）的 98%</strong> 与“基准价 − 10 个最小变动价位”二者中的较低者。
+          举个具体例子：某股当前卖一价 10.00 元，<code>10.00 × 102% = 10.20 元</code>，高于 <code>10.00 + 0.10 = 10.10 元</code>，
+          因此此刻你能报出的最高有效买价就是 <strong>10.20 元</strong>——如果你硬挂 10.50 元甚至涨停价 11.00 元，超出笼子的委托会被直接判定为无效废单（或在深交所部分规则下暂存订单簿外直至价格移入笼内才激活）。
+          所以程序化抢单与紧急平仓，必须实时读取盘口买一、卖一价动态贴着笼子边界报单。
+        </p>
+
+        <h2>4. 交易时间轴与 A 股特有硬约束</h2>
+        <p>
+          每个工作日 4 小时的主交易窗口被严格切分为七个功能时段，撤单权限与撮合方式各不相同：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 282" role="img" aria-label="A 股交易日完整时间轴：从 9:15 开盘集合竞价到 15:00 收盘集合竞价各阶段规则与撤单权限">
+              <text x="24" y="28" fill="#eef4ff" font-size="13.5" font-weight="700">A 股标准交易日时间轴（09:15 – 15:00）</text>
+              <text x="716" y="28" text-anchor="end" fill="#8499bd" font-size="11">示意分段（非等比时间宽度，放大关键集合竞价窗口）</text>
+
+              <g fill="#b6c5e1" font-size="11" font-weight="700" text-anchor="middle">
+                <text x="28" y="54">9:15</text>
+                <text x="108" y="54">9:20</text>
+                <text x="190" y="54" fill="#f0c96a">9:25</text>
+                <text x="260" y="54">9:30</text>
+                <text x="396" y="54">11:30</text>
+                <text x="472" y="54">13:00</text>
+                <text x="612" y="54" fill="#ff8fa3">14:57</text>
+                <text x="712" y="54" fill="#ff8fa3">15:00</text>
+              </g>
+
+              <g stroke="#5b6f93" stroke-width="1.2">
+                <line x1="28" y1="59" x2="28" y2="66" />
+                <line x1="108" y1="59" x2="108" y2="66" />
+                <line x1="190" y1="59" x2="190" y2="66" stroke="#f0c96a" />
+                <line x1="260" y1="59" x2="260" y2="66" />
+                <line x1="396" y1="59" x2="396" y2="66" />
+                <line x1="472" y1="59" x2="472" y2="66" />
+                <line x1="612" y1="59" x2="612" y2="66" stroke="#ff8fa3" />
+                <line x1="712" y1="59" x2="712" y2="66" stroke="#ff8fa3" />
+              </g>
+
+              <rect x="28" y="68" width="78" height="68" rx="8" fill="rgba(106,195,255,0.18)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="67" y="96" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">开盘竞价</text>
+              <text x="67" y="116" text-anchor="middle" fill="#eef4ff" font-size="10.5">可报可撤</text>
+
+              <rect x="108" y="68" width="80" height="68" rx="8" fill="rgba(240,201,106,0.18)" stroke="#f0c96a" stroke-width="1.3" />
+              <text x="148" y="96" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">开盘竞价</text>
+              <text x="148" y="116" text-anchor="middle" fill="#eef4ff" font-size="10.5">不可撤单</text>
+
+              <rect x="190" y="68" width="68" height="68" rx="8" fill="rgba(139,123,255,0.16)" stroke="#8b7bff" stroke-width="1.3" />
+              <text x="224" y="96" text-anchor="middle" fill="#b7aeff" font-size="11" font-weight="700">休整缓冲</text>
+              <text x="224" y="116" text-anchor="middle" fill="#b6c5e1" font-size="10">暂存不撮合</text>
+
+              <rect x="260" y="68" width="134" height="68" rx="8" fill="rgba(142,240,209,0.15)" stroke="#8ef0d1" stroke-width="1.3" />
+              <text x="327" y="96" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">上午连续竞价</text>
+              <text x="327" y="116" text-anchor="middle" fill="#eef4ff" font-size="10.5">2 小时 · 逐笔实时撮合</text>
+
+              <rect x="396" y="68" width="74" height="68" rx="8" fill="rgba(255,255,255,0.03)" stroke="#46587a" stroke-width="1.2" stroke-dasharray="4 3" />
+              <text x="433" y="96" text-anchor="middle" fill="#8499bd" font-size="11.5" font-weight="700">午间休市</text>
+              <text x="433" y="116" text-anchor="middle" fill="#8499bd" font-size="10">90 分钟</text>
+
+              <rect x="472" y="68" width="138" height="68" rx="8" fill="rgba(142,240,209,0.15)" stroke="#8ef0d1" stroke-width="1.3" />
+              <text x="541" y="96" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">下午连续竞价</text>
+              <text x="541" y="116" text-anchor="middle" fill="#eef4ff" font-size="10.5">117 分钟 · 逐笔撮合</text>
+
+              <rect x="612" y="68" width="100" height="68" rx="8" fill="rgba(255,143,163,0.18)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="662" y="96" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">收盘集合竞价</text>
+              <text x="662" y="116" text-anchor="middle" fill="#eef4ff" font-size="10.5">3 分钟 · 不可撤单</text>
+
+              <circle cx="190" cy="154" r="5" fill="#f0c96a" />
+              <line x1="190" y1="136" x2="190" y2="149" stroke="#f0c96a" stroke-width="1.4" />
+              <text x="190" y="172" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">9:25 拍出开盘价</text>
+
+              <circle cx="712" cy="154" r="5" fill="#ff8fa3" />
+              <line x1="712" y1="136" x2="712" y2="149" stroke="#ff8fa3" stroke-width="1.4" />
+              <text x="664" y="172" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">15:00 拍出收盘价</text>
+
+              <text x="24" y="206" fill="#8499bd" font-size="11">撤单权限：</text>
+              <rect x="28" y="216" width="78" height="22" rx="5" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="67" y="231" text-anchor="middle" fill="#8ef0d1" font-size="10.5">允许撤单</text>
+
+              <rect x="108" y="216" width="150" height="22" rx="5" fill="rgba(255,143,163,0.16)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="183" y="231" text-anchor="middle" fill="#ff8fa3" font-size="10.5">严禁撤单（含缓冲期）</text>
+
+              <rect x="260" y="216" width="134" height="22" rx="5" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="327" y="231" text-anchor="middle" fill="#8ef0d1" font-size="10.5">随时可撤未成部分</text>
+
+              <rect x="472" y="216" width="138" height="22" rx="5" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="541" y="231" text-anchor="middle" fill="#8ef0d1" font-size="10.5">随时可撤未成部分</text>
+
+              <rect x="612" y="216" width="100" height="22" rx="5" fill="rgba(255,143,163,0.16)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="662" y="231" text-anchor="middle" fill="#ff8fa3" font-size="10.5">严禁撤单</text>
+
+              <text x="24" y="266" fill="#8499bd" font-size="11">附注：科创板与创业板另设 15:05–15:30 盘后固定价格交易（按收盘价时间优先撮合）；股指期货时段略有不同。</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 11-2：A 股交易日完整时间轴：沪深主板、创业板、科创板与北交所均采用 9:15–9:25 开盘集合竞价与 14:57–15:00 收盘集合竞价。</p>
+        </div>
+
+        <p>
+          在此之上，A 股的三条本土硬约束直接改写了策略生态：
+        </p>
+        <ul>
+          <li>
+            <strong>T+1 制度与日内止损锁死</strong>：当日买入的股票次日方可卖出。早盘追高后遇午盘暴雷，当日完全无法止损，只能硬扛隔夜跳空。
+            纯日内高频择时在单股无底仓条件下寸步难行；不过场内<strong>跨境 ETF、债券 ETF、黄金 ETF、货币 ETF 及可转债</strong>支持 T+0 回转交易（回顾<a class="xref" href="chapter-06.html">第 6 章</a>），常作日内策略试验场。
+          </li>
+          <li>
+            <strong>涨跌停板与流动性枯竭</strong>：涨停封死时卖盘为空、买一排队数十万手，想买根本排不进；跌停封死（尤其<strong>一字跌停</strong>）时买盘归零、卖一拥堵，想卖根本逃不出，甚至连吃数个跌停。
+          </li>
+          <li>
+            <strong>ST / *ST 警示与退市四条红线</strong>：<code>ST</code> 为其他风险警示（内控失效、资金占用等），<code>*ST</code> 为退市风险警示。全面注册制下退市已常态化，触发以下任一条红线即强制清除：
+            ① <strong>交易类</strong>（如连续 20 个交易日收盘价低于 1 元面值，或总市值/成交量/股东数持续不达标）；
+            ② <strong>财务类</strong>（如扣非前后净利润孰低为负且营收低于门槛、期末净资产为负、被出具无法表示或否定审计意见，首年戴 *ST、次年不达标退市）；
+            ③ <strong>规范类</strong>（未按期披露财报、重大财务造假拒不改正等）；
+            ④ <strong>重大违法类</strong>（欺诈发行、重大财务造假等直接强制退市）。
+          </li>
+        </ul>
+        <p>
+          再补两条常被初学者忽略的订单与交易状态规则：第一，A 股常规限价委托全部默认为<strong>当日有效（Good For Day，简称 GFD）</strong>——
+          9:15–9:25 开盘集合竞价没成交的限价单会自动带进 9:30 连续竞价，但 15:00 收盘哨响之后，所有未成交挂单都会自动失效撤销、冻结资金自动释放，次日绝不会替你继续挂在盘口。
+          第二，上市公司筹划重大资产重组、发布澄清公告或触及严重异常波动核查时，交易所会对其实施<strong>临时停牌</strong>。
+          停牌期间股票彻底丧失变现能力；如果一只开放式量化基金恰好重仓了长期停牌股又遭遇客户集中赎回，基金经理只能被迫卖掉账户里其他流动性好的正常股票筹钱，导致剩余持有人被动背上极高比例的停牌股风险敞口。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">回测引擎必须写死“涨跌停与停牌过滤”</span>
+          <p>
+            如果在<a class="xref" href="chapter-17.html">第 17 章</a>写回测时忽略涨跌停限制，系统会同时犯下两个致命错误：
+            帮你按开盘价神奇地“买进”买不到的连续一字涨停妖股，又帮你按首个跌停价优雅地“卖出”卖不掉的连续一字跌停雷股。
+            未做涨跌停与停牌成交校验的 A 股回测收益，必然严重虚高。
+          </p>
+        </div>
+
+        <h2>5. 做空机制与精确交易费用账单</h2>
+        <p>
+          选股因子既能挑出好股，也能揪出烂股。但在 A 股，想把“看空判断”变现远比美股困难。
+        </p>
+
+        <h3>融资融券 vs 股指期货对冲</h3>
+        <p>
+          在两融信用账户里，借钱做多叫<strong>融资</strong>，借股先卖、跌后买还叫<span class="term">融券</span>（门槛：前 20 日日均资产 ≥ 50 万元 + ≥ 6 个月交易经验）。
+          券商用<span class="term">维持担保比例</span>严防爆仓（可对照<a class="xref" href="chapter-07.html">第 7 章</a>期货保证金强平）：
+        </p>
+        <div class="mathblock reveal">
+          维持担保比例 = <span class="frac"><span>信用账户现金 + 信用账户证券总市值</span><span>融资买入金额 + 融券卖出证券当前市值 + 应付利息及费用</span></span> × 100%
+          <span class="label">警戒线通常为 140%–150%，最低维持担保比例（平仓线）为 130%；跌破 130% 且未限期补足将遭强制平仓</span>
+        </div>
+        <p>
+          实盘中个股融券卡在三道关卡上：高估小盘股的<strong>券源极度稀缺</strong>，想空借不到；<strong>融券年化费率高达 8%–10%+</strong>（稀缺专项券更高），还没跌透先被利息吞噬；且市场承压时监管会阶段性收紧融券供给。
+          因此，国内绝大多数<a class="xref" href="chapter-21.html">第 21 章</a>市场中性量化策略都放弃了融券做空个股，改用<strong>卖空股指期货</strong>对冲大盘 Beta：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>个股融券做空（信用账户）</th>
+                <th>股指期货对冲做空（中金所 IF / IC / IM / IH）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>做空粒度</strong></td>
+                <td>单只个股（可单独赚取空头选股 Alpha）</td>
+                <td>宽基指数（沪深 300、中证 500、中证 1000 等，只对冲市场 Beta）</td>
+              </tr>
+              <tr>
+                <td><strong>开户门槛</strong></td>
+                <td>前 20 日日均资产 ≥ 50 万 + 6 个月经验</td>
+                <td>连续 5 交易日可用资金 ≥ 50 万 + 测试及仿真/实盘记录</td>
+              </tr>
+              <tr>
+                <td><strong>流动性与容量</strong></td>
+                <td>高度受限于券商券池库存，小盘股常无券可借</td>
+                <td>标准化合约深度充沛，可承载数十亿至百亿级对冲资金</td>
+              </tr>
+              <tr>
+                <td><strong>主要成本</strong></td>
+                <td>融券年化费率 <strong>8%–10%+</strong>，按日计息</td>
+                <td>无借券利息，但空头需承担期指<strong>贴水（负基差）</strong>损耗</td>
+              </tr>
+              <tr>
+                <td><strong>核心风险</strong></td>
+                <td>断券召回、个股暴涨逼空跌破 130% 平仓线</td>
+                <td>大盘急涨消耗保证金、跨期移仓滑点与基差扩张</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 11-3：A 股两大做空路径横向对比——个股融券与股指期货对冲</p>
+        </div>
+
+        <h3>精确算清一笔 A 股买卖的显性费用账单</h3>
+        <p>
+          按我国现行最新口径，每一笔 A 股股票买卖包含三项显性费用：
+        </p>
+        <ol>
+          <li><strong>印花税</strong>：2023 年 8 月减半后，现行标准为<strong>卖出单边征收 0.05%（万五，5 bps）</strong>，买入免征；场内 ETF 与可转债买卖均免征。</li>
+          <li><strong>过户费</strong>：中国结算收取，<strong>买卖双边各 0.001%（万 0.1 / 0.1 bps）</strong>，沪深北市场股票统一适用。</li>
+          <li><strong>券商佣金</strong>：<strong>买卖双边征收</strong>，主流协议全佣费率约 <strong>0.01% ~ 0.03%（万 1 ~ 万 3）</strong>（已含经手费与证管费），但股票交易普遍受<strong>“单笔最低 5 元”</strong>硬门槛约束。</li>
+        </ol>
+        <p>
+          “最低 5 元”有多致命？设协议佣金万 2（0.02%），手算原价一买一卖 <strong>1 万元 vs 10 万元</strong> 的真实费率差：
+        </p>
+        <ul>
+          <li>
+            <strong>1 万元一买一卖</strong>：买入佣金按万 2 仅 2 元，触底实收 <strong>5.00 元</strong> + 过户费 0.10 元 = <strong>5.10 元</strong>；
+            卖出佣金同样触底实收 <strong>5.00 元</strong> + 过户费 0.10 元 + 印花税 <code>10,000 × 0.05% = 5.00 元</code> = <strong>10.10 元</strong>。
+            来回总费用 <strong>15.20 元</strong>，占本金 <strong>0.152%（15.2 bps）</strong>，实际佣金率悄悄胀成了万 5！
+          </li>
+          <li>
+            <strong>10 万元一买一卖</strong>：买入佣金 20.00 元（越过 5 元线）+ 过户费 1.00 元 = <strong>21.00 元</strong>；
+            卖出佣金 20.00 元 + 过户费 1.00 元 + 印花税 50.00 元 = <strong>71.00 元</strong>。
+            来回总费用 <strong>92.00 元</strong>，仅占本金 <strong>0.092%（9.2 bps）</strong>。
+          </li>
+        </ul>
+        <p>
+          反算临界额：万 2 佣金下，单笔成交需达 <strong>25,000 元</strong>（万 1 则需 <strong>50,000 元</strong>）才不白交“最低 5 元税”。
+          小资金实盘（见<a class="xref" href="chapter-26.html">第 26 章</a>）若盲目学大机构把 3 万元分散买 30 只股票高频换手，光最低佣金就能把利润榨干。
+          另外，跟券商客户经理谈费率时一定要追问一句：<strong>“你报的万 1 是含规费的全佣，还是不含规费的净佣？”</strong>
+          因为交易所收取的<strong>经手费</strong>（沪深 A 股现为双边 <code>0.00341%</code>）与证监会收取的<strong>证管费</strong>（双边 <code>0.002%</code>）合计约 <strong>万分之 0.541</strong>，
+          是任何一家券商都绕不开的硬规费底线；如果对方报的是“万 0.8 净佣”（另收规费），叠加万 0.541 后你的真实佣金率高达 <strong>万 1.341</strong>，反而比别家直接报“万 1.2 全佣”更贵。
+          养成把交割单里每一分钱核对到小数点后两位的习惯，才是一名合格量化研究者的基本素养。
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ashare_fee.py · calc_ashare_fee（A 股现行交易费用计算器）</figcaption>
+          <pre class="code-walk__code"><code>def calc_ashare_fee(
+    amount,
+    side,
+    commission_rate=0.0002,
+    min_commission=5.0,
+    is_etf=False,
+):
+    """按 A 股现行口径计算单笔买入或卖出的显性交易费用（单位：元）。"""
+    side = side.lower()
+    if side not in ("buy", "sell"):
+        raise ValueError("side 必须为 'buy' 或 'sell'")
+
+    # 1. 券商佣金：双边征收，触及最低 5 元下限（部分 ETF 渠道可免五）
+    raw_comm = amount * commission_rate               <b class="cw-tag">1</b>
+    commission = max(raw_comm, min_commission)        <b class="cw-tag">2</b>
+
+    # 2. 过户费：股票双边 0.001%（万 0.1），ETF 免征
+    transfer_fee = 0.0 if is_etf else amount * 0.00001  <b class="cw-tag">3</b>
+
+    # 3. 印花税：仅股票卖出单边 0.05%（万 5），买入与 ETF 免征
+    stamp_duty = 0.0 if (is_etf or side == "buy") else amount * 0.0005  <b class="cw-tag">4</b>
+
+    total = commission + transfer_fee + stamp_duty
+    eff_bps = (total / amount * 10000) if amount &gt; 0 else 0.0  <b class="cw-tag">5</b>
+    return {
+        "commission": round(commission, 2),
+        "transfer_fee": round(transfer_fee, 2),
+        "stamp_duty": round(stamp_duty, 2),
+        "total": round(total, 2),
+        "effective_bps": round(eff_bps, 2),
+    }
+
+# 对比 1 万元 vs 10 万元完整一买一卖的总显性费用
+for amt in (10_000, 100_000):
+    b = calc_ashare_fee(amt, "buy")
+    s = calc_ashare_fee(amt, "sell")
+    rt_total = round(b["total"] + s["total"], 2)
+    rt_bps = round(rt_total / amt * 10000, 2)
+    print(f"成交额 {amt:&gt;7,} 元 | 来回总费 {rt_total:&gt;5.2f} 元 | 实际来回费率 {rt_bps:&gt;5.2f} bps")
+# 输出：
+# 成交额  10,000 元 | 来回总费 15.20 元 | 实际来回费率 15.20 bps
+# 成交额 100,000 元 | 来回总费 92.00 元 | 实际来回费率  9.20 bps</code></pre>
+          <ol class="code-walk__notes">
+            <li>按协议全佣率（示例万 2）算出名义佣金；若券商报的是“净佣”，还需额外叠加约 <code>0.0000541</code> 的交易所经手费与证管费。</li>
+            <li><code>max(..., min_commission)</code> 精准还原单笔最低 5 元陷阱，防止小额分仓回测严重低估交易摩擦。</li>
+            <li>股票双边过户费统一为十万分之一（<code>0.00001</code>）；传入 <code>is_etf=True</code> 可一键切换至 ETF 收费模型。</li>
+            <li>现行印花税为股票卖出单边万分之五（<code>0.0005</code>），买入与 ETF 均免征，这也是高频轮动偏爱场内 ETF 的关键原因。</li>
+            <li>将总费用折算成基点（bps），直接与<a class="xref" href="chapter-10.html">第 10 章</a>的价差滑点、市场冲击在同一量纲下相加。</li>
+          </ol>
+        </figure>
+
+        <h2>6. 一只股票的完整生命周期：从注册制上市到摘牌退市</h2>
+        <p>
+          量化数据工程绝不能把股票池看作静态表格，而应看作一群不断<strong>出生、分红、停牌、戴帽、摘牌</strong>的动态生命体：
+        </p>
+        <ol>
+          <li>
+            <strong>注册制 IPO 与打新配售</strong>：企业经注册获批后由机构网下询价定发行价。沪深市场个人打新实行<strong>市值配售</strong>：按 T-2 日前 20 交易日日均非限售 A 股市值（沪深单市场均须满 1 万元起），全面注册制下沪深市场均按每 5,000 元市值配 1 签 = 500 股（即 1 万元配 2 签），中签再缴款；
+            而<strong>北交所打新</strong>不看持仓市值，实行全额现金预缴、按资金比例配售。新股上市初期换手率极高、定价尚未稳定，多因子模型常剔除上市不足 60–120 日的次新股。
+          </li>
+          <li>
+            <strong>存续期公司行动</strong>：现金分红、送转股、增发配股与临时停牌会反复改写股本与名义股价，引发除权除息价格断层——如何还原真实收益曲线，留待下一章<a class="xref" href="chapter-12.html">第 12 章</a>“复权”彻底解决。
+          </li>
+          <li>
+            <strong>风险警示与机构出清</strong>：公司触发财务或内控问题被戴上 <code>ST</code> / <code>*ST</code> 后，多数公募与合规量化基金因风控条款被迫清仓，流动性骤降。
+          </li>
+          <li>
+            <strong>退市整理期与摘牌</strong>：触及财务、规范或重大违法红线的股票，通常进入 <strong>15 个交易日的退市整理期</strong>（首日不设涨跌幅）；
+            但<strong>交易类强制退市（如面值退市）不设退市整理期</strong>，触线后直接摘牌转入老三板退市板块，流动性几近冰封。
+          </li>
+        </ol>
+
+        <h3>历史镜鉴：中石油 2007 年 11 月 5 日首日 48.62 元的漫长一课</h3>
+        <p>
+          股票上市首日往往是一只证券生命周期里最喧嚣、也最容易把未来预期透支到极致的时刻，A 股历史上最著名的坐标就是 <strong>2007 年 11 月 5 日中国石油（601857）</strong>的上市首日。彼时正值 6124 点超级牛市尾声，中石油以 <strong>16.70 元</strong>的发行价登陆上交所主板。受“亚洲最赚钱蓝筹、稀缺能源龙头”的叙事光环与首日不设涨跌幅、流通筹码稀缺的供需失衡叠加驱动，11 月 5 日开盘集合竞价便直接飙至 <strong>48.60 元</strong>（较发行价暴涨 <strong>+191.0%</strong>），盘中最高触及 <strong>48.62 元</strong>，总市值一度突破 8.9 万亿元人民币（折合超 1 万亿美元，登顶当时全球市值第一），动态市盈率冲破 60 倍。
+        </p>
+        <p>
+          然而，这根载入史册的首日 K 线成了此后十余年难以逾越的历史顶点：仅仅一年后，中石油股价便跌破 10 元；哪怕把之后十多年的现金分红全部计入复权收益，在 48 元情绪高点冲进去的追高散户，在漫长岁月里依然深陷大幅亏损。中石油并非造假烂公司，恰恰是盈利扎实的巨无霸蓝筹——这堂漫长的课用真金白银把三件事彻底切开：<strong>“公司质地”“发行定价”与“上市首日交易拥挤度”是三笔完全不同的账</strong>。好公司、大蓝筹绝不意味着在任何估值下都值得在上市首日情绪顶点抢筹；上市敲钟只解决“能不能在二级市场交易”，从不回答“此刻这个价格值不值”（呼应<a class="xref" href="chapter-04.html">第 4 章</a>的估值纪律）。
+        </p>
+
+        <h3>博弈逻辑：赢家诅咒（Winner's Curse）与注册制新股询价破发</h3>
+        <p>
+          从“上市首日暴涨”转向全面注册制后的“新股频频破发”，背后藏着拍卖理论里一条极其冷酷的博弈机制——<span class="term">赢家诅咒（Winner's Curse）</span>。先做一道经典思想实验：桌上摆着一只装满硬币的透明玻璃罐，罐里真实总金额是 <strong>100 元</strong>，但谁也不能倒出来数。现在让 50 位理性竞拍者各自目测估价并暗标出价，喊价最高者付钱抱走罐子。尽管所有人的估价围绕真值 100 元上下均匀分布（有人估 85 元，有人估 115 元，群体平均值几乎精准等于 100 元），最终击败 49 名对手抢到罐子的那位赢家，绝不是“看得最准的人”，而几乎注定是<strong>估计误差最偏向乐观的极端高估者</strong>（例如喊出 128 元，结果花 128 元买回 100 元硬币，夺标瞬间便已注定亏损 28 元）。在所有竞拍者争夺同一份未知真实价值的<strong>共同价值拍卖（Common-Value Auction）</strong>中，“中标”这一结果本身就会系统性地筛选出最高估的报价。
+        </p>
+        <p>
+          把这把博弈尺子套到 A 股新股发行制度的演进上，新股为什么从“闭眼打新必赚红包”变成会破发，瞬间水落石出：
+        </p>
+        <ul>
+          <li>
+            <strong>核准制时代（23 倍 PE 指导价掩盖了赢家诅咒）</strong>：2023 年全面注册制落地前，主板新股发行市盈率长期受隐性 <strong>23 倍</strong>窗口指导封顶，大幅低于二级市场同行 40～60 倍的平均估值。一级发行价被行政手段人为压低，留出厚厚一层无风险套利价差，因此新股首日几乎必涨，“打新”成了一场纯拼运气的低技能抽红包游戏。
+          </li>
+          <li>
+            <strong>注册制网下询价（市场化定价释放真实博弈风险）</strong>：注册制取消 23 倍市盈率指导上限，把定价权彻底交给公募、保险、券商与私募等专业机构的<strong>网下询价</strong>。每家机构对一只高成长或未盈利科技新股的内在价值都存在估计误差；尽管交易所设置了“剔除最高报价部分”和承销商跟投等缓冲机制，但只要发行窗口情绪偏热、乐观机构报出高价拉高加权发行价，一、二级市场间的制度价差就会被彻底压缩甚至倒挂——中签者与获配机构便会直面赢家诅咒。
+          </li>
+          <li>
+            <strong>2022 年破发潮的制度注脚</strong>：2022 年成为注册制新股定价的标志性转折点，在市场回调与高估值发行共振下，<strong>科创板与创业板新股频繁出现上市首日破发</strong>（部分阶段科创板首日破发率一度超过 30%，全年 A 股整体新股首日破发率接近三成），彻底终结了“打新稳赚不赔”的旧惯性。全面注册制下，打新不再是无脑领红包，而回归为与二级市场完全相同的估值、情绪与安全边际考量；对量化研究者而言，这也进一步说明为何必须在样本期剥离定价高度失稳的次新股。
+          </li>
+        </ul>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">为第 16 章铺路：为什么必须用“点时股票池”？</span>
+          <p>
+            如果你今天只抓取“目前仍在上市的 5,300 只股票”过去十年数据来做回测，就把历史上暴雷退市的两三百家公司全部删光了——
+            这就是量化研究最危险的<span class="term">幸存者偏差（Survivorship Bias）</span>。
+            唯有按每个历史交易日的真实上市、退市、ST 与停牌状态构建<strong>点时股票池（Point-in-Time Universe）</strong>（详见<a class="xref" href="chapter-16.html">第 16 章</a>），历史回测才真正可信。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>一笔委托走完<strong>券商柜台验资冻结 → 报盘网关 → 交易所撮合回报 → 中登日终 DVP 清算过户</strong>，法定股权交收与 T+1 解锁在收盘晚间完成。</li>
+            <li>账户状态机严格区隔五组字段：卖股回款立即可入<strong>可用资金</strong>，次日转入<strong>可取资金</strong>（银证 T+1）；当日新买计入<strong>当前持仓</strong>，次日解锁为<strong>可卖数量</strong>（股票 T+1）。</li>
+            <li>四大板块规则各异：主板 ±10%（ST ±5%）、创业板与科创板 ±20%（ST 亦 ±20%）、北交所 ±30%；科创板须 200 股起买，主板/双创上市前 5 日不设涨跌幅，北交所仅首日不设。</li>
+            <li>开盘（9:15–9:25，后 5 分钟禁撤）与收盘（14:57–15:00，全程禁撤）集合竞价、T+1、一字涨跌停流动性枯竭及退市四条红线，必须显式写入回测与风控。</li>
+            <li>融券受限于 50 万门槛、130% 维持担保比例平仓线、券源稀缺及 8%–10%+ 费率，机构多以<strong>股指期货空单</strong>替代对冲 Beta。</li>
+            <li>现行股票显性费用为：<strong>卖出单边 0.05% 印花税 + 双边 0.001% 过户费 + 双边佣金（单笔最低 5 元陷阱）</strong>；小额分散交易极易被 5 元下限成倍推高费率。</li>
+            <li>股票生命周期贯穿上市、公司行动、风险警示与退市：中石油首日 48.62 元印证好公司绝不等于情绪顶点买点，而全面注册制取消 23 倍 PE 指导价后，机构网下询价博弈下的<strong>赢家诅咒</strong>让新股破发成为常态，回测须剔除次新股并构建点时股票池。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：假设协议佣金率万 2（0.02%，最低 5 元）、过户费双边 0.001%、印花税卖出单边 0.05%。用 3,000 元买入一只 A 股并按原价卖出，总费用是多少元？实际来回费率多少 bps？比无 5 元下限时贵了多少倍？</summary>
+            <div class="quiz__a">
+              <p>
+                买入：按万 2 算佣金仅 0.60 元，触底实收 <strong>5.00 元</strong> + 过户费 <code>0.03 元</code> = <strong>5.03 元</strong>；
+                卖出：佣金同样触底实收 <strong>5.00 元</strong> + 过户费 <code>0.03 元</code> + 印花税 <code>3,000 × 0.05% = 1.50 元</code> = <strong>6.53 元</strong>。
+              </p>
+              <p>
+                来回总费用 <code>11.56 元</code>，占 3,000 元本金的 <strong>0.3853%（38.53 bps）</strong>！
+                若没有最低 5 元门槛，本应只需 <code>2.76 元</code>（9.20 bps）——5 元下限将实际费率拉高了 <strong>4.19 倍</strong>。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某股今日一字涨停（开高低收均等于涨停价），买一封单 30 万手。为什么回测引擎绝不能假设策略今日按开盘价成功买入？实务中应如何修正？</summary>
+            <div class="quiz__a">
+              <p>
+                一字涨停时卖盘流动性归零、买一队列积压巨量排队资金，普通委托当日几乎不可能排到成交。
+                若回测默认按涨停价买入，就会把实盘买不到的连续一字妖股虚增进收益；同理一字跌停时默认按跌停价卖出也会掩盖连续锁仓暴跌风险。
+                正确修正是在撮合层加入硬规则：开盘或收盘封死涨停禁止买入，封死跌停禁止卖出，未平仓位顺延至后续打开跌停板的交易日按真实成交价处理。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：周五早上 9:40 卖掉周四买入的 5 万元股票后，下午想提现到银行卡却提示“可取资金为 0”，但又能立刻用它买另一只股票。这是为什么？最早何时可以提现？</summary>
+            <div class="quiz__a">
+              <p>
+                因为 A 股实行<strong>“场内可用 T+0、银证转出 T+1”</strong>规则：卖出成交回报抵达券商后，5 万元立刻进入<strong>可用资金</strong>供场内再投资；
+                但跨行可提现效力须待周五晚间中登公司日终资金清算交收完毕才生效。因周末非交易日，该笔资金最早于<strong>下周一（下一个交易日）银证转账开放时间</strong>转入<strong>可取资金</strong>并支持提现。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：编写同时交易沪深主板和创业板的程序化脚本时，风控与下单模块至少要区分哪四项制度差异？若进一步纳入科创板，还要多加哪条防拒单检查？</summary>
+            <div class="quiz__a">
+              <p>
+                主板与创业板至少须区分：
+                ① <strong>常规涨跌幅</strong>（主板 ±10% vs 创业板 ±20%）；
+                ② <strong>ST / *ST 涨跌幅</strong>（主板收窄至 ±5% vs 创业板维持 ±20%）；
+                ③ <strong>盘后固定价格交易</strong>（主板无 vs 创业板 15:05–15:30）；
+                ④ <strong>账户适当性权限</strong>（主板无额外门槛 vs 创业板须开通 10 万+2 年权限）。
+              </p>
+              <p>
+                若再纳入<strong>科创板</strong>，除 50 万+2 年更高权限门槛外，必须显式检查<strong>最小买入数量 ≥ 200 股</strong>（超 200 股可按 1 股递增），防止发 100 股买单被柜台直接拒绝。
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          撮合引擎和 A 股交易规则已经全盘打通。下一步，当成千上万笔真实成交沉淀进数据库，
+          原始行情与财报里藏着哪些陷阱？走进<a class="xref" href="chapter-12.html">第 12 章</a>，
+          拆解 K 线、前复权与后复权、以及三大财务报表的数据底层逻辑。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 27 章 · 国家为什么有穷有富：增长、陷阱与人口周期 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="番外篇：从比较优势、财政乘数、挤出效应与创造性破坏四把微观钥匙出发，拆解索洛生产函数与全要素生产率（TFP）、刘易斯拐点、中等收入陷阱、荷兰病与资产负债表衰退，看懂人口周期如何长周期重塑股债房定价坐标。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 27 章 · 国家为什么有穷有富：增长、陷阱与人口周期" />
+    <meta
+      property="og:description"
+      content="番外篇：从比较优势、财政乘数、挤出效应与创造性破坏四把微观钥匙出发，拆解索洛生产函数与全要素生产率（TFP）、刘易斯拐点、中等收入陷阱、荷兰病与资产负债表衰退，看懂人口周期如何长周期重塑股债房定价坐标。"
+    />
+    <meta property="og:url" content="https://books.androidftp.top/finance/chapter-27.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="27">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 27 章 · 第七部分 · 番外</p>
+        <h1>国家为什么有穷有富：增长、陷阱与人口周期</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-00.html">第 0 章</a>的荒岛上，渔民编织渔网换来了更高捕鱼量；到了<a class="xref" href="chapter-09.html">第 9 章</a>，我们把股、债、汇与大宗商品放进了同一张宏观坐标系。可把镜头拉远到五十年尺度，一个更决定长期投资胜负的问题会浮出水面：<strong>为何起步相近的两个国家，半世纪后人均财富能拉开十倍差距？为何有的国家国债利率常年贴零，另一些却在工业化中走出史诗级股楼双牛？</strong>本章作为第七部分第一篇番外，用增长模型、历史分岔与人口周期，揭示国家兴衰如何默默改写每一类资产的长期赔率。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li><strong>四把微观钥匙</strong>：用机会成本算透比较优势，用等比级数推导财政乘数及漏损，区分衰退与过热下的挤出效应，理解熊彼特“创造性破坏”；</li>
+            <li><strong>索洛生产函数</strong>：拆解劳动力、资本存量与全要素生产率（TFP），并用零依赖 Python 模拟看清纯拼投资为何撞墙、唯有创新能破局；</li>
+            <li><strong>起飞与陷阱分水岭</strong>：复盘东亚出口导向造血机制、刘易斯拐点与中等收入陷阱，对照东亚与拉美找到突围关键变量；</li>
+            <li><strong>两条经典宏观弯路</strong>：剖析资源反噬制造业的“荷兰病”与挪威解药，拆解日本 1990 年代降息失灵的“资产负债表衰退”；</li>
+            <li><strong>人口周期与四阶段资产坐标</strong>：把握总抚养比拐点对利率、房产与股市结构的长周期重塑，把国家阶段翻译为资产配置地图。</li>
+          </ul>
+        </section>
+
+        <h2>1. 经济增长的四把微观直觉钥匙</h2>
+        <p>
+          一国的 GDP 增长，归根结底是亿万家庭、企业与政府在分工、支出、融资与产业更替中的集体合力。在搬出宏观公式之前，先拧开四把最直观的微观钥匙。
+        </p>
+
+        <h3>钥匙一 · 比较优势：律师打字也比助理快，为什么还是应该把键盘交出去？</h3>
+        <p>
+          律所里有一位资深律师和一位行政助理。律师法律咨询收费 <strong>1,000 元 / 小时</strong>，打字也飞快，每分钟 <strong>80 字</strong>（每小时 4,800 字）；助理没有执业资格（咨询产值 0，外部文员市场薪资约 50 元 / 小时），打字仅每分钟 <strong>50 字</strong>（每小时 3,000 字）。律师两项技能都拥有<span class="term">绝对优势</span>，是否该自己敲完所有卷宗？把 <strong>4,800 字</strong>文书的机会成本列进 2×2 账本，答案立刻反转：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>分工角色</th>
+                <th>法律咨询产值</th>
+                <th>打字速度</th>
+                <th>录入 4,800 字耗时</th>
+                <th>录入文书的机会成本</th>
+                <th>每千字机会成本</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>资深律师</strong></td>
+                <td class="is-pos">1,000 元 / 小时</td>
+                <td class="is-pos">80 字 / 分（4,800 字 / 时）</td>
+                <td>1.0 小时</td>
+                <td class="is-neg">放弃 1,000 元咨询费</td>
+                <td class="is-neg">208.33 元 / 千字</td>
+              </tr>
+              <tr>
+                <td><strong>行政助理</strong></td>
+                <td>0 元 / 小时（文员 50 元 / 时）</td>
+                <td>50 字 / 分（3,000 字 / 时）</td>
+                <td>1.6 小时</td>
+                <td class="is-pos">放弃 80 元外部文员收入</td>
+                <td class="is-pos">16.67 元 / 千字</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 27-1：律师与助理的 2×2 机会成本表。律师打字虽快 60%，但敲键盘的机会成本却是助理的 12.5 倍。</p>
+        </div>
+
+        <p>
+          算清 8 小时工作日的总账：律师若自己打 2 小时文书、咨询 6 小时，净收入仅 <strong>6,000 元</strong>；若按 <strong>60 元 / 小时</strong>请助理花 3.2 小时（付薪 192 元）完成这两份文书，律师全天 8 小时咨询进账 8,000 元，扣薪净赚 <strong>7,808 元</strong>——多出 <strong>1,808 元</strong>分工红利，助理也拿到高于市场价的报酬。
+        </p>
+        <p>
+          这就是大卫·李嘉图提出的<span class="term">比较优势（Comparative Advantage）</span>：<strong>决定国际贸易与社会分工的从来不是“谁绝对更强”，而是“谁放弃的机会成本最低”</strong>。即便发达国家造鞋厂的机器比发展中国家先进，只要把工程师和资本投向芯片、航空与软件的回报更高，它就该进口鞋服、出口高端装备——自由贸易通过分工把全球财富蛋糕共同做大。
+        </p>
+
+        <h3>钥匙二 · 财政乘数：政府花出去的 100 元，为什么可能在街上转好几圈？</h3>
+        <p>
+          政府花 <strong>100 元</strong>修桥，为何可能撬动超过 100 元的 GDP？假设全社会居民每多得 1 元收入，会把 <strong>75%</strong> 拿去消费、25% 存入银行，即<span class="term">边际消费倾向（MPC，记作 <var>c</var> = 0.75）</span>。追踪这张 100 元纸币的转手轨迹：第 1 轮建筑公司收下 <strong>100 元</strong>；第 2 轮工人消费 <strong>75 元</strong>进餐馆；第 3 轮餐馆老板消费 <code>75 × 0.75 = 56.25 元</code>买服装；第 4 轮店主继续消费 <strong>42.19 元</strong>……这条无穷递减的等比级数之和为：
+        </p>
+
+        <div class="mathblock reveal">
+          Δ<var>Y</var> = Δ<var>G</var> × (1 + <var>c</var> + <var>c</var><sup>2</sup> + <var>c</var><sup>3</sup> + …) = Δ<var>G</var> ×
+          <span class="frac"><span>1</span><span>1 − <var>c</var></span></span>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>k</var> = <span class="frac"><span>1</span><span>1 − <var>c</var></span></span>
+          <span class="label">当 c = 0.75 时，封闭无税理论财政乘数 k = 1 ÷ (1 − 0.75) = 4，100 元支出可拉动 400 元总需求</span>
+        </div>
+
+        <p>
+          然而现实里存在三道<strong>漏损阀门</strong>：第一是<strong>储蓄与还债漏损</strong>，一旦居民担心失业、企业急着降杠杆，拿到钱后七成都存银行或提前还贷（<var>c</var> 骤降至 0.30），乘数立刻从 4.0 暴跌至 <strong>1.43</strong>；第二是每转一手政府抽走的<strong>边际税率 <var>t</var></strong>；第三是居民购买进口商品造成的<strong>边际进口倾向 <var>m</var></strong>（需求直接漏给海外工厂）。把三道阀门装进公式，开放经济体的真实乘数立刻收敛：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>k</var><sub>开放</sub> =
+          <span class="frac"><span>1</span><span>1 − <var>c</var> × (1 − <var>t</var>) + <var>m</var></span></span>
+          <span class="label">代入 c = 0.75、边际税率 t = 0.20、进口倾向 m = 0.20，乘数由 4.0 骤降至 1 ÷ (1 − 0.60 + 0.20) = 1.67</span>
+        </div>
+
+        <p>
+          正因如此，财政刺激必须看清“发给谁、花在哪”：把资金定向投向边际消费倾向高的中低收入家庭，或补齐国内交通电网瓶颈，拉动效率远高于普惠式补贴高净值人群。
+        </p>
+
+        <h3>钥匙三 · 挤出效应：政府借钱修路，会不会把小企业挤出银行门口？</h3>
+        <p>
+          政府发国债融资扩支出（见<a class="xref" href="chapter-02.html">第 2 章</a>与<a class="xref" href="chapter-05.html">第 5 章</a>），是否会引发<span class="term">挤出效应（Crowding-out Effect）</span>把民营企业挤出银行门口？答案完全取决于<strong>产能是否闲置</strong>：
+        </p>
+        <ul>
+          <li><strong>衰退期（闲置产能充足）</strong>：工厂停工、银行趴满贷不出去的闲钱。政府发债借走的是休眠储蓄，几乎不推高利率；基建订单反而拉动就业与物流效率，<strong>“挤入”</strong>私人投资。</li>
+          <li><strong>过热期（接近充分就业）</strong>：工人、钢材与信贷额度均已拉满。信用最高的国债强力竞价资金，瞬间推高无风险利率与银行贷款门槛，把原本靠低息盈利的小企业直接挤出大门，以低效公共支出替代高效私人投资，还点燃通胀（见<a class="xref" href="chapter-01.html">第 1 章</a>与<a class="xref" href="chapter-03.html">第 3 章</a>）。</li>
+        </ul>
+
+        <h3>钥匙四 · 创造性破坏：胶卷巨头柯达倒下时，经济是在退步还是在换发动机？</h3>
+        <p>
+          1975 年，柯达工程师发明了全球首台数码相机原型机；可坐拥美国近九成胶卷份额与 14.5 万员工的管理层唯恐自毁摇钱树，将其雪藏。不到四十年，数码传感器与智能手机席卷世界，柯达于 2012 年破产。奥地利经济学家约瑟夫·熊彼特把这种新旧代谢称为<span class="term">创造性破坏（Creative Destruction）</span>：胶卷工人与老股东承受了剧烈失业与资产归零，但全社会拍照分享的边际成本从数元跌至近乎零，催生了移动影像、云存储与短视频等大出百倍的新产业。现代制度的核心智慧，在于用社会保障兜住<strong>“被淘汰的人”</strong>，却绝不用无底洞补贴强行续命<strong>“被淘汰的僵尸企业”</strong>。
+        </p>
+
+        <h2>2. 国家增长的引擎：索洛生产函数与资本递减规律</h2>
+        <p>
+          1956 年，经济学家罗伯特·索洛用一道经典的<strong>柯布—道格拉斯生产函数</strong>，把国家总产出 <var>Y</var> 拆成三大引擎：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>Y</var> = <var>A</var> · <var>K</var><sup><var>α</var></sup> · <var>L</var><sup>1−<var>α</var></sup>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>y</var> = <var>A</var> · <var>k</var><sup><var>α</var></sup>
+          <span class="label">y = Y/L 为人均产出，k = K/L 为人均资本，资本产出弹性 α 通常为 0.30—0.40</span>
+        </div>
+
+        <p>
+          等号右侧藏着国富国穷的全部密码：① <strong>劳动力 <var>L</var></strong>（劳动人口数量与教育人力资本）；② <strong>资本存量 <var>K</var></strong>（厂房、设备、港口与算力，靠国民储蓄率 <var>s</var> 转化为新增投资，同时每年按折旧率 <var>δ</var> 磨损，净积累为 <code>Δ<var>k</var> = <var>s</var> · <var>y</var> − <var>δ</var><var>k</var></code>）；③ <strong>全要素生产率 <var>A</var>（TFP）</strong>——剥离人手与机器堆砌后的效率飞跃，涵盖前沿技术、组织管理、产权法治与金融配置效率。
+        </p>
+
+        <h3>资本边际报酬递减：修第一条高速和第十条高速的天壤之别</h3>
+        <p>
+          因为 <code><var>α</var> &lt; 1</code>，资本必然服从<span class="term">边际报酬递减</span>：在泥土路时代，修通<strong>第 1 条高速公路</strong>让两城物流从三天缩至三小时，投资回报率惊人；可当路网早已密布，再在人口外流的县城硬修<strong>第 10 条平行高速</strong>，新增产出寥寥无几，每年养护折旧 <code><var>δ</var><var>k</var></code> 却刚性攀升。一旦储蓄投资曲线 <code><var>s</var> · <var>A</var><var>k</var><sup><var>α</var></sup></code> 与折旧线 <code><var>δ</var><var>k</var></code> 相交，新增投资仅够填补磨损，经济便锁定在<span class="term">索洛稳态</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>k</var><sup>*</sup> = <span class="frac"><span><var>s</var> · <var>A</var></span><span><var>δ</var></span></span><sup>1/(1−<var>α</var>)</sup>
+          &nbsp;&nbsp;,&nbsp;&nbsp;
+          <var>y</var><sup>*</sup> = <var>A</var><sup>1/(1−<var>α</var>)</sup> · <span class="frac"><span><var>s</var></span><span><var>δ</var></span></span><sup><var>α</var>/(1−<var>α</var>)</sup>
+          <span class="label">高储蓄率 s 只能打赢追赶上半场，后期增速必向稳态回落；唯有持续抬升 TFP（A），才能永久突破增长天花板</span>
+        </div>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 444" role="img" aria-label="索洛增长模型稳态收敛与全要素生产率跃升突破示意图">
+              <defs>
+                <marker id="ch27-solow-axis" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+                <marker id="ch27-solow-mint" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch27-solow-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">索洛增长曲线：资本边际递减下的稳态收敛与 TFP 破局</text>
+
+              <!-- 坐标轴 -->
+              <line x1="78" y1="352" x2="78" y2="50" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-solow-axis)" />
+              <line x1="78" y1="352" x2="716" y2="352" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-solow-axis)" />
+              <text x="66" y="64" text-anchor="end" fill="#b6c5e1" font-size="11.5" font-weight="700">人均产出</text>
+              <text x="66" y="80" text-anchor="end" fill="#8499bd" font-size="11">与投资 y</text>
+              <text x="716" y="394" text-anchor="end" fill="#b6c5e1" font-size="11.5" font-weight="700">人均资本存量 k</text>
+
+              <!-- 正净投资阴影区 (0 -> k1*) -->
+              <polygon
+                points="78.0,352.0 94.7,325.2 111.4,315.3 128.1,308.0 144.8,301.9 161.5,296.6 178.2,291.9 194.9,287.6 211.6,283.6 228.3,279.9 245.0,276.4 261.7,273.0 278.4,269.9 295.1,266.9 311.8,264.0 328.5,261.2 345.2,258.5 361.9,255.9 376.2,253.8 78.0,352.0"
+                fill="rgba(106,195,255,0.12)"
+              />
+
+              <!-- 原产出曲线 f1(k) -->
+              <polyline
+                points="78.0,352.0 94.7,298.3 111.4,278.7 128.1,264.0 144.8,251.8 161.5,241.2 178.2,231.8 194.9,223.1 211.6,215.2 228.3,207.7 245.0,200.7 261.7,194.1 278.4,187.8 295.1,181.7 311.8,176.0 328.5,170.4 345.2,165.1 361.9,159.9 378.6,154.9 395.4,150.0 412.1,145.3 428.8,140.7 445.5,136.3 462.2,131.9 478.9,127.6 495.6,123.5 512.3,119.4 529.0,115.4 545.7,111.5 562.4,107.7 579.1,103.9 595.8,100.3 612.5,96.6 629.2,93.1 645.9,89.6 662.6,86.1"
+                fill="none"
+                stroke="#8499bd"
+                stroke-width="2"
+                stroke-dasharray="5 4"
+              />
+              <text x="670" y="90" fill="#b6c5e1" font-size="11.5" font-weight="700">f₁(k) 产出</text>
+
+              <!-- 折旧线 delta * k -->
+              <line x1="78.0" y1="352.0" x2="674.0" y2="155.8" stroke="#ff8fa3" stroke-width="2.4" />
+              <text x="678" y="150" fill="#ff8fa3" font-size="11.5" font-weight="700">δk 折旧线</text>
+
+              <!-- 原储蓄投资曲线 s * f1(k) -->
+              <polyline
+                points="78.0,352.0 94.7,325.2 111.4,315.3 128.1,308.0 144.8,301.9 161.5,296.6 178.2,291.9 194.9,287.6 211.6,283.6 228.3,279.9 245.0,276.4 261.7,273.0 278.4,269.9 295.1,266.9 311.8,264.0 328.5,261.2 345.2,258.5 361.9,255.9 378.6,253.4 395.4,251.0 412.1,248.7 428.8,246.4 445.5,244.1 462.2,242.0 478.9,239.8 495.6,237.7 512.3,235.7 529.0,233.7 545.7,231.8 562.4,229.9 579.1,228.0 595.8,226.1 612.5,224.3 629.2,222.5 645.9,220.8 662.6,219.1"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="2.8"
+              />
+              <text x="670" y="223" fill="#6ac3ff" font-size="11.5" font-weight="700">s·f₁(k) 投资</text>
+
+              <!-- TFP 跃升后的储蓄投资曲线 s * f2(k) -->
+              <polyline
+                points="78.0,352.0 94.7,315.0 111.4,301.4 128.1,291.3 144.8,282.9 161.5,275.6 178.2,269.0 194.9,263.1 211.6,257.6 228.3,252.4 245.0,247.6 261.7,243.0 278.4,238.7 295.1,234.5 311.8,230.5 328.5,226.7 345.2,223.0 361.9,219.4 378.6,216.0 395.4,212.6 412.1,209.4 428.8,206.2 445.5,203.1 462.2,200.1 478.9,197.2 495.6,194.3 512.3,191.5 529.0,188.8 545.7,186.1 562.4,183.4 579.1,180.8 595.8,178.3 612.5,175.8 629.2,173.3 645.9,170.9 662.6,168.6"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="2.8"
+              />
+              <text x="670" y="182" fill="#8ef0d1" font-size="11.5" font-weight="700">s·f₂(k) 跃升</text>
+
+              <!-- 稳态垂线与交点 k1* 和 k2* -->
+              <line x1="376.2" y1="253.8" x2="376.2" y2="352" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="4 3" />
+              <circle cx="376.2" cy="253.8" r="5.5" fill="#6ac3ff" stroke="#08111f" stroke-width="1.6" />
+              <text x="376.2" y="372" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">k₁*（原稳态）</text>
+
+              <line x1="613.6" y1="175.6" x2="613.6" y2="352" stroke="#8ef0d1" stroke-width="1.3" stroke-dasharray="4 3" />
+              <circle cx="613.6" cy="175.6" r="5.8" fill="#8ef0d1" stroke="#08111f" stroke-width="1.6" />
+              <text x="613.6" y="372" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">k₂*（TFP 新稳态）</text>
+
+              <!-- 在 k1* 处向上的 TFP 抬升箭头 -->
+              <line x1="376.2" y1="246" x2="376.2" y2="222" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch27-solow-mint)" />
+              <line x1="388" y1="340" x2="600" y2="340" stroke="#f0c96a" stroke-width="2" marker-end="url(#ch27-solow-gold)" />
+              <text x="494" y="333" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">技术与制度提升 A → 突破天花板向右迈进</text>
+
+              <!-- 左上角边际报酬递减说明框 -->
+              <rect x="98" y="58" width="234" height="58" rx="10" fill="rgba(18,29,49,0.90)" stroke="rgba(149,176,227,0.35)" stroke-width="1.2" />
+              <text x="215" y="79" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">资本边际报酬递减（α &lt; 1）</text>
+              <text x="215" y="99" text-anchor="middle" fill="#b6c5e1" font-size="10.5">起飞期斜率极陡，资本堆高后曲线越走越平</text>
+
+              <!-- 起飞期正净投资标注 -->
+              <line x1="178.2" y1="292.5" x2="178.2" y2="318.5" stroke="#f0c96a" stroke-width="2.2" />
+              <line x1="218" y1="333" x2="181" y2="306" stroke="#f0c96a" stroke-width="1.1" stroke-dasharray="3 2" />
+              <text x="223" y="338" fill="#f0c96a" font-size="10.5" font-weight="700">净投资 Δk &gt; 0（高速追赶期）</text>
+
+              <!-- 右下方稳态机理提示框 -->
+              <rect x="404" y="266" width="194" height="50" rx="9" fill="rgba(142,240,209,0.10)" stroke="#8ef0d1" stroke-width="1.1" />
+              <text x="501" y="286" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">原稳态 k₁*：s·f₁(k) = δk</text>
+              <text x="501" y="304" text-anchor="middle" fill="#b6c5e1" font-size="10">投资仅够补折旧，纯靠拼投资必减速</text>
+
+              <text x="380" y="424" text-anchor="middle" fill="#8499bd" font-size="10.5">结论：高储蓄率能打赢上半场追赶赛，但唯有全要素生产率 A 持续抬升曲线，才能打赢下半场富裕赛。</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 27-1：索洛增长曲线与稳态收敛示意图。资本积累在 k₁* 处被折旧追平；提升 TFP（A₁ → A₂）将投资曲线整体上抬，打破稳态天花板跃向 k₂*。</p>
+        </div>
+
+        <h3>零依赖 Python 模拟：亲眼看着“纯拼投资”撞墙与“TFP 跃升”破局</h3>
+        <p>
+          下面用 26 行纯 Python 把一个初始人均资本 <code>k<sub>0</sub> = 1.0</code>（<code>α = 0.35, s = 30%, δ = 8%</code>）的经济体推演 60 年，在第 26 年分出三条岔路对比：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/solow_growth.py · 零依赖模拟索洛稳态收敛与 TFP 跃升对比</figcaption>
+          <pre class="code-walk__code"><code>def simulate_solow(years=60, k0=1.0, alpha=0.35, s=0.30, delta=0.08,
+                   tfp_growth=0.0, shock_year=26, s_after=None):
+    """零依赖索洛增长模拟：返回逐年 (年份, 人均资本k, 人均产出y, 年增速g)。"""
+    k, a = k0, 1.0
+    y_prev = a * (k ** alpha)
+    rows = [(0, k, y_prev, 0.0)]
+    for t in range(1, years + 1):
+        curr_s = s_after if (s_after is not None and t &gt;= shock_year) else s
+        k = k + curr_s * y_prev - delta * k                                 <b class="cw-tag">1</b>
+        if t &gt;= shock_year:
+            a *= (1.0 + tfp_growth)                                         <b class="cw-tag">2</b>
+        y = a * (k ** alpha)
+        rows.append((t, k, y, y / y_prev - 1.0))
+        y_prev = y
+    return rows
+
+base = simulate_solow()                                 # 基准：纯资本积累 (s=30%, TFP=0%)
+high_s = simulate_solow(s_after=0.40)                   # 情景二：第26年强行提高储蓄率至40%
+tfp_up = simulate_solow(tfp_growth=0.02)                # 情景三：第26年起每年提升TFP 2%
+
+print(f"{'年份':&gt;4} | {'基准(s=30%)':&gt;16} | {'加码投资(s=40%)':&gt;16} | {'创新驱动(TFP+2%)':&gt;16}")
+print("-" * 64)
+for yr in (1, 10, 25, 35, 50, 60):
+    _, _, yb, gb = base[yr]
+    _, _, ys, gs = high_s[yr]
+    _, _, yt, gt = tfp_up[yr]
+    print(f"Y{yr:2d}  | y={yb:4.2f} ({gb:+6.2%}) | y={ys:4.2f} ({gs:+6.2%}) | y={yt:4.2f} ({gt:+6.2%})")</code></pre>
+          <ol class="code-walk__notes">
+            <li>基准路径从第 1 年 <strong>+7.21%</strong> 高速起飞，因资本递减在第 25 年回落至 <strong>+0.73%</strong>，第 60 年熄火至 <strong>+0.09%</strong>（人均产出停在 <code>2.00</code>，逼近理论稳态 <code>2.04</code>）。</li>
+            <li>第 26 年强行加码投资（<code>s = 40%</code>）仅在第 35 年短暂把增速抬回 +0.91%，到第 60 年又坠回 <strong>+0.19%</strong>（<code>y = 2.30</code>）；而保持储蓄不变、每年提升 TFP 2%，第 60 年增速依然高达 <strong>+3.06%</strong>（逼近 <code>g<sub>A</sub>/(1−α) = 3.08%</code>），人均产出飙至 <strong>4.99</strong>，甩开纯投资路径两倍半！</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">索洛方程里的股市风格切换密码</span>
+          <p>
+            当国家处在 <code>k &lt;&lt; k<sup>*</sup></code> 的追赶期，银行、基建、钢铁与地产轮番称王；一旦资本逼近稳态、投资回报率收敛，股市领涨接力棒必将交给真正抬升 <code>A</code> 的<strong>硬科技、医药与先进制造</strong>，以及停止盲目扩产、改把自由现金流分红的<strong>高股息龙头</strong>（结合<a class="xref" href="chapter-04.html">第 4 章</a>与<a class="xref" href="chapter-15.html">第 15 章</a>）。
+          </p>
+        </div>
+
+        <h2>3. 起飞、刘易斯拐点与中等收入陷阱</h2>
+        <p>
+          战后一百多个发展中国家手握同一套经济学原理，真正迈入发达行列的却屈指可数。历史长卷里有三道决定国运的关卡：<strong>出口起飞、刘易斯拐点与中等收入分水岭</strong>。
+        </p>
+
+        <h3>东亚起飞密码与刘易斯拐点</h3>
+        <p>
+          日本、韩国、新加坡及改革开放后的中国，靠一套三齿轮造血机实现起飞：① <strong>高储蓄与资本积累</strong>快速铺齐基建与工厂；② <strong>普及基础教育</strong>把农村人力转化为纪律严明的产业工人；③ <strong>出口导向（以贸易换技术）</strong>——主动对接全球市场，用廉价人工代工赚外汇、买机床，在国际严苛质检中倒逼本土工厂从鞋服家电爬升至汽车、造船与半导体。
+        </p>
+        <p>
+          可工业化中段必然撞上阿瑟·刘易斯预言的<span class="term">刘易斯拐点</span>：早年农村庞大剩余劳动力压低工资，工厂扩产享受超高毛利；当农村青壮年蓄水池彻底抽干、招工转为加薪抢人，廉价工资红利正式见顶（日本在 1960 年代末、韩国在 1980 年代后期、中国在 2010 年前后）。全球产业链随之上演经典的<strong>“雁阵转移”</strong>——劳动密集型的鞋服与简单组装订单，像接力棒一样从日本传给亚洲四小龙、再传给中国沿海、进而外迁至东南亚与墨西哥，逼迫本土企业从“拼人工成本”强行切换为“拼自动化与研发”。
+        </p>
+
+        <h3>中等收入陷阱：卡在一万美元门口的夹心层</h3>
+        <p>
+          世界银行统计显示，<strong>1960 年全球 101 个中等收入经济体，到 2008 年只有 13 个跨入高收入行列</strong>。其余大多停在人均 GDP <strong>1 万美元</strong>上下，陷入<span class="term">中等收入陷阱</span>：往下拼不过更穷国家的低廉工资，往上追不上欧美日的原创技术与专利护城河。若此时借外债或靠印钞发超前福利，立刻触发高通胀与债务危机。跨越这道门槛，往往还伴随一场金融体系的深层升级：追赶期靠商业银行放抵押贷款建高速、盖钢厂效率极高；可一旦进入探索无人区的原创研发阶段，轻资产硬科技公司拿不出厂房作抵押，就必须依靠深度发达的<strong>股权融资与风险投资市场</strong>（对照<a class="xref" href="chapter-04.html">第 4 章</a>）来分担失败风险、给成功创新高估值定价。对比东亚突围者与拉美受困阶段，分野清清楚楚：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>核心对比维度</th>
+                <th>跨越陷阱（日本 / 韩国 / 新加坡）</th>
+                <th>受困陷阱（巴西 / 阿根廷等拉美典型阶段）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>贸易与产业策略</strong></td>
+                <td class="is-pos"><strong>出口导向</strong>：用全球竞争倒逼产业持续升级</td>
+                <td class="is-neg"><strong>长期进口替代</strong>：高关税保护垄断财团，过早去工业化</td>
+              </tr>
+              <tr>
+                <td><strong>储蓄与外债纪律</strong></td>
+                <td class="is-pos">高国民储蓄（<strong>30%—40%</strong>），以内资为主建基建</td>
+                <td class="is-neg">低储蓄（常低于 20%），依赖美元外债，极易遭加息刺破</td>
+              </tr>
+              <tr>
+                <td><strong>研发与工程师红利</strong></td>
+                <td class="is-pos">R&amp;D 占 GDP 冲上 <strong>3%—4.5%</strong>，培育全球科技龙头</td>
+                <td class="is-neg">R&amp;D 徘徊在 <strong>0.5%—1.2%</strong>，缺少核心技术与专利壁垒</td>
+              </tr>
+              <tr>
+                <td><strong>宏观与分配稳定</strong></td>
+                <td class="is-pos">通胀受控、基础教育均衡、产权预期稳定</td>
+                <td class="is-neg">贫富分化严峻、民粹福利超前、反复恶性通胀与资本外逃</td>
+              </tr>
+              <tr>
+                <td><strong>人均 GDP 跃迁结果</strong></td>
+                <td class="is-pos">成功冲上 <strong>3.5 万—8 万美元</strong>高收入梯队</td>
+                <td class="is-neg">围绕 <strong>0.8 万—1.3 万美元</strong>随商品周期反复停滞</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 27-2：跨越中等收入陷阱的东亚经济体与拉美受困阶段制度变量对比表。</p>
+        </div>
+
+        <h2>4. 两条经典弯路：荷兰病与资产负债表衰退</h2>
+        <p>
+          除了卡在中等收入门口，哪怕资源富甲一方或曾跻身发达强国，也极易掉进两条经典弯路。
+        </p>
+
+        <h3>弯路一 · 荷兰病（资源诅咒）：家里有矿，为什么反而长不好？</h3>
+        <p>
+          1959 年荷兰发现格罗宁根大气田后，巨额能源外汇滚滚涌入，反令国内机械、化工与纺织业成片萎缩，史称<span class="term">荷兰病</span>（广义称<span class="term">资源诅咒</span>）。其传导链分三步：① <strong>汇率暴涨</strong>：海量资源出口推高本币（见<a class="xref" href="chapter-09.html">第 9 章</a>），非资源制造业在国际市场瞬间丧失价格竞争力；② <strong>吸干人才与资本</strong>：矿业与地产暴利抽走全国最聪明的工程师与信贷，制造业彻底空心化；③ <strong>矿价崩盘坠落</strong>：一旦大宗周期反转（如 2014 年油价暴跌重创委内瑞拉），财政与外汇瞬间断流，国内又无制造业兜底，引发恶性通胀与社会崩盘。
+        </p>
+        <p>
+          <strong>挪威的免疫手术</strong>给出了教科书解药：将北海石油税收装入超 1.7 万亿美元的<strong>挪威主权财富基金（GPFG）</strong>，铁律规定<strong>100% 投资于海外股债</strong>，阻断外汇回流推高本币与国内通胀；同时政府每年最多只许支取预期实际回报（约 <strong>3% 规则</strong>），既保护了本土工业，又把有限油气换成了子孙永续分红的全球股权。
+        </p>
+
+        <h3>弯路二 · 资产负债表衰退：泡沫破了之后，为什么降息到零也没人借钱？</h3>
+        <p>
+          1990 年泡沫破灭后，日本央行把利率一路砍至 <strong>0%</strong>，商业银行趴满流动性，信贷却连续十几年负增长。经济学家辜朝明将其定名为<span class="term">资产负债表衰退</span>（衔接<a class="xref" href="chapter-28.html">第 28 章</a>日本泡沫复盘）。看一家日本企业的账本便一清二楚：1989 年企业借债 <strong>10 亿</strong>买下市值 <strong>12 亿</strong>的地产与股票（净资产 +2 亿）；1992 年暴跌 60% 后资产缩水至 <strong>4.8 亿</strong>，银行负债却刚性锁死在 <strong>10 亿</strong>，企业瞬间资不抵债（净资产 <strong>−5.2 亿</strong>）！
+        </p>
+        <p>
+          尽管工厂主营业务仍在赚钱，但社长已彻底放弃“利润最大化”，紧急切换为<strong>“负债最小化”</strong>——降息到零也绝不借一分钱，赚到现金全部提前还债。单家企业还债无比理性，可当全国企业与家庭集体缩表还债时，引发<span class="term">合成谬误</span>：银行储蓄贷不出去，货币乘数坍塌（见<a class="xref" href="chapter-03.html">第 3 章</a>），总需求年年萎缩，陷入顽固的<strong>通缩黏性</strong>。日本在 1997 年曾犯下教科书级的过早紧缩错误——企业资产负债表才修补一半，政府便急于削减财政赤字并将消费税从 3% 提高至 5%，结果经济瞬间连续五个季度负增长，被迫耗费更昂贵的代价重新托底。这段教训证明：在资产负债表衰退中，比赤字更可怕的是私人部门尚未恢复借贷意愿前过早撤走财政拐杖。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">千万不能开反药方：荷兰病 vs 资产负债表衰退</span>
+          <p>
+            <strong>荷兰病</strong>是资源暴富导致的汇率失衡与内需过热，解药是“海外隔离资源外汇 + 严控财政支出 + 扶持制造业研发”，乱放水只会引爆恶性通胀；<strong>资产负债表衰退</strong>则是私人部门集体还债导致的信用冰封，央行降息如同“推绳子”全面失灵，必须由信用完好的<strong>中央政府充当最后借款人</strong>，在加速坏账出清的同时持续实施有效财政支出，把无人借走的过剩储蓄花回实体，直至企业和居民修好资产负债表。
+          </p>
+        </div>
+
+        <h2>5. 人口红利、抚养比拐点与老龄化对股债房的重塑</h2>
+        <p>
+          如果制度与技术决定引擎推力，<strong>人口结构</strong>便是持续三十年的宏观顺逆风。衡量人口红利的标尺叫<span class="term">总抚养比</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          总抚养比 =
+          <span class="frac"><span>少儿人口（0—14 岁） + 老年人口（65 岁及以上）</span><span>劳动年龄人口（15—64 岁）</span></span>
+          × 100%
+          <span class="label">抚养比下行跌破 50% 为人口红利黄金窗；触底拐点后随少子老龄化陡升，重塑股债房长期定价锚</span>
+        </div>
+
+        <p>
+          在<strong>劳动力占比上升期（抚养比下行）</strong>，赚钱的人最多、要养的人最少，国民储蓄高、25—40 岁首次购房浪潮凶猛、资本回报率高，托起高利率与顺周期牛市。一旦越过拐点步入<strong>少子老龄化期</strong>，劳动力 <var>L</var> 萎缩、老年人群动用储蓄，三大资产随之发生长周期重构：
+        </p>
+        <ol>
+          <li><strong>债券与无风险利率中枢下移</strong>：潜在增速放缓叠加私人融资降温，压低长期中性利率（日本 10 年期国债从 1990 年 7% 跌至 0% 附近长达二十余年），长久期高信用国债成为转型期结构性赢家（见<a class="xref" href="chapter-02.html">第 2 章</a>与<a class="xref" href="chapter-05.html">第 5 章</a>）。</li>
+          <li><strong>房地产告别普涨、回归核心区与租售比</strong>：主力购房队列缩水三到四成后，人口外流的低线城市长期承压，高薪产业汇聚的超级都市圈核心地段估值回归类似<a class="xref" href="chapter-09.html">第 9 章</a> REITs 的“租金回报率与无风险利率利差”锚。</li>
+          <li><strong>股市剧烈结构分化</strong>：依赖信用扩张的传统周期股退潮，四类赛道走出长牛——<strong>自动化与 AI</strong>（资本替代劳动）、<strong>医疗与银发经济</strong>、低利率下估值抬升的<strong>高股息现金牛</strong>，以及如丰田、索尼般靠海外年轻市场赚钱的<strong>全球化出海龙头</strong>。</li>
+        </ol>
+        <p>
+          此外，研判不同经济体的老龄化冲击，必须区分<strong>“先富后老”</strong>与<strong>“未富先老”</strong>：日本与德国步入深度老龄化时，人均 GDP 早已站上 3 万美元，并在海外攒下巨额净对外金融资产，每年靠跨国企业利润与海外股息贴补本国养老；而如果在人均 1 万多美元就遭遇急速少子老龄化，留给国家通过机器人、人工智能与高等教育推高全要素生产率 <var>A</var>、对冲劳动力 <var>L</var> 收缩的时间窗口就格外紧迫。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 468" role="img" aria-label="国家发展四阶段、人口抚养比拐点与增长引擎转换双曲线坐标图">
+              <defs>
+                <marker id="ch27-stage-axis" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+              </defs>
+
+              <text x="380" y="25" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">国家发展四阶段：人均收入分岔、抚养比 U 型曲线与引擎切换</text>
+
+              <!-- 四阶段竖向背景分区 (x: 76..684, 每区宽 152) -->
+              <rect x="76" y="40" width="152" height="332" fill="rgba(106,195,255,0.04)" />
+              <rect x="228" y="40" width="152" height="332" fill="rgba(142,240,209,0.055)" />
+              <rect x="380" y="40" width="152" height="332" fill="rgba(240,201,106,0.045)" />
+              <rect x="532" y="40" width="152" height="332" fill="rgba(139,123,255,0.045)" />
+
+              <!-- 阶段分割竖线 -->
+              <line x1="228" y1="40" x2="228" y2="372" stroke="rgba(149,176,227,0.18)" stroke-dasharray="3 3" />
+              <line x1="380" y1="40" x2="380" y2="372" stroke="rgba(149,176,227,0.22)" stroke-dasharray="3 3" />
+              <line x1="532" y1="40" x2="532" y2="372" stroke="rgba(149,176,227,0.18)" stroke-dasharray="3 3" />
+
+              <!-- 顶部阶段标签胶囊 -->
+              <rect x="96" y="46" width="112" height="22" rx="11" fill="rgba(106,195,255,0.15)" stroke="#6ac3ff" stroke-width="1" />
+              <text x="152" y="61" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">① 起飞初期</text>
+
+              <rect x="248" y="46" width="112" height="22" rx="11" fill="rgba(142,240,209,0.15)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="304" y="61" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">② 工业化冲刺</text>
+
+              <rect x="400" y="46" width="112" height="22" rx="11" fill="rgba(240,201,106,0.15)" stroke="#f0c96a" stroke-width="1" />
+              <text x="456" y="61" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">③ 转型攻坚</text>
+
+              <rect x="552" y="46" width="112" height="22" rx="11" fill="rgba(139,123,255,0.16)" stroke="#8b7bff" stroke-width="1" />
+              <text x="608" y="61" text-anchor="middle" fill="#c7bfff" font-size="11" font-weight="700">④ 成熟老龄化</text>
+
+              <!-- 上半区：人均 GDP 轨道与分化 (y: 76..234) -->
+              <line x1="76" y1="234" x2="76" y2="76" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <line x1="76" y1="234" x2="700" y2="234" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <text x="66" y="92" text-anchor="end" fill="#8ef0d1" font-size="10.5" font-weight="700">高收入</text>
+              <text x="66" y="160" text-anchor="end" fill="#f0c96a" font-size="10.5">中等收入</text>
+              <text x="66" y="226" text-anchor="end" fill="#8499bd" font-size="10.5">低收入</text>
+
+              <!-- 中等收入分水岭参考横线 -->
+              <line x1="76" y1="156" x2="684" y2="156" stroke="rgba(240,201,106,0.32)" stroke-width="1.1" stroke-dasharray="5 4" />
+              <text x="86" y="149" fill="#f0c96a" font-size="9.8">≈ 1 万美元分水岭</text>
+
+              <!-- 刘易斯拐点竖向贯穿指示线 -->
+              <line x1="354" y1="78" x2="354" y2="368" stroke="#f0c96a" stroke-width="1.3" stroke-dasharray="4 3" />
+
+              <!-- 共享追赶曲线 (x: 88 -> 380) -->
+              <path d="M 88,224 C 154,218 206,204 252,188 C 304,170 346,160 380,156" fill="none" stroke="#6ac3ff" stroke-width="3" />
+
+              <!-- 分岔 A：跨越中等收入陷阱 -> 高收入稳态 -->
+              <path d="M 380,156 C 436,144 486,118 544,98 C 594,84 640,80 676,78" fill="none" stroke="#8ef0d1" stroke-width="3" />
+              <text x="582" y="114" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">跨越陷阱：TFP 驱动迈入高收入</text>
+              <text x="582" y="130" text-anchor="middle" fill="#b6c5e1" font-size="9.8">（日 / 韩 / 新加坡路径）</text>
+
+              <!-- 分岔 B：陷入中等收入陷阱 -->
+              <path d="M 380,156 C 430,154 474,172 526,166 C 578,160 626,176 676,170" fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-dasharray="6 4" />
+              <text x="572" y="198" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">陷入中等收入陷阱：反复震荡停滞</text>
+              <text x="572" y="214" text-anchor="middle" fill="#b6c5e1" font-size="9.8">（失去工业与研发护城河）</text>
+
+              <!-- 刘易斯拐点节点与气泡 -->
+              <circle cx="354" cy="160" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <rect x="200" y="90" width="144" height="36" rx="8" fill="rgba(240,201,106,0.12)" stroke="#f0c96a" stroke-width="1.1" />
+              <text x="272" y="106" text-anchor="middle" fill="#f0c96a" font-size="10.8" font-weight="700">刘易斯拐点</text>
+              <text x="272" y="121" text-anchor="middle" fill="#b6c5e1" font-size="9.6">农村剩余人力抽干、工资跳涨</text>
+              <line x1="344" y1="118" x2="352" y2="154" stroke="#f0c96a" stroke-width="1.1" stroke-dasharray="3 2" />
+
+              <!-- 分水岭节点 -->
+              <circle cx="380" cy="156" r="4.8" fill="#eef4ff" stroke="#08111f" stroke-width="1.4" />
+
+              <!-- 下半区：总抚养比 U 型曲线 (y: 258..368) -->
+              <line x1="76" y1="368" x2="76" y2="256" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <line x1="76" y1="368" x2="700" y2="368" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <text x="66" y="274" text-anchor="end" fill="#ff8fa3" font-size="10.5">高抚养比</text>
+              <text x="66" y="318" text-anchor="end" fill="#8499bd" font-size="10.5">总抚养比</text>
+              <text x="66" y="356" text-anchor="end" fill="#8ef0d1" font-size="10.5">红利低谷</text>
+
+              <!-- 人口红利黄金窗提示 -->
+              <text x="304" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10.8" font-weight="700">人口红利黄金窗</text>
+              <text x="304" y="295" text-anchor="middle" fill="#b6c5e1" font-size="9.6">高储蓄 + 购房浪潮</text>
+
+              <!-- 总抚养比 U 型曲线 -->
+              <path d="M 88,282 C 146,292 200,322 258,342 C 304,356 346,356 392,344 C 460,326 544,298 676,268" fill="none" stroke="#f0c96a" stroke-width="2.8" />
+              <circle cx="342" cy="353" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <text x="418" y="361" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">抚养比拐点</text>
+
+              <text x="150" y="344" text-anchor="middle" fill="#b6c5e1" font-size="9.8">高少儿抚养比下降</text>
+              <text x="598" y="336" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">少子老龄化推高抚养比</text>
+              <text x="598" y="351" text-anchor="middle" fill="#b6c5e1" font-size="9.6">利率中枢下行、资产结构分化</text>
+
+              <!-- 底部四阶段主导引擎卡条 (y: 384..434) -->
+              <rect x="82" y="384" width="140" height="48" rx="9" fill="rgba(106,195,255,0.10)" stroke="rgba(106,195,255,0.45)" stroke-width="1.1" />
+              <text x="152" y="404" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">引擎：劳动力 L</text>
+              <text x="152" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">农业剩余人力向城市释放</text>
+
+              <rect x="234" y="384" width="140" height="48" rx="9" fill="rgba(142,240,209,0.10)" stroke="rgba(142,240,209,0.45)" stroke-width="1.1" />
+              <text x="304" y="404" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">引擎：资本积累 K</text>
+              <text x="304" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">高储蓄 + 基建 + 出口代工</text>
+
+              <rect x="386" y="384" width="140" height="48" rx="9" fill="rgba(240,201,106,0.10)" stroke="rgba(240,201,106,0.45)" stroke-width="1.1" />
+              <text x="456" y="404" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">引擎：TFP 跃升 A</text>
+              <text x="456" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">硬科技研发 + 制度升级</text>
+
+              <rect x="538" y="384" width="140" height="48" rx="9" fill="rgba(139,123,255,0.10)" stroke="rgba(139,123,255,0.45)" stroke-width="1.1" />
+              <text x="608" y="404" text-anchor="middle" fill="#c7bfff" font-size="11" font-weight="700">引擎：存量与全球化</text>
+              <text x="608" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">自动化替代 + 海外资产红利</text>
+
+              <text x="380" y="454" text-anchor="middle" fill="#8499bd" font-size="10.5">国家跨越阶段时，旧引擎增速必然衰减；看清所处象限，才能提前切换资产定价坐标系。</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 27-2：国家发展阶段、人口抚养比 U 型曲线与增长引擎转换双曲线坐标图。穿过刘易斯拐点与抚养比低谷后，引擎能否切至 TFP 决定了国家迈向高收入还是落入停滞。</p>
+        </div>
+
+        <h2>6. 把国家阶段翻译成资产配置与宏观研究坐标</h2>
+        <p>
+          把前面五节的规律压成一张<strong>“国家发展四阶段 × 跨资产定价特征”诊断表</strong>，无论研究哪国市场，先打准阶段坐标再谈选股择时：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>发展阶段与主引擎</th>
+                <th>核心宏观诊断指标</th>
+                <th>股市风格与领涨主线</th>
+                <th>债券与利率中枢特征</th>
+                <th>汇率与大宗商品暴露</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 起飞初期</strong><br />引擎：劳动力 <var>L</var></td>
+                <td>人均 GDP &lt; 4,000 美元；少儿抚养比回落；城镇化加速</td>
+                <td>高波动弹性；基础消费、轻工代工、基建与商业银行领跑</td>
+                <td class="is-neg">名义利率与通胀中枢偏高；主权信用溢价较厚</td>
+                <td>汇率常受贸易逆差掣肘；高度敏感于能源粮食进口价</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>② 工业化冲刺</strong><br />引擎：资本 <var>K</var></td>
+                <td>人均 GDP 4,000—10,000 美元；抚养比低谷；高储蓄高投资</td>
+                <td class="is-pos">制造、地产链、能源材料与金融齐飞，顺周期 Beta 极强</td>
+                <td>实际利率稳健偏高；股市弹性长期跑赢长债</td>
+                <td class="is-gold">顺差走阔支撑本币升值；拉动<strong>铜、原油、铁矿</strong>超级周期</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>③ 转型攻坚</strong><br />引擎：TFP <var>A</var></td>
+                <td>人均 GDP 10,000—20,000 美元；越过刘易斯与抚养比拐点</td>
+                <td><strong>剧烈分化</strong>：旧地产退潮，硬科技、出海龙头与高股息杠铃走强</td>
+                <td class="is-pos">潜在增速下台阶，<strong>长端无风险利率下行</strong>，长债走牛</td>
+                <td>大宗密集度见顶；汇率锚转向利差与科技出口竞争力</td>
+              </tr>
+              <tr>
+                <td><strong>④ 成熟老龄化</strong><br />引擎：存量与出海</td>
+                <td>人均 GDP &gt; 25,000 美元；65 岁以上超 20%；内生增速 1%—2%</td>
+                <td><strong>跨国科技 + 医疗自动化 + 高回购高分红</strong>主导市值</td>
+                <td>长期低利率常态；高信用债市承担防御与票息压舱石</td>
+                <td>易成为低息套息融资货币（如日元，见<a class="xref" href="chapter-09.html">第 9 章</a>）；靠海外投资收益平衡收支</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 27-3：国家发展四阶段与股、债、汇、商品长周期特征诊断表。</p>
+        </div>
+
+        <p>
+          这套坐标给量化与配置研究者留下两条底线铁律：第一，<strong>别把工业化冲刺期的阶段顺风错当永恒 Alpha</strong>——过去十年在“高杠杆 + 强周期 + 扩产能”上夏普爆表的回测参数，跨过刘易斯与人口拐点后极易因宏观机制切换（<a class="xref" href="chapter-17.html">第 17 章</a>）全面失效，因为高资本开支在资本边际递减时代不再对应高成长，反而预示低效内卷；必须把自由现金流、ROE 质量、研发转化与股息率纳入跨阶段健壮因子池（<a class="xref" href="chapter-15.html">第 15 章</a>）。第二，<strong>全球多元配置本质是“跨发展阶段分散”</strong>——地球上不同国家在同一刻恰好落在表 27-3 的不同象限，通过合规宽基与跨境 ETF（<a class="xref" href="chapter-06.html">第 6 章</a>、<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-19.html">第 19 章</a>），让成熟科技龙头、转型期长债红利、年轻新兴市场人口弹性与资源国通胀对冲互补发力，远比单押一国单一阶段稳健得多。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">把美林时钟装进国家发展的大钟表里</span>
+          <p>
+            <a class="xref" href="chapter-09.html">第 9 章</a>的美林投资时钟像是腕表上的<strong>分针</strong>，三五年绕“复苏 → 过热 → 滞胀 → 衰退”一圈；本章的索洛函数、中等收入分水岭与抚养比曲线，则是每隔二三十年才挪一格的<strong>巨型时针</strong>。先看清时针指向，再调校分针节奏，才不会在利率中枢永久下移的时代死守旧周期幻觉。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>贸易分工取决于<strong>机会成本最低的比较优势</strong>而非绝对优势；财政乘数 <code>1 / (1 − c)</code> 受储蓄、税收、进口漏损及过热期<strong>利率挤出效应</strong>强力约束；熊彼特<strong>创造性破坏</strong>以旧产业退出的阵痛换取全社会生产率跃升。</li>
+            <li>索洛方程 <code>Y = A · K<sup>α</sup>L<sup>1−α</sup></code> 揭示<strong>资本边际报酬递减</strong>：高储蓄能打赢追赶上半场，终必在折旧追平投资处撞上稳态；唯有用技术与制度创新拉升 TFP <code>A</code>，才能永久抬高富裕上限。</li>
+            <li>东亚靠高储蓄、普及教育与出口导向完成起飞；跨过<strong>刘易斯拐点</strong>来到人均 1 万美元附近时，若未能将引擎切至研发创新，便会遭受上下挤压落入<strong>中等收入陷阱</strong>。</li>
+            <li><strong>荷兰病</strong>源于矿产暴富推高汇率反噬制造，挪威靠海外主权基金与 3% 支出红线免疫；<strong>资产负债表衰退</strong>源于泡沫破后企业负债刚性被迫转向“负债最小化”，令降息失灵，须靠持续财政与坏账出清托底。</li>
+            <li><strong>总抚养比拐点</strong>重塑长周期资产锚：老龄化拉低无风险利率利好长债，房产分化回归核心区租售比，股市向自动化、医疗、高股息与全球出海龙头集中；投资与量化建模须严防跨阶段机制切换。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1（比较优势机会成本计算）：A 国 1 小时可产 10 颗芯片或 20 件服装；B 国 1 小时可产 2 颗芯片或 12 件服装。（1）A 国在两商品上是否都具绝对优势？（2）分别计算两国生产 1 颗芯片与 1 件服装的机会成本，判断各自应出口什么？（3）若国际比价为 1 颗芯片换 4 件服装，验证贸易能否双赢。</summary>
+            <div class="quiz__a">
+              <p>（1）<strong>是的</strong>，A 国两项小时产量（10 &gt; 2、20 &gt; 12）均领先，拥有双重绝对优势。</p>
+              <p>（2）<strong>A 国</strong>造 1 颗芯片放弃 <code>20 ÷ 10 = 2 件服装</code>，造 1 件服装放弃 <code>0.5 颗芯片</code>；<strong>B 国</strong>造 1 颗芯片放弃 <code>12 ÷ 2 = 6 件服装</code>，造 1 件服装放弃 <code>0.167 颗芯片</code>。按机会成本最低原则，<strong>A 国出口芯片、B 国出口服装</strong>。</p>
+              <p>（3）按 <code>1 芯片 = 4 服装</code>交换：A 国专注造 10 颗芯片可换回 <strong>40 件服装</strong>（比自产多 20 件）；B 国专注造 12 件服装可换回 <strong>3 颗芯片</strong>（比自产多 1 颗）。比价落在 <code>(2, 6)</code> 区间内，双方必然双赢。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2（边际消费倾向 0.8 的财政乘数）：（1）封闭无税经济体中，若边际消费倾向 c = 0.80，政府新增 500 亿元支出理论上拉动多少总产出？（2）计入边际税率 t = 0.20 与进口倾向 m = 0.16 后，开放经济体乘数缩水至多少？过热期实际乘数为何还会更低？</summary>
+            <div class="quiz__a">
+              <p>（1）封闭理论乘数 <code>k = 1 ÷ (1 − 0.80) = 5.0</code>，500 亿元支出理论上可拉动 <code>500 × 5 = 2,500 亿元</code>总产出。</p>
+              <p>（2）代入开放乘数公式：<code>k<sub>开放</sub> = 1 ÷ [1 − 0.80 × (1 − 0.20) + 0.16] = 1 ÷ 0.52 ≈ 1.92</code>，对应总拉动缩至约 <strong>961.5 亿元</strong>。若经济已处充分就业过热期，政府发债推高市场利率产生强烈<strong>挤出效应</strong>，压抑私人投资并推高通胀，实际乘数还会进一步跌破 1。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3（索洛模型资本递减）：设人均生产函数 y = A · k<sup>0.4</sup>（A = 1.0, δ = 0.10）。（1）储蓄率 s = 0.25 时求稳态 k* 与 y*；（2）强行将储蓄率翻倍至 s = 0.50，新的 k* 与 y* 各为多少？人均产出能否翻倍？揭示了什么规律？</summary>
+            <div class="quiz__a">
+              <p>由稳态公式 <code>k<sup>*</sup> = (s / δ)<sup>1/(1−α)</sup> = (10s)<sup>5/3</sup></code>，<code>y<sup>*</sup> = (10s)<sup>2/3</sup></code>：</p>
+              <p>（1）<code>s = 0.25</code> 时，<code>k<sub>1</sub><sup>*</sup> = 2.5<sup>5/3</sup> ≈ 4.605</code>，<code>y<sub>1</sub><sup>*</sup> = 2.5<sup>2/3</sup> ≈ 1.842</code>。</p>
+              <p>（2）<code>s = 0.50</code> 时，<code>k<sub>2</sub><sup>*</sup> = 5.0<sup>5/3</sup> ≈ 14.620</code>（涨至 3.17 倍），但 <code>y<sub>2</sub><sup>*</sup> = 5.0<sup>2/3</sup> ≈ 2.924</code>——<strong>远未翻倍，仅增 +58.74%</strong>，且因过半产出拿去填折旧，人均消费仅从 1.38 微升至 1.46。印证资本边际递减铁律：长期富裕必靠创新提升 TFP（<var>A</var>）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4（识别“荷兰病”与“资产负债表衰退”的政策差异）：X 国发现超级锂矿后本币暴涨 40%、制造业出口腰斩且通胀飙升；Y 国楼市泡沫破灭后房价腰斩、企业拼命提前还贷、CPI 连年转负且零利率无人借钱。请诊断两国病症并说明政策药方为何截然相反。</summary>
+            <div class="quiz__a">
+              <p><strong>X 国为“荷兰病”</strong>：资源暴富推高汇率与非贸易通胀、绞杀制造业。若实施降息与财政放水将引爆恶性通胀；正药应效仿挪威设海外主权基金隔离资源外汇、严控国内支出并扶持制造研发。</p>
+              <p><strong>Y 国为“资产负债表衰退”</strong>：资产缩水而负债刚性，私人部门切至“负债最小化”引发信用冰封与通缩螺旋。此时单纯降息失灵，必须加速银行坏账核销，并由中央政府担当最后借款人实施持续有效的扩张财政，把闲置储蓄重新花回实体直到私人部门修好账本。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          看懂了国家增长与人口的慢周期时针，下一章（<a class="xref" href="chapter-28.html">第 28 章</a>）我们将把视角切入历史显微镜，复盘四百年金融大危机——从郁金香、1929 大萧条、1990 日本泡沫到 2008 次贷崩盘；最后在<a class="xref" href="chapter-29.html">第 29 章</a>回到普通家庭账本，焊牢你的个人金融底盘。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

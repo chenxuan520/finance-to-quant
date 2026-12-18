@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 22 章 · CTA 趋势跟踪与套利策略 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="跨出纯股票世界：拆解 CTA 趋势跟踪的经济学根源、危机 Alpha、波动率目标定仓公式与 ex06_cta_trend.py 真实回测代码，对比协整配对交易、四大硬套利，并复盘 1998 年 LTCM 崩盘教训。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="22">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 22 章 · 第五部分 · 量化策略谱系</p>
+        <h1>CTA 趋势跟踪与套利策略</h1>
+
+        <p class="lead">
+          前两章的<a class="xref" href="chapter-20.html">指数增强</a>和<a class="xref" href="chapter-21.html">市场中性</a>都扎根在股票池里。可一旦遭遇 2008 年全球金融海啸或 2022 年欧美激进加息这类极端宏观冲击，股票相关性飙向 +1，权益多头全线失血。这一章我们跨出股票市场，进入量化谱系里性格截然相反的另外两大阵营：一个是顺着跨资产单边浪潮多空双向奔跑的 <strong>CTA 趋势跟踪</strong>，另一个是紧盯定价错位、赚取价格回归的<strong>相对价值与套利策略</strong>。前者偏爱混乱与单边，后者依赖秩序与收敛；把两者放在一起拆透，你才真正看懂收益分布的“右偏”与“左偏”为何决定策略生死。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>什么是 <strong>CTA</strong>，趋势横跨百年依然有效的三条经济学与行为机制，以及 CTA 为何在股灾单边行情中常爆发<strong>危机 Alpha</strong>；</li>
+            <li>经典趋势信号（唐奇安通道、双均线、时间序列动量）为何天生呈现<strong>低胜率、高盈亏比的右偏正凸性</strong>，以及<strong>波动率目标定仓</strong>公式如何让高波商品与低波国债平等贡献收益；</li>
+            <li>逐行读懂仓库真实代码 <code>examples/ex06_cta_trend.py</code>，亲眼看到跨品种低相关与波动率定仓如何把单品平均 0.15 的夏普推升至 <strong>0.64</strong>，并看清滑点与换月展期对短周期 CTA 的杀伤；</li>
+            <li>统计套利的核心——<strong>相关性 ≠ 协整</strong>，用 Z-Score 为配对交易划定开仓、止盈与结构破裂止损线，以及期现、ETF 申赎、跨期跨市、可转债负溢价四大硬套利的翻车条件；</li>
+            <li>完整复盘 <strong>1998 年 LTCM 46 亿美元崩盘</strong>，理解押中长期收敛的套利者为何依然会在高杠杆与流动性挤兑下死在黎明前。</li>
+          </ul>
+        </section>
+
+        <h2>1. 什么是 CTA：趋势背后的经济学与危机 Alpha</h2>
+        <p>
+          <span class="term">CTA（Commodity Trading Advisor，商品交易顾问）</span>起源于 20 世纪 70 年代美国商品期货管理人登记制度。今天的现代 CTA 早已不局限于大豆与原油，而是依托流动性充沛、保证金低、天然可双向做空的标准化期货合约（见<a class="xref" href="chapter-07.html">第 7 章</a>），同时覆盖<strong>商品（金属、能源、化工、农产品）、股指、国债、外汇</strong>四大类资产、几十上百个品种的系统化多空交易。其中规模最大、历史最悠久的主干分支，就是<span class="term">系统化趋势跟踪（Trend Following）</span>——不猜顶也不抄底，用严格规则识别已成型的单边趋势，顺势进场并一路持有至动能衰竭。
+        </p>
+
+        <h3>为什么趋势不是“技术图形魔法”？</h3>
+        <p>
+          有效市场假说（见<a class="xref" href="chapter-14.html">第 14 章</a>）常质疑“追踪过去涨跌岂非看图算命”。但全球跨越两百年、覆盖股债商汇的实证数据表明，时间序列动量收益长期显著为正。趋势背后不是图形魔力，而是真实市场里三条顽固的摩擦机制：
+        </p>
+        <ul>
+          <li><strong>信息缓慢扩散</strong>：南美干旱、航运中断或央行加息周期，先被产业链现货商察觉，几周后反映在库存与财报，再过数月才传到机构投委会与散户资金。大信息的定价不是瞬间完成的“台阶”，而是一段持续数月的“斜坡”。</li>
+          <li><strong>行为锚定与处置效应</strong>：人类天然不愿认错（见<a class="xref" href="chapter-14.html">第 14 章</a>）。被套者死扛不割肉、盈利者过早落袋，拖慢了价格一步出清的速度，把剧烈重估拉长成了绵延不绝的单边轨道。</li>
+          <li><strong>机构调仓与风控顺周期摩擦</strong>：养老金与公募按季调仓反应迟缓；而一旦暴跌启动，保证金追保强平、私募止损线砍仓与期权做市商负 Gamma 追卖（见<a class="xref" href="chapter-08.html">第 8 章</a>）集体朝同一方向砸盘，把趋势推向远离理性估值的极端。</li>
+        </ul>
+
+        <h3>危机 Alpha：为何股灾里 CTA 常常逆势赚钱？</h3>
+        <p>
+          对重仓股票的配置者而言，趋势 CTA 最珍贵的属性叫<span class="term">危机 Alpha（Crisis Alpha）</span>——当股市陷入持续数月的大级别系统性崩盘时，传统股债组合大幅失血，趋势 CTA 却往往逆势爆发正收益。2008 年次贷危机中股指与原油单边暴跌、美债强势走牛；2022 年美联储激进加息引发罕见“股债双杀”、美元狂飙。CTA 同时做空暴跌资产、做多避险资产，成了全组合里的危机压舱石。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">把趋势跟踪看作“动态复制的跨式期权”</span>
+          <p>
+            对照<a class="xref" href="chapter-08.html">第 8 章</a>的跨式期权多头：横盘震荡市里，趋势策略不断在假突破里触发小额止损，像定期缴纳保险费；一旦大级别单边爆发，顺势持仓呈现出显著的<strong>正向凸性（Positive Convexity）</strong>。不过请保持清醒：遇到 2020 年 3 月那种三周砸盘 30% 又四周深 V 反转的闪电冲击，中长周期趋势来不及转身也会挨打——CTA 防的是持续数月的宏观单边危机，而非几天的急跌急涨。
+          </p>
+        </div>
+
+        <h2>2. 趋势跟踪的两大齿轮：信号与波动率目标定仓</h2>
+        <p>
+          一套实战 CTA 系统靠两个齿轮咬合运转：第一个是<strong>趋势信号（定方向）</strong>，第二个是<strong>波动率目标定仓（定仓位）</strong>。新手往往沉迷调参折腾第一个齿轮，专业管理人却把真正拉开差距的功夫花在第二个齿轮上。
+        </p>
+
+        <h3>2.1 经典信号对比与右偏正凸性</h3>
+        <ul>
+          <li><strong>海龟法则 / 唐奇安通道突破</strong>：突破过去 20 日最高价做多、跌破 10 日最低价离场（做空对称）。20 世纪 80 年代丹尼斯靠这套极简法则把零基础“海龟”学徒训练成顶尖交易员，证实了系统化趋势规则的可复制性。</li>
+          <li><strong>双均线交叉（MA20 / MA60）</strong>：短均线高于长均线做多（+1），低于则做空（−1）。结构透明、换手温和，正是下节仓库真实代码 <code>ex06_cta_trend.py</code> 的信号引擎。</li>
+          <li><strong>时间序列动量（TSMOM）</strong>：不跟别的品种比排名（那是<a class="xref" href="chapter-15.html">第 15 章</a>横截面动量），只拿品种过去 1 至 12 个月自身超额收益率的符号定多空，并常融合多组周期平滑踏空风险。</li>
+        </ul>
+        <p>
+          拿上述任意信号跑真实期货历史，<strong>胜率通常只有 35%–45%</strong>，十笔里有六笔亏钱出场。它能长期盈利全靠高盈亏比（常见 <strong>2.5 : 1 至 4 : 1</strong>）：
+        </p>
+        <div class="mathblock reveal">
+          <var>E</var>[单笔收益] = <var>p</var> · <var>W</var> − (1 − <var>p</var>) · <var>L</var>
+          <span class="label">例：胜率 p = 40%、亏 1% 坚决止损（L = 1%）、盈利平均赚 3%（W = 3%），期望单笔净赚 0.4×3% − 0.6×1% = +0.60%</span>
+        </div>
+        <p>
+          如图 22-1 所示，趋势跟踪用严格止损把亏损端整齐锁在零线左侧不远处，盈利端却不设封顶，造就<strong>左尾截断、右尾极长的右偏正凸性</strong>；而均值回归或裸卖期权恰好相反——平时靠 75%–85% 的超高胜率频频捡小钱，左侧却潜伏着一次赔穿全年的<strong>负偏肥左尾</strong>。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 345" role="img" aria-label="趋势跟踪右偏正凸性收益分布与均值回归或卖期权负偏肥左尾收益分布对比直方图">
+              <defs>
+                <linearGradient id="c22-f1-pos" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#8ef0d1" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#8ef0d1" stop-opacity="0.28" />
+                </linearGradient>
+                <linearGradient id="c22-f1-neg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ff8fa3" stop-opacity="0.9" />
+                  <stop offset="100%" stop-color="#ff8fa3" stop-opacity="0.28" />
+                </linearGradient>
+              </defs>
+
+              <rect x="20" y="16" width="332" height="314" rx="16" fill="rgba(18, 29, 49, 0.72)" stroke="rgba(149, 176, 227, 0.2)" />
+              <text x="186" y="44" text-anchor="middle" fill="#8ef0d1" font-size="14" font-weight="700">趋势跟踪策略（右偏 · 正凸性）</text>
+              <text x="186" y="64" text-anchor="middle" fill="#8499bd" font-size="11">截断亏损 + 让利润奔跑 · 偏度 &gt; 0</text>
+
+              <line x1="42" y1="262" x2="334" y2="262" stroke="#46587a" stroke-width="1.5" />
+              <line x1="146" y1="84" x2="146" y2="262" stroke="#b6c5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+              <text x="146" y="280" text-anchor="middle" fill="#eef4ff" font-size="11">0</text>
+              <text x="86" y="280" text-anchor="middle" fill="#ff8fa3" font-size="10">−1.5R</text>
+              <text x="206" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10">+2R</text>
+              <text x="266" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10">+4R</text>
+              <text x="318" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10">+6R</text>
+
+              <line x1="86" y1="90" x2="86" y2="262" stroke="#ff8fa3" stroke-width="1.6" stroke-dasharray="5 3" />
+              <text x="86" y="84" text-anchor="middle" fill="#ff8fa3" font-size="10" font-weight="700">止损墙截断左尾</text>
+
+              <rect x="92" y="196" width="16" height="66" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="110" y="140" width="16" height="122" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="128" y="114" width="16" height="148" rx="2" fill="url(#c22-f1-neg)" />
+
+              <rect x="150" y="156" width="16" height="106" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="168" y="180" width="16" height="82" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="186" y="198" width="16" height="64" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="204" y="212" width="16" height="50" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="222" y="224" width="16" height="38" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="240" y="233" width="16" height="29" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="258" y="240" width="16" height="22" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="276" y="246" width="16" height="16" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="294" y="250" width="16" height="12" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="312" y="254" width="16" height="8" rx="2" fill="url(#c22-f1-pos)" />
+
+              <path d="M 88 260 Q 108 130 136 112 Q 158 158 206 208 Q 258 238 330 256" fill="none" stroke="#6ac3ff" stroke-width="2.2" />
+
+              <text x="248" y="170" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">罕见但肥厚的暴利右尾</text>
+              <text x="248" y="186" text-anchor="middle" fill="#b6c5e1" font-size="10">单次大趋势抵消多次小止损</text>
+              <line x1="248" y1="194" x2="266" y2="232" stroke="#8ef0d1" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <rect x="44" y="294" width="284" height="24" rx="6" fill="rgba(142, 240, 209, 0.1)" />
+              <text x="186" y="310" text-anchor="middle" fill="#eef4ff" font-size="11">典型画像：胜率 35%–45% · 盈亏比 2.5:1–4:1</text>
+
+              <rect x="368" y="16" width="332" height="314" rx="16" fill="rgba(18, 29, 49, 0.72)" stroke="rgba(149, 176, 227, 0.2)" />
+              <text x="534" y="44" text-anchor="middle" fill="#ff8fa3" font-size="14" font-weight="700">均值回归 / 卖期权（负偏 · 肥左尾）</text>
+              <text x="534" y="64" text-anchor="middle" fill="#8499bd" font-size="11">高频小赚 + 极端爆仓隐患 · 偏度 &lt; 0</text>
+
+              <line x1="390" y1="262" x2="682" y2="262" stroke="#46587a" stroke-width="1.5" />
+              <line x1="588" y1="84" x2="588" y2="262" stroke="#b6c5e1" stroke-width="1.2" stroke-dasharray="4 4" />
+              <text x="588" y="280" text-anchor="middle" fill="#eef4ff" font-size="11">0</text>
+              <text x="410" y="280" text-anchor="middle" fill="#ff8fa3" font-size="10">−6R</text>
+              <text x="468" y="280" text-anchor="middle" fill="#ff8fa3" font-size="10">−4R</text>
+              <text x="528" y="280" text-anchor="middle" fill="#ff8fa3" font-size="10">−2R</text>
+              <text x="646" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10">+1.5R</text>
+
+              <line x1="650" y1="90" x2="650" y2="262" stroke="#8ef0d1" stroke-width="1.5" stroke-dasharray="5 3" />
+              <text x="644" y="84" text-anchor="end" fill="#8ef0d1" font-size="10" font-weight="700">盈利空间天然有顶</text>
+
+              <rect x="394" y="253" width="16" height="9" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="412" y="249" width="16" height="13" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="430" y="245" width="16" height="17" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="448" y="240" width="16" height="22" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="466" y="234" width="16" height="28" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="484" y="226" width="16" height="36" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="502" y="217" width="16" height="45" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="520" y="206" width="16" height="56" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="538" y="194" width="16" height="68" rx="2" fill="url(#c22-f1-neg)" />
+              <rect x="556" y="182" width="16" height="80" rx="2" fill="url(#c22-f1-neg)" />
+
+              <rect x="592" y="106" width="16" height="156" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="610" y="128" width="16" height="134" rx="2" fill="url(#c22-f1-pos)" />
+              <rect x="628" y="184" width="16" height="78" rx="2" fill="url(#c22-f1-pos)" />
+
+              <path d="M 392 256 Q 470 234 538 196 Q 584 134 600 105 Q 626 124 646 258" fill="none" stroke="#ffcf72" stroke-width="2.2" />
+
+              <text x="478" y="152" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">黑天鹅肥左尾（压路机前捡硬币）</text>
+              <text x="478" y="168" text-anchor="middle" fill="#b6c5e1" font-size="10">一次失控大亏可能吞掉全年收益</text>
+              <line x1="478" y1="176" x2="452" y2="234" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <rect x="392" y="294" width="284" height="24" rx="6" fill="rgba(255, 143, 163, 0.1)" />
+              <text x="534" y="310" text-anchor="middle" fill="#eef4ff" font-size="11">典型画像：胜率 75%–85% · 需硬止损防穿仓</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 22-1：趋势跟踪（左）靠高频小止损换取单边大右尾；均值回归与卖期权（右）胜率虽高，左侧却潜伏着穿仓级黑天鹅肥尾。</p>
+        </div>
+
+        <h3>2.2 波动率目标定仓（Volatility Targeting）</h3>
+        <p>
+          假设你的组合同时做年化波动 <strong>22%</strong> 的工业金属（沪铜）与年化波动 <strong>4.5%</strong> 的十年期国债期货。若按传统“等名义面值”平分资金，工业金属的方差（<code>0.22²</code>）是国债（<code>0.045²</code>）的近 <strong>24 倍</strong>——全组合八成以上起伏都被高波金属一口吞掉，国债期货即便走出丝滑牛市也听不见声音。
+        </p>
+        <p>
+          解法是<span class="term">波动率目标定仓（Volatility Targeting）</span>：按 20 日实现波动率（或海龟法则中的平均真实波幅 ATR）的<strong>反比</strong>分配名义仓位，让高波与低波品种站上同一风险起跑线。对 <var>N</var> 个低相关品种，第 <var>i</var> 个品种在 <var>t</var> 日的目标名义仓位倍数为：
+        </p>
+        <div class="mathblock reveal">
+          <var>w</var><sub>i,t</sub> = sign<sub>i,t</sub> · min(<var>L</var><sub>max</sub>, <span class="frac"><span><var>σ</var><sub>target</sub></span><span><var>σ</var><sub>i,t</sub> · √<var>N</var></span></span>)
+          <span class="label">分母 √N 源自方差可加性（N 条低相关等波策略叠加后总波动落回 σ<sub>target</sub>）；L<sub>max</sub> 封死极低波时的爆杠杆风险</span>
+        </div>
+        <p>
+          工程落地还要配合两道护栏与一种经典的波动率替代度量：第一，用 <code>max_leverage</code>（如 3.0 倍）防止极度平静期把国债或汇率名义杠杆推爆至十倍、隔夜黑天鹅瞬间穿仓；第二，设置<strong>调仓死区（Rebalance Band，如 15%）</strong>——多空翻向立刻执行，同方向仅在波动率变化引起目标仓位偏离超 15% 时才动手微调，避免每日碎单手续费；第三，除 20 日收盘对收盘实现波动率外，经典海龟法则还采用<span class="term">平均真实波幅（ATR，Average True Range）</span>——取当日最高减最低、当日最高减昨收、当日最低减昨收三者绝对值之最大值的 20 日均值来衡量每日真实波动，它把期货市场司空见惯的<strong>隔夜跳空缺口</strong>也纳入了风险度量，实盘效果与实现波动率殊途同归。
+        </p>
+
+        <h2>3. 逐行精讲真实代码：多品种 CTA 回测引擎剖析</h2>
+        <p>
+          现在打开仓库里的真实脚本 <code>examples/ex06_cta_trend.py</code>，逐行检验这套严格防未来函数（见<a class="xref" href="chapter-16.html">第 16 章</a>、<a class="xref" href="chapter-17.html">第 17 章</a>）的完整引擎。先看严格点时的信号与定仓核心：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex06_cta_trend.py · realized_vol / trend_signal / target_position</figcaption>
+          <pre class="code-walk__code"><code>def realized_vol(prices, t, window=VOL_WIN):
+    if t &lt; window:
+        return None
+    rets = [prices[k] / prices[k - 1] - 1.0 for k in range(t - window + 1, t + 1)] <b class="cw-tag">1</b>
+    if len(rets) &lt; 2:
+        return None
+    mu = sum(rets) / len(rets)
+    var = sum((r - mu) ** 2 for r in rets) / (len(rets) - 1)                      <b class="cw-tag">2</b>
+    return math.sqrt(var) * math.sqrt(TRADING_DAYS)
+
+def trend_signal(prices, t, short_win=SHORT_WIN, long_win=LONG_WIN):
+    if t &lt; long_win - 1:
+        return 0.0
+    ma_short = moving_average(prices, t, short_win)                               <b class="cw-tag">3</b>
+    ma_long = moving_average(prices, t, long_win)
+    if ma_short &gt; ma_long:
+        return 1.0
+    if ma_short &lt; ma_long:
+        return -1.0
+    return 0.0
+
+def target_position(prices, t, vol_target=None, short_win=SHORT_WIN,
+                    long_win=LONG_WIN, vol_win=VOL_WIN, max_leverage=MAX_LEVERAGE):
+    sig = trend_signal(prices, t, short_win=short_win, long_win=long_win)
+    if sig == 0.0:
+        return 0.0
+    if vol_target is None:
+        return sig                                                                <b class="cw-tag">4</b>
+    vol = realized_vol(prices, t, window=vol_win)
+    if vol is None or vol &lt;= 1e-8:
+        return 0.0
+    size = min(max_leverage, vol_target / vol)                                    <b class="cw-tag">5</b>
+    return sig * size</code></pre>
+          <ol class="code-walk__notes">
+            <li>切片 <code>range(t - window + 1, t + 1)</code> 严格止步于 <var>t</var> 日收盘，绝不偷看 <var>t</var>+1 日数据。</li>
+            <li>无偏样本方差（除以 <code>len(rets) - 1</code>）开根号乘 <code>√252</code> 年化，与<a class="xref" href="chapter-13.html">第 13 章</a>口径统一。</li>
+            <li><code>MA20 &gt; MA60</code> 返回 +1.0 做多，反之 −1.0 做空，窗口不足 60 日时保持空仓。</li>
+            <li><code>vol_target is None</code> 退化为固定 ±1.0 等名义仓位，用于严格对比实验。</li>
+            <li>波动率反比定仓核心行：<code>min(max_leverage, vol_target / vol)</code>，并由 <code>MAX_LEVERAGE = 3.0</code> 锁死单品杠杆上限。</li>
+          </ol>
+        </figure>
+
+        <p>
+          再看 <code>backtest_single()</code> 的撮合时间切片与 <code>backtest_portfolio()</code> 的跨品种组合预算——每一天必须把“昨收→今开”和“今开→今收”劈开记账：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex06_cta_trend.py · backtest_single / backtest_portfolio</figcaption>
+          <pre class="code-walk__code"><code>    for t in range(1, n_days + 1):
+        overnight_ret = asset.opens[t] / asset.closes[t - 1] - 1.0                <b class="cw-tag">1</b>
+        pnl_overnight = pos * overnight_ret
+
+        same_dir = pos != 0.0 and pending * pos &gt; 0.0
+        if same_dir and abs(pending - pos) &lt; rebal_band * abs(pos):               <b class="cw-tag">2</b>
+            target = pos
+        else:
+            target = pending
+
+        traded = abs(target - pos)
+        cost = traded * (cost_bps / 10000.0)                                      <b class="cw-tag">3</b>
+        total_turnover += traded
+        pos = target
+
+        if roll_every &gt; 0 and t % roll_every == 0 and pos != 0.0:                 <b class="cw-tag">4</b>
+            cost += abs(pos) * (roll_bps / 10000.0)
+            total_turnover += abs(pos)
+
+        intraday_ret = asset.closes[t] / asset.opens[t] - 1.0                     <b class="cw-tag">5</b>
+        day_ret = pnl_overnight + pos * intraday_ret - cost
+        daily_rets.append(day_ret)
+        nav.append(nav[-1] * (1.0 + day_ret))
+
+        pending = target_position(asset.closes, t, vol_target=vol_target)         <b class="cw-tag">6</b>
+
+def backtest_portfolio(assets, target_vol=TARGET_VOL, cost_bps=COST_BPS,
+                       roll_every=ROLL_EVERY, roll_bps=ROLL_BPS):
+    sleeve_vol = target_vol / math.sqrt(len(assets))                              <b class="cw-tag">7</b>
+    for asset in assets:
+        _, rets, to = backtest_single(asset, vol_target=sleeve_vol,
+                                      cost_bps=cost_bps, roll_every=roll_every,
+                                      roll_bps=roll_bps)</code></pre>
+          <ol class="code-walk__notes">
+            <li>开盘调仓前由昨日旧仓位 <code>pos</code> 承担隔夜跳空，绝不让未成交的新信号白嫖隔夜收益。</li>
+            <li>同向偏离小于 <code>REBAL_BAND = 15%</code> 按兵不动，多空翻向立刻全额调仓。</li>
+            <li>按成交名义变动额扣单边万 5（<code>COST_BPS = 5</code>）滑点手续费。</li>
+            <li>每 <code>ROLL_EVERY = 60</code> 个交易日模拟主力换月，按持仓名义额扣万 4（<code>ROLL_BPS = 4</code>）展期成本。</li>
+            <li>成交后的新仓位 <code>pos</code> 只赚取 <var>t</var> 日开盘至收盘的日内收益。</li>
+            <li>循环末尾收盘后才计算明日 <code>pending</code>，彻底焊死“<var>T</var> 日出信号、<var>T</var>+1 日开盘成交”时序。</li>
+            <li>组合目标 <code>TARGET_VOL = 10%</code> 按 <code>1 / √N</code>（<code>N = 3</code>，单品约 <strong>5.8%</strong>）等额切给三品种。</li>
+          </ol>
+        </figure>
+
+        <h3>实跑成绩单与换月滑点剖析</h3>
+        <p>
+          运行 <code>python3 examples/ex06_cta_trend.py</code>（1008 个交易日，三品种基础年化波动分别为工业金属 22.0%、农产品 16.0%、国债期货 4.5%，无风险利率统一取 3.0%），完整真实结果见表 22-1：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>策略方案（MA20 / MA60）</th>
+                <th>复利年化</th>
+                <th>年化波动</th>
+                <th>最大回撤</th>
+                <th>夏普比率</th>
+                <th>年均换手</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>工业金属（固定 ±1.0 等仓位）</td>
+                <td>+9.1%</td>
+                <td class="is-neg">21.5%</td>
+                <td class="is-neg">−56.8%</td>
+                <td>0.28</td>
+                <td>11.2 倍</td>
+              </tr>
+              <tr>
+                <td>农产品（固定 ±1.0 等仓位）</td>
+                <td>+3.7%</td>
+                <td>15.5%</td>
+                <td class="is-neg">−38.3%</td>
+                <td>0.04</td>
+                <td>12.2 倍</td>
+              </tr>
+              <tr>
+                <td>国债期货（固定 ±1.0 等仓位）</td>
+                <td>+3.5%</td>
+                <td class="is-pos">4.4%</td>
+                <td class="is-pos">−3.9%</td>
+                <td>0.12</td>
+                <td>8.8 倍</td>
+              </tr>
+              <tr>
+                <td>多品种等名义组合（各 ±1/3）</td>
+                <td>+6.2%</td>
+                <td>9.0%</td>
+                <td>−25.3%</td>
+                <td>0.36</td>
+                <td>10.8 倍</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>多品种波动率目标（目标 10%）</strong></td>
+                <td class="is-pos"><strong>+9.7%</strong></td>
+                <td class="is-gold"><strong>10.3%</strong></td>
+                <td class="is-pos"><strong>−24.6%</strong></td>
+                <td class="is-pos"><strong>0.64</strong></td>
+                <td>26.0 倍</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 22-1：<code>examples/ex06_cta_trend.py</code> 实跑结果（1008 个交易日，单边滑点万 5，每 60 日换月万 4，rf = 3%）。</p>
+        </div>
+
+        <p>
+          这份输出藏着 CTA 最硬的三条真相：第一，单品趋势其实极其颠簸——工业金属虽然年化 +9.1%，却伴随高达 <strong>−56.8%</strong> 的腰斩级最大回撤（夏普仅 0.28），农产品与国债期货单品夏普更低至 0.04 与 0.12，三单品平均夏普只有 <strong>0.15</strong>；等名义组合虽靠简单拼盘把夏普推到 0.36，却依然被高波金属霸占主导权，国债那条稳健趋势几乎隐身。第二，加装波动率目标定仓后，三个原本波动悬殊近 5 倍的品种，实际贡献的子策略年化波动分别落在<strong>工业金属 6.0%、农产品 5.8%、国债期货 6.0%</strong>（高度贴合 <code>10% / √3 ≈ 5.8%</code> 理论风险预算），组合实现总波动精准钉在 <strong>10.3%</strong>，复利年化跃升至 <strong>+9.7%</strong>，夏普暴涨至 <strong>0.64</strong>（单品均值的 4.3 倍）！第三，撑起这轮跃升的底层底牌，是实跑输出的三品种 CTA 子策略日收益相关性矩阵——工业金属与农产品为 <strong>−0.03</strong>，工业金属与国债期货为 <strong>+0.07</strong>，农产品与国债期货为 <strong>−0.02</strong>！正因各品种趋势段与震荡段错峰出现，三条近乎独立的收益曲线相互削峰填谷，把<a class="xref" href="chapter-13.html">第 13 章</a>的“分散化免费午餐”吃到了极致。
+        </p>
+        <p>
+          同时务必留意表 22-1 最右一列：波动率目标定仓把组合年均换手推高到了 <strong>26.0 倍</strong>（既因为低波国债期货动用了约 1.3 倍名义杠杆来凑齐 5.8% 风险预算，也因为滚动波动率变化叠加每 60 日换月产生了更多调整单）。中周期双均线 MA20/MA60 一年尚且如此，若你把参数缩短到 5 分钟 K 线或 MA5/MA10 短周期趋势，年均换手会轻易突破 300 至 500 倍——哪怕单边滑点加手续费只有万 5，400 倍换手一年光交易摩擦就高达 <strong>20%</strong>，绝大多数短周期形态还没来得及贡献正期望，就已经被盘口冲击成本（见<a class="xref" href="chapter-10.html">第 10 章</a>）活活抽干！此外，现实商品期货到期换月除了显性滑点外，还有一项左右长期盈亏的隐性项叫<span class="term">展期收益 / 展期损耗（Roll Yield）</span>：当远月合约比近月贵（<strong>升水 / Contango</strong>，如仓储费高企时的原油期货）时，长期做多每次换月都在“低卖近月、高买远月”，不断逆风流血；当远月比近月便宜（<strong>贴水 / Backwardation</strong>，如现货紧缺时的黑色系商品）时，做多换月反而在“高卖近月、低买远月”，顺风多赚一层展期红利。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">CTA 回测头号暗坑：未复权连续合约的假跳空</span>
+          <p>
+            把主力合约收盘价首尾硬拼跑回测（见<a class="xref" href="chapter-12.html">第 12 章</a>），换月日近远月之间 2%–5% 的价差会变成凭空冒出的暴涨暴跌，既让旧仓位白嫖虚假收益，又会误导均线交叉。规范工程必须用<strong>后复权连续价算信号</strong>、用<strong>逐合约真实成交价记账</strong>，并在换月日实扣双向滑点。
+          </p>
+        </div>
+
+        <h2>4. 相对价值与统计套利：配对交易与四大硬套利</h2>
+        <p>
+          转向策略硬币的另一面——<span class="term">相对价值与套利（Relative Value &amp; Arbitrage）</span>：不赌单边涨跌，只抓两件存在紧密绑定关系的资产在短暂走偏时的收敛价差，做空贵的一头、做多便宜的一头。
+        </p>
+
+        <h3>4.1 配对交易（Pairs Trading）：相关性 ≠ 协整</h3>
+        <p>
+          新手做配对交易最常踩的坑，是挑两只日收益率 Pearson 相关系数 <var>ρ</var> &gt; 0.85 的同行股票直接做均值回归。请记住铁律：<strong>高相关性绝不等于协整！</strong>设股票 A 每天等于大盘加 +0.08% 漂移，股票 B 每天等于大盘减 −0.08% 漂移——两只股票每天同涨同跌，收益率相关性超过 0.95，可拉到两年维度看，A 翻倍而 B 腰斩，价差像剪刀一样越张越宽、<strong>永不回归</strong>。
+        </p>
+        <p>
+          配对交易真正的数学地基是<span class="term">协整（Cointegration）</span>：哪怕 <var>P</var><sub>A,t</sub> 与 <var>P</var><sub>B,t</sub> 各自都是非平稳随机游走，只要存在稳定对冲比率 <var>γ</var> 令价差成为平稳均值回归过程（可用 Engle–Granger 回归残差做 ADF 单位根检验确认），两只“醉汉”之间才拴着真正能把彼此拉回来的弹性绳：
+        </p>
+        <div class="mathblock reveal">
+          <var>S</var><sub>t</sub> = <var>P</var><sub>A,t</sub> − <var>γ</var> · <var>P</var><sub>B,t</sub>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>z</var><sub>t</sub> = <span class="frac"><span><var>S</var><sub>t</sub> − <var>μ</var></span><span><var>σ</var></span></span>
+          <span class="label">滚动窗口估计价差均值 μ 与标准差 σ：|z<sub>t</sub>| ≥ 2.0 开仓，回归至 ±0.5 止盈，突破 ±3.5 必须强制止损！</span>
+        </div>
+        <p>
+          如图 22-2 所示，配对交易的生死线不是 ±2σ 开仓线，而是最外层的 <strong>±3.5σ 强制止损红线</strong>。商业世界里“狗绳”随时可能因财务造假、技术颠覆或并购重组彻底扯断；如果遇上基本面结构破裂还迷信回归死扛加仓，负偏策略的肥左尾会瞬间把几年积累的稳健收益化为乌有。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 365" role="img" aria-label="配对交易价差 Z-Score 均值回归轨道图：含 0 均值线、±2σ 开仓线、±0.5σ 止盈带与 ±3.5σ 结构破裂强制止损线">
+              <defs>
+                <marker id="c22-f2-arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+              </defs>
+
+              <rect x="64" y="34" width="548" height="276" rx="10" fill="rgba(15, 26, 46, 0.72)" stroke="rgba(149, 176, 227, 0.2)" />
+              <rect x="65" y="156" width="546" height="32" fill="rgba(142, 240, 209, 0.1)" />
+
+              <line x1="64" y1="34" x2="64" y2="310" stroke="#46587a" stroke-width="1.4" />
+              <line x1="64" y1="310" x2="612" y2="310" stroke="#46587a" stroke-width="1.4" />
+              <text x="56" y="64" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">+3.5σ</text>
+              <text x="56" y="112" text-anchor="end" fill="#ffcf72" font-size="11" font-weight="700">+2.0σ</text>
+              <text x="56" y="160" text-anchor="end" fill="#8ef0d1" font-size="10">+0.5σ</text>
+              <text x="56" y="176" text-anchor="end" fill="#eef4ff" font-size="11" font-weight="700">0</text>
+              <text x="56" y="193" text-anchor="end" fill="#8ef0d1" font-size="10">−0.5σ</text>
+              <text x="56" y="240" text-anchor="end" fill="#6ac3ff" font-size="11" font-weight="700">−2.0σ</text>
+              <text x="56" y="288" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">−3.5σ</text>
+              <text x="20" y="176" text-anchor="middle" fill="#8499bd" font-size="11" transform="rotate(-90 20 176)">价差标准化得分 z_t</text>
+
+              <line x1="64" y1="60" x2="612" y2="60" stroke="#ff8fa3" stroke-width="1.5" stroke-dasharray="6 4" />
+              <line x1="64" y1="108" x2="612" y2="108" stroke="#ffcf72" stroke-width="1.4" stroke-dasharray="6 4" />
+              <line x1="64" y1="156" x2="612" y2="156" stroke="#8ef0d1" stroke-width="1" stroke-dasharray="3 4" opacity="0.7" />
+              <line x1="64" y1="172" x2="612" y2="172" stroke="#8499bd" stroke-width="1.2" />
+              <line x1="64" y1="188" x2="612" y2="188" stroke="#8ef0d1" stroke-width="1" stroke-dasharray="3 4" opacity="0.7" />
+              <line x1="64" y1="236" x2="612" y2="236" stroke="#6ac3ff" stroke-width="1.4" stroke-dasharray="6 4" />
+              <line x1="64" y1="284" x2="612" y2="284" stroke="#ff8fa3" stroke-width="1.5" stroke-dasharray="6 4" />
+
+              <text x="620" y="64" fill="#ff8fa3" font-size="10" font-weight="700">结构破裂止损线</text>
+              <text x="620" y="112" fill="#ffcf72" font-size="10" font-weight="700">开仓：空 A 多 B</text>
+              <text x="620" y="175" fill="#8ef0d1" font-size="10" font-weight="700">±0.5σ 止盈带</text>
+              <text x="620" y="240" fill="#6ac3ff" font-size="10" font-weight="700">开仓：多 A 空 B</text>
+              <text x="620" y="288" fill="#ff8fa3" font-size="10" font-weight="700">结构破裂止损线</text>
+
+              <path
+                d="M 76 174
+                   C 94 166, 108 148, 126 130
+                   C 140 116, 150 96, 162 94
+                   C 178 92, 192 126, 212 156
+                   C 226 176, 244 188, 264 176
+                   C 286 162, 304 198, 326 236
+                   C 340 258, 354 260, 368 242
+                   C 386 220, 400 200, 418 188
+                   C 438 175, 456 168, 476 154
+                   C 494 140, 506 122, 518 108
+                   C 534 90, 548 74, 562 60
+                   C 574 48, 586 42, 602 38"
+                fill="none"
+                stroke="#eef4ff"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+
+              <circle cx="148" cy="108" r="6" fill="#ffcf72" stroke="#08111f" stroke-width="1.5" />
+              <rect x="78" y="68" width="106" height="24" rx="6" fill="rgba(255, 207, 114, 0.16)" stroke="#ffcf72" stroke-width="1" />
+              <text x="131" y="84" text-anchor="middle" fill="#ffcf72" font-size="10" font-weight="700">① 触 +2σ 空价差</text>
+
+              <circle cx="212" cy="156" r="6" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
+              <text x="236" y="146" fill="#8ef0d1" font-size="10" font-weight="700">回归 +0.5σ 止盈</text>
+
+              <circle cx="326" cy="236" r="6" fill="#6ac3ff" stroke="#08111f" stroke-width="1.5" />
+              <rect x="248" y="252" width="108" height="24" rx="6" fill="rgba(106, 195, 255, 0.16)" stroke="#6ac3ff" stroke-width="1" />
+              <text x="302" y="268" text-anchor="middle" fill="#6ac3ff" font-size="10" font-weight="700">② 触 −2σ 多价差</text>
+
+              <circle cx="418" cy="188" r="6" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
+              <text x="418" y="214" text-anchor="middle" fill="#8ef0d1" font-size="10" font-weight="700">回归 −0.5σ 止盈</text>
+
+              <circle cx="518" cy="108" r="5.5" fill="#ffcf72" stroke="#08111f" stroke-width="1.5" />
+              <text x="498" y="102" text-anchor="end" fill="#ffcf72" font-size="10">再开空</text>
+
+              <circle cx="562" cy="60" r="6.5" fill="#ff8fa3" stroke="#08111f" stroke-width="1.5" />
+              <rect x="434" y="38" width="116" height="36" rx="6" fill="rgba(255, 143, 163, 0.18)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="492" y="53" text-anchor="middle" fill="#ff8fa3" font-size="10" font-weight="700">③ 击穿 +3.5σ 强平！</text>
+              <text x="492" y="68" text-anchor="middle" fill="#eef4ff" font-size="9.5">基本面脱轨，保命离场</text>
+              <line x1="550" y1="58" x2="556" y2="59" stroke="#ff8fa3" stroke-width="1.4" marker-end="url(#c22-f2-arr)" />
+
+              <text x="338" y="334" text-anchor="middle" fill="#8499bd" font-size="11">交易时间 t（前两次均值回归稳健获利，第三次遇结构破裂靠硬止损保命）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 22-2：配对交易价差 Z-Score 轨道图。±2σ 之外具备向 0 回归的统计拉力，但协整可能因基本面突变断裂，±3.5σ 止损线绝不可省。</p>
+        </div>
+
+        <h3>4.2 确定性边界更硬的四类套利</h3>
+        <p>
+          比起依赖统计关系的配对交易，金融市场还有四类由合约交割、申赎清单或法定转股公式硬性锁死边界的套利，但每一种同样暗藏翻车条件：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>套利类型</th>
+                <th>收益来源与硬收敛机制</th>
+                <th>主要翻车条件</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>期现套利</strong></td>
+                <td>期货到期按现货结算或实物交割强制收敛（见<a class="xref" href="chapter-07.html">第 7 章</a>、<a class="xref" href="chapter-21.html">第 21 章</a>）；升水买现空期、贴水空现多期</td>
+                <td class="is-neg">到期前基差继续反向拉宽引发期货追保爆仓；现货端融券难借或商品仓单挤仓交不出货</td>
+              </tr>
+              <tr>
+                <td><strong>ETF 一二级申赎套利</strong></td>
+                <td>成分股篮子与 ETF 份额当日双向申赎，锁死二级市价与 IOPV 偏差（见<a class="xref" href="chapter-06.html">第 6 章</a>）</td>
+                <td class="is-neg">成分股涨跌停或停牌买不齐、现金替代暴露敞口；跨境 QDII 外汇额度锁死令高溢价久不收敛</td>
+              </tr>
+              <tr>
+                <td><strong>跨期 / 跨市场套利</strong></td>
+                <td>近远月价差受仓储利息约束，内外盘同质商品（如伦铜 LME vs 沪铜 SHFE）受进出口比价约束</td>
+                <td class="is-neg">交割库容见底引发近月逼仓（如 2022 年伦镍撕裂）；关税、汇率或进出口规则突变打断通道</td>
+              </tr>
+              <tr>
+                <td><strong>可转债负溢价转股套利</strong></td>
+                <td>转股期内每张转债按 <code>100 / 转股价</code> 法定换股；转股价值高于转债市价时尾盘买入转股、次日卖正股</td>
+                <td class="is-neg">国内实行当日转股、次日（T+1）卖股，无融券锁价时若正股隔夜暴跌，1% 折价瞬间打成巨亏</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 22-2：四类确定性边界更硬的套利对比。再硬的收敛公式，在制度、流动性与保证金约束面前都不是零风险圣杯。</p>
+        </div>
+
+        <h2>5. 血泪教科书：LTCM 崩盘与套利的死亡陷阱</h2>
+        <p>
+          为什么“看起来稳赚的套利”反而最容易爆出金融史上最惨烈的大雷？没有比 <strong>1998 年长期资本管理公司（LTCM）46 亿美元崩盘</strong>更刻骨铭心的教训。
+        </p>
+        <p>
+          1994 年成立的 LTCM 集齐了人类金融界最豪华的班底：所罗门兄弟传奇债王梅里韦瑟领衔，坐镇两位 1997 年诺贝尔经济学奖得主——期权定价公式缔造者<strong>默顿</strong>与<strong>斯科尔斯</strong>（见<a class="xref" href="chapter-08.html">第 8 章</a>）。他们的王牌策略并非赌方向，而是极高确定性的相对价值套利——典型代表是<strong>“新发美债 vs 老美债”利差收敛</strong>：同样由美国财政部担保、到期日仅差半年的两只 30 年期国债，只因老债流动性略逊，收益率比新债高出 10–15 个基点。买老债、空新债，等半年新债变老，利差几乎注定归零！前四年 LTCM 扣除高额费用后连创 <strong>+21%、+43%、+41%、+17%</strong> 的神话。
+        </p>
+        <p>
+          致命隐患藏在薄利与暴利的落差里：单笔价差只有零点几个百分点，怎么滚出 40% 年化？靠凭诺奖声誉向投行近乎零折扣借来的海量融资——<strong>表内杠杆堆到 25 倍以上</strong>（自有资本约 47 亿美元，撬动超 1,250 亿美元表内资产与 1 万亿美元名义衍生品），早就远远踩穿<a class="xref" href="chapter-13.html">第 13 章</a>的 2 倍凯利死亡线。
+        </p>
+        <p>
+          1998 年 8 月 17 日，俄罗斯突然宣布卢布贬值并违约国内主权债。俄债体量本与美债基本面毫无瓜葛，却在一夜之间引爆了全球机构恐慌性<strong>“奔向流动性避险（Flight to Quality）”</strong>——所有银行、基金与企业不计成本地疯狂抛售老美债、欧洲次级债等流动性稍差的资产，拼命抢购全球流动性最顶级的新发美国国债。于是 LTCM 历史风险模型认为“几万年一遇”的灾难降临了：<strong>所有本该互不相关、且到期必然收敛的价差，在同一周内同步朝不利方向暴力撕裂！</strong>
+        </p>
+        <ol>
+          <li><strong>追保强平启动</strong>：短短数周内 LTCM 账面浮亏腰斩，表内杠杆被动蹿破 50 倍，所有融资投行雪片般发来追加保证金通知（Margin Call）；LTCM 账上根本没有多余现金补仓，只能在流动性最干涸的时刻被迫砸盘割肉。</li>
+          <li><strong>同业抢跑踩踏</strong>：整个华尔街都清楚 LTCM 的重仓底牌，且许多投行自营盘持有高度相似的趋同仓位——各路机构抢在 LTCM 之前争先恐后平仓出逃，把本已荒谬的价差进一步撕裂到极端。</li>
+          <li><strong>濒临归零与联储救火</strong>：短短五周，46 亿美元资本灰飞烟灭超过九成；因担心这颗 1 万亿美元名义衍生品核弹彻底瘫痪全球金融清算体系，纽约联邦储备银行不得不连夜召集 14 家华尔街大行凑出 36.25 亿美元接管清盘，原合伙人与投资人几乎血本无归。</li>
+        </ol>
+        <p>
+          历史为这出悲剧安排了最辛辣的尾声：<strong>1999 年全球恐慌褪去后，LTCM 重仓押注的绝大多数价差真的如模型所料悉数收敛，接管财团还顺手赚了一笔可观收益——可 LTCM 自己早已死在了黎明前！</strong>诺奖模型算对了遥远的终点，却彻底漏算了“能否活着走到终点的路径”。凯恩斯半个世纪前留下的名言从此刻在每一位套利者的桌案上：<strong>“市场保持非理性的时间，可能比你保持偿付能力的时间更长。”</strong>
+        </p>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">写给量化研究者的三条套利保命军规</span>
+          <p>
+            第一，杠杆上限必须按极端流动性枯竭情景倒推，绝不能按平静期波动率核定；第二，严密监控策略拥挤度，同质仓位越扎堆，止损踩踏越致命；第三，永远预留充足现金与融资冗余，确保价差极端拉宽时扛得住追保通知，活到真正收敛的那一天。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li><strong>CTA 趋势跟踪</strong>覆盖商品、股指、国债、外汇期货多空双向交易，靠信息缓慢扩散、行为锚定与风控顺周期摩擦获利，在持续数月的宏观单边股灾中常爆发<strong>危机 Alpha</strong>。</li>
+            <li>经典趋势信号呈现<strong>低胜率（35%–45%）、高盈亏比（2.5:1–4:1）的右偏正凸性</strong>；<strong>波动率目标定仓</strong> <var>w</var><sub>i,t</sub> = sign<sub>i,t</sub> · min(<var>L</var><sub>max</sub>, <var>σ</var><sub>target</sub> / (<var>σ</var><sub>i,t</sub> · √<var>N</var>)) 配合杠杆封顶与调仓死区，将波动悬殊的品种拉到同一风险刻度。</li>
+            <li><code>examples/ex06_cta_trend.py</code> 实跑证实：工业金属（夏普 0.28、回撤 −56.8%）、农产品（0.04）、国债（0.12）子策略相关性仅 −0.03 至 +0.07；多品种波动率目标组合将波动精准控在 <strong>10.3%</strong>、年化升至 <strong>+9.7%</strong>、夏普跃升至 <strong>0.64</strong>；同时需敬畏换月展期与滑点对短周期 CTA 的杀伤。</li>
+            <li>配对交易的数学前提是<strong>协整而非高相关</strong>，需配 Z-Score（±2σ 开仓、±0.5σ 止盈、±3.5σ 结构破裂强制止损）；期现、ETF 申赎、跨期跨市与可转债套利虽有硬收敛边界，依然受追保、停牌、逼仓与 T+1 制约。</li>
+            <li><strong>1998 年 LTCM 崩盘</strong>昭示：高杠杆叠加流动性挤兑会令套利者在价差最终回归前被迫割肉出局。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：设 CTA 组合目标年化波动 12%，等分风险预算给 N = 4 个低相关品种（单品杠杆上限 3.0 倍）。已知沪铜 20 日实现日波动率 1.50%，十年期国债期货日波动率 0.25%，求二者的目标名义仓位倍数及仓位比值。</summary>
+            <div class="quiz__a">
+              <p>单品种风险预算 <code>σ<sub>sleeve</sub> = 12% / √4 = 6.0%</code>。乘 √252 ≈ 15.8745 年化：沪铜年化波动 <strong>23.81%</strong>，国债期货年化波动 <strong>3.97%</strong>。</p>
+              <p>目标名义仓位：沪铜 <code>w<sub>铜</sub> = 6.0% / 23.81% ≈ 0.252 倍</code>；国债期货 <code>w<sub>债</sub> = 6.0% / 3.97% ≈ 1.512 倍</code>（低于 3.0 倍上限，直接执行）。</p>
+              <p>名义仓位比值精确等于波动率反比：<code>1.512 / 0.252 = 1.50% / 0.25% = 6.0 倍</code>——给国债配出沪铜 6 倍的面值，两者对组合的风险贡献才真正平等。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某趋势策略胜率仅 40%，单笔止损亏 1%、平均盈利赚 3%（盈亏比 3 : 1）。计算单笔期望收益与盈亏平衡最低胜率，并解释为什么低胜率策略依然具有极高赚钱效率。</summary>
+            <div class="quiz__a">
+              <p>单笔期望收益 <code>E = 0.40 × (+3%) − 0.60 × 1% = +0.60%</code>；盈亏平衡胜率 <code>p<sub>min</sub> = 1 / (3 + 1) = 25%</code>。</p>
+              <p>趋势跟踪主动放弃预测每一次震荡波动，用小额止损截断左尾、靠少数大级别单边趋势贡献丰厚右尾，因而即便十笔错六笔，期望收益依然远高于那些高胜率却一次黑天鹅赔穿的负偏策略。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：两只同板块科技股过去两年的日收益率相关系数高达 0.88，但股票 A 累涨 120%、股票 B 仅涨 15%。为何不能直接做配对交易？相关性与协整的本质区别是什么？</summary>
+            <div class="quiz__a">
+              <p><strong>相关性度量的是短期收益率同涨同跌的同步程度</strong>，受共同板块贝塔驱动很容易高达 0.88；但它对长期价格水平是否发散毫无约束力——若 A 持续拥有正向基本面漂移，两者价差会单边越拉越宽，做空价差只会被拉爆。</p>
+              <p><strong>协整检验的是价格水平之间是否存在稳定线性组合 <code>S<sub>t</sub> = P<sub>A,t</sub> − γ P<sub>B,t</sub></code> 呈平稳均值回归（I(0)）</strong>，确保价差偏离均值后具有统计显著的回复拉力；即便如此，实盘仍须设 ±3.5σ 硬止损防基本面脱轨。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：LTCM 押注的“新旧美债利差”长期几乎注定收敛，且 1999 年果然悉数回归，为何它还是在 1998 年秋天破产？</summary>
+            <div class="quiz__a">
+              <p>套利者的生死取决于<strong>收敛前的最坏路径</strong>而非终点：第一，25 倍以上高杠杆令自有资金几乎零容错；第二，1998 年俄债违约引发全球流动性枯竭与避险潮，导致原本不相关的收敛价差在到期前同步反向撕裂；第三，逐日盯市追保迫使无现金缓冲的 LTCM 在流动性冰点砸盘割肉，并遭同业抢跑踩踏，在黎明到来前耗尽偿付能力出局。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          走完股票、CTA 与套利策略谱系后，下一章我们将时间尺度压缩到毫秒与微秒，揭开高频交易的真实面纱，并直面每一位量化实践者必经的现实关口——<a class="xref" href="chapter-23.html">第 23 章 · 高频交易、量化产品与合规边界</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

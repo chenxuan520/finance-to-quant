@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>关于本书 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="《从金融零基础到量化研究者》写作初衷、多节点在线阅读地址、免责声明、勘误反馈与 CC BY-NC-SA 4.0 / MIT 双重许可说明。" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="关于本书" />
+    <meta property="og:description" content="《从金融零基础到量化研究者》写作初衷、在线阅读地址、免责声明与内容/代码许可说明。" />
+    <meta property="og:url" content="https://books.androidftp.top/finance/about.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body>
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">About</p>
+        <h1>关于本书</h1>
+
+        <p class="lead">
+          《从金融零基础到量化研究者》是一本面向计算机与理工科背景读者的开源交互式中文电子书，由 <strong>chenxuan</strong> 编写与维护。如果你在别处看到本书内容，请优先核对是否保留了作者署名与原始阅读链接。
+        </p>
+        <p class="muted">最后内容更新：<time datetime="2026-12-17">2026-12-17</time></p>
+
+        <h2>写作初衷与定位</h2>
+        <p>
+          许多工程师第一次接触金融与量化，习惯把 K 线当成普通的时序数据，直接拉来开源框架、堆叠深度网络、刷出耀眼的回测夏普比率，结果一上实盘就因除权错位、未来函数、涨跌停买不进、负基差贴水或换手摩擦而迅速失血。反过来，传统金融教材往往从抽象公理与繁复会计科目铺开，缺乏状态机、数据管道与可验证代码视角，让习惯动手写程序的读者望而生畏。
+        </p>
+        <p>
+          本书选择了一条从“第一性原理”打通到“可运行代码”的路线：从一座只有鱼的小岛讲透真实财富、货币与现金流折现，再逐层解剖股票、债券、基金、期货、期权、市场微结构与 A 股制度，最终走进因子研究、点时数据工程、回测引擎、机器学习、组合优化与四大主流策略。为了不把最关键的会计细节与金融假设藏在黑盒框架背后，全书配套了 <strong>12 个浏览器交互实验台</strong> 与 <strong>6 套零第三方依赖的 Python 教学源码</strong>（只用标准库即可运行并通过会计级单元测试），让读者亲手改一行参数、跑一遍账本，亲眼看见每一条结论为何成立、又会在何处失效。
+        </p>
+        <div class="callout callout--note reveal">
+          <span class="callout__title">写给用工程思维理解世界的你</span>
+          <p>
+            市场不会因为你的代码跑得更快、模型参数更多而发奖金。它只奖励那些真正看懂底层现金流权利、尊重数据时间戳与交易摩擦、并用严格证伪思维管理风险的研究者。愿这本书成为你跨入金融与量化工程世界的第一张可靠地图。
+          </p>
+        </div>
+
+        <section class="objectives reveal">
+          <h2>在线阅读地址</h2>
+          <ul>
+            <li>国内高速站（EdgeOne 加速）：<a class="xref" href="https://books.androidftp.top/finance/" target="_blank" rel="noopener">books.androidftp.top/finance</a></li>
+            <li>GitHub Pages 镜像：<a class="xref" href="https://chenxuan520.github.io/finance-to-quant/" target="_blank" rel="noopener">chenxuan520.github.io/finance-to-quant</a></li>
+            <li>Cloudflare Pages 镜像：<a class="xref" href="https://finance-to-quant.pages.dev/" target="_blank" rel="noopener">finance-to-quant.pages.dev</a></li>
+            <li>GitHub 源码仓库：<a class="xref" href="https://github.com/chenxuan520/finance-to-quant" target="_blank" rel="noopener">github.com/chenxuan520/finance-to-quant</a></li>
+          </ul>
+        </section>
+
+        <h2>免责声明</h2>
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">仅供学习与研究，不构成任何投资建议</span>
+          <p>
+            本书全部文字、公式推演、历史案例复盘、交互实验台与配套 Python 脚本（均采用公开随机过程生成的教学合成数据），仅用于金融常识普及与量化工程方法论学习研究，<strong>不构成任何证券、基金、期货、期权或保险产品的投资建议、收益承诺或买卖依据</strong>。金融市场具有高度不确定性与本金亏损风险；交易制度、税费标准、保证金比例及监管规则亦会随时间动态调整，在任何真实交易或合规落地前，请务必以交易所、证监会、中基协、券商及权威数据服务商的最新官方公告原文为准。
+          </p>
+        </div>
+
+        <h2>勘误与反馈</h2>
+        <p>
+          如果你在阅读过程中发现事实疏漏、公式笔误、链接失效、交互实验异常或任何难以读懂的表述，欢迎前往
+          <a class="xref" href="https://github.com/chenxuan520/finance-to-quant/issues" target="_blank" rel="noopener">GitHub Issues</a>
+          提交反馈。公开记录的勘误能让后来读者受益，核实修正后会同步更新到各在线阅读节点。提交时请尽量附上<strong>页面地址或章节编号、小节标题</strong>，若涉及页面排版或实验台问题，附上截图与浏览器版本将更有帮助。
+        </p>
+
+        <h2>授权许可</h2>
+        <p>
+          本书的<strong>电子书内容</strong>与<strong>仓库代码</strong>分别采用两套清晰独立的开源协议：
+        </p>
+        <p>
+          第一，电子书文字、原创图解、手算案例与章节内容采用
+          <a class="xref" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">Creative Commons BY-NC-SA 4.0</a>
+          授权——欢迎个人学习、课堂参考、非商业分享与衍生改编，但须遵守以下四项约定：
+        </p>
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>要求</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>署名</strong></td>
+                <td>必须明确标明作者 chenxuan，并保留本书在线阅读地址或 GitHub 仓库链接。</td>
+              </tr>
+              <tr>
+                <td><strong>非商业</strong></td>
+                <td>未经作者书面许可，不得将本书文字与图解用于付费专栏、售卖课程、商业出版、商业培训或其他盈利性分发。</td>
+              </tr>
+              <tr>
+                <td><strong>相同方式共享</strong></td>
+                <td>若对本书内容进行改编、翻译或二次整理并公开传播，衍生作品须沿用相同的 CC BY-NC-SA 4.0 协议。</td>
+              </tr>
+              <tr>
+                <td><strong>保留说明</strong></td>
+                <td>不得删除作者信息、免责声明与许可标注，不得去署名搬运或伪装成个人原创。</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">简而言之：欢迎学习和非商业传播，请署名并贴出原始链接，请勿去署名搬运或商用倒卖。</p>
+        </div>
+        <p>
+          第二，仓库中的全部源码——包括 <code>examples/</code> 下的零依赖 Python 量化脚本与单元测试、<code>docs/finance-book/tools/</code> 下的构建与校验脚本，以及前端导航与实验台脚本（<code>book.js</code>、<code>labs.js</code> 与样式表）——按仓库根目录
+          <a class="xref" href="https://github.com/chenxuan520/finance-to-quant/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+          开源。你可以自由使用、复制、修改、合并与二次分发代码，只需保留原始版权声明与 MIT 许可文本。
+        </p>
+
+        <h2>引用建议</h2>
+        <p>如果你在技术博客、学习笔记、课程讲义或开源项目中引用本书，建议按如下格式标注：</p>
+        <pre><code>chenxuan，《从金融零基础到量化研究者》，https://books.androidftp.top/finance/</code></pre>
+
+        <div class="summary reveal" style="text-align: center">
+          <h2>谢谢尊重原创</h2>
+          <p>把一整套金融与量化工程体系写成经得起手算核对、代码验证与浏览器交互体验的读物，离不开持续的打磨、审校与迭代。保留署名与原始链接，是对这份工作最好的鼓励。</p>
+          <p style="margin-top: 1.4rem"><a class="button button--primary" href="index.html">回到书本封面</a></p>
+        </div>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

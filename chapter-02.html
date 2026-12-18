@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 2 章 · 信用、利率与收益率曲线 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="从借条与赊账讲透信用扩张与收缩，拆解利率三层定价、消费贷真实 IRR 陷阱、国债收益率曲线倒挂与信用利差周期。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="2">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 2 章 · 第一部分 · 金融底层：钱、信用与银行</p>
+        <h1>信用、利率与收益率曲线</h1>
+
+        <p class="lead">
+          <a class="xref" href="chapter-01.html">第 1 章</a>讲清了货币、通胀与时间价值。只要资金开始在人与人之间跨期流动——你把闲钱借给建厂的企业，或银行贷款给你买房——金融系统就进入下一层核心引擎：
+          <span class="term">信用</span>与<span class="term">利率</span>。
+          这一章我们拆开利率的三层定价结构，手算揭穿消费贷的费率陷阱，再把视野从单一利率抬升到决定全球资产估值的国债收益率曲线与信用利差周期。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>信用如何把“未来的履约承诺”折现到今天，以及信用扩张与信用收缩为何驱动宏观繁荣与衰退；</li>
+            <li>利率的三层拆解（无风险基准、信用利差、流动性溢价），并用违约率与回收率精确手算打平利差；</li>
+            <li>名义年利率（APR）、有效年利率（APY）与连续复利的换算，以及消费贷“月费率 0.5%”如何暗藏超 11% 的真实年化 IRR；</li>
+            <li>国债收益率曲线的四种经典形态，以及“10Y − 2Y 利差倒挂”为何常领先经济衰退；</li>
+            <li>信用评级违约阶梯与利差周期：危机时“无风险利率下行＋信用利差走阔”如何撕裂股债表现。</li>
+          </ul>
+        </section>
+
+        <h2>1. 信用到底是什么：把未来的承诺折现到今天</h2>
+        <p>
+          先看工厂里每天都在发生的场景。一家家具厂接到大单，急需 50 万元木材，现金却要三个月后客户回款才能到账。木材商核对过这家厂五年的履约记录，决定先发货、三个月后收款——账本上多出一笔应收账款和应付账款。这就是商业社会最底层的<span class="term">信用</span>（credit）：<strong>今天取得真实资源，未来按承诺支付货币。</strong>
+        </p>
+        <p>
+          信用本身不凭空制造木材和机器，它做的是跨期资源配置：<strong>把社会上闲置的当下购买力，搬运给今天有生产能力、现金流在未来的人。</strong>家具厂把三个月后大概率落袋的货款提前折现到今天开工，木材商清掉库存，社会总产出因此放大。
+        </p>
+        <p>
+          围绕“标准化”和“可流转”，信用工具演化出三个层级：
+        </p>
+        <ul>
+          <li><strong>商业赊账（应付／应收账款）：</strong>发生在熟人上下游之间，金额与账期非标，出了供应链就没人认账。</li>
+          <li><strong>借条与银行贷款：</strong>白纸黑字写明本息、抵押物与违约条款，具备法律强制力，但仍是一对一合约，难以直接转手。</li>
+          <li><strong>标准化债务证券（票据与债券）：</strong>把 10 亿元大额借款拆成 1,000 万张面值 100 元的统一凭证，配上公开财报与信用评级，进入交易所或银行间市场自由流转（<a class="xref" href="chapter-05.html">第 5 章</a>详述定价）。</li>
+        </ul>
+
+        <h3>信用扩张带来繁荣，信用收缩引发衰退</h3>
+        <p>
+          理解了“信用就是提前支取未来购买力”，就能一眼看透宏观周期的发动机。假设一家制造企业名下有价值 500 万元的厂房，按银行 70% 的抵押率（LTV）可以借出 350 万元流动资金扩产；随着经济向好、工业用地涨价，这座厂房重估到 650 万元，同一套房产瞬间能支撑 455 万元授信。企业拿到更多贷款雇佣工人、采购原料，工人工资上涨后按揭买房，房价与资产估值进一步抬高抵押品价值——这就是<strong>信用扩张</strong>阶段的正反馈循环，它能把当期总需求、就业与企业利润推上高峰。
+        </p>
+        <p>
+          可借来的钱终究要靠未来真实的经营现金流偿还，信用绝不是免费午餐。一旦实体投资回报率跑不赢债务利息，或央行收紧货币抬高融资成本，正反馈就会迅速反转为<strong>信用收缩</strong>：高杠杆企业现金流断裂发生违约，供应商停止赊账；厂房估值跌去 30% 后抵押率触及红线，银行要求追加抵押或直接抽贷。为了凑钱还债，企业被迫折价抛售库存、设备与金融资产，资产下跌进一步触发更多银行收紧授信，全社会总需求瞬间冻结，衰退就此降临。这套信用循环将在<a class="xref" href="chapter-03.html">第 3 章</a>与<a class="xref" href="chapter-09.html">第 9 章</a>反复现身。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">给计算机读者的类比：现金是同步提交，信用是异步承诺</span>
+          <p>
+            现货交割像数据库的同步原子提交（ACID Commit），一手钱一手货，零对手方风险。信用则像分布式系统的<strong>异步最终一致性</strong>：资源先交付，只换回一张“<var>T</var> 日后付款”的回调凭证。节点正常时异步能把吞吐量放大十倍；一旦节点宕机（违约）引发级联超时（连环三角债），就必须靠抵押品、契约与风险定价来兜底。
+          </p>
+        </div>
+
+        <h2>2. 利率的三层拆解：借钱为什么一定要付息</h2>
+        <p>
+          同一天发行的 1 年期债务，主权国债年利率可能只要 2.2%，优质央企债要 3.2%，高负债民营企业债却高达 9.5%。<span class="term">利率</span>绝不是拍脑袋喊出的单一数字，而是把借出资金承担的三类代价逐层相加的总报价：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>r</var><sub>名义</sub> ＝ <var>r</var><sub>无风险</sub> ＋ <var>s</var><sub>信用</sub> ＋ <var>s</var><sub>流动</sub>
+          <span class="label">债务名义利率 ＝ 无风险基准（含期限溢价）＋ 信用利差 ＋ 流动性溢价</span>
+        </div>
+
+        <ul>
+          <li>
+            <strong>第一层：无风险基准利率（<var>r</var><sub>无风险</sub>）。</strong>
+            哪怕借给拥有征税权和本币发行权的中央政府，你也要索取两项补偿：一是放弃当下消费的<strong>真实利率（时间偏好与资本回报）</strong>；二是抵消物价上涨的<strong>预期通胀率</strong>（呼应<a class="xref" href="chapter-01.html">第 1 章</a>费雪关系）。期限从 3 个月拉长到 10 年，还要再加一层补偿久期波动的<strong>期限溢价</strong>。
+          </li>
+          <li>
+            <strong>第二层：<span class="term">信用利差</span>（<var>s</var><sub>信用</sub>）。</strong>
+            企业会亏损破产，信用利差就是投资者在国债之上索取的“违约保险费”，底层由两个硬参数决定：<strong>违约概率（PD）</strong>与<strong>违约损失率（LGD ＝ 1 − 回收率 <var>R</var>）</strong>。
+          </li>
+          <li>
+            <strong>第三层：流动性溢价（<var>s</var><sub>流动</sub>）。</strong>
+            国债日成交数千亿元，随时能按市价变现；偏门私募债可能一周零成交，急卖时只能打折甩货（见<a class="xref" href="chapter-10.html">第 10 章</a>流动性与冲击成本）。买方为了补偿变现困难，会预先压低买入价、抬高要求收益率。
+          </li>
+        </ul>
+
+        <h3>手算违约打平利差：违约率 2%、回收率 40% 时要收多少？</h3>
+        <p>
+          假设 1 年期无风险国债利率 <var>r</var><sub>f</sub> ＝ 3.0%，某企业 1 年期债券的预期违约概率 <var>p</var> ＝ 2%，违约后清算回收率 <var>R</var> ＝ 40%（即 LGD ＝ 60%）。如果你是风险中性投资者，只求期望回报与国债打平，至少要收多少利差？
+        </p>
+        <p>
+          业界最常用的快速估算是一阶公式：预期损失 ＝ PD × LGD ＝ 2% × 60% ＝ <strong>1.20%（120 个基点，1 基点 ＝ 0.01%）</strong>。
+          但严格列一笔 1 元本金的期望回收方程就会发现，1.20% 其实算低了：98% 的概率企业正常还本付息 1 ＋ <var>r</var><sub>c</sub>，2% 的概率违约不付息、仅收回 0.40 元本金。令期望回收等于国债确定的 1.03 元：
+        </p>
+
+        <div class="mathblock reveal">
+          (1 − <var>p</var>)(1 ＋ <var>r</var><sub>c</sub>) ＋ <var>p</var> · <var>R</var> ＝ 1 ＋ <var>r</var><sub>f</sub>
+          <span class="dim-arrow">⇒</span>
+          1 ＋ <var>r</var><sub>c</sub> ＝
+          <span class="frac">
+            <span>1 ＋ <var>r</var><sub>f</sub> − <var>p</var> · <var>R</var></span>
+            <span>1 − <var>p</var></span>
+          </span>
+          <span class="label">代入 <var>r</var><sub>f</sub> ＝ 0.03、<var>p</var> ＝ 0.02、<var>R</var> ＝ 0.40：1 ＋ <var>r</var><sub>c</sub> ＝ (1.03 − 0.008) / 0.98 ≈ 1.04286</span>
+        </div>
+
+        <p>
+          精确解得 <var>r</var><sub>c</sub> ≈ <strong>4.29%</strong>，精确打平信用利差 <var>s</var> ＝ 4.29% − 3.00% ＝ <strong>1.29%（约 129 个基点）</strong>，比粗算高出近 9 个基点。多出来的 9 个基点源于两点：违约的 2% 不仅亏掉 60% 本金，还没付那 3% 无风险利息；而且所有违约缺口只能由剩下 <strong>98% 履约的幸存者</strong>来分摊。
+        </p>
+        <p>
+          更重要的是，<strong>129 个基点只是理论地板价。</strong>一方面，在固定收益实务中，同一家公司发行的不同债券回收率也大不相同：享有厂房土地第一顺位抵押权的<strong>优先担保债</strong>，违约后回收率往往高达 60%～70%；而排在清算队列末尾的<strong>无担保次级债</strong>，回收率可能低至 15%～25%，对应的信用利差自然成倍拉开。另一方面，企业违约绝非独立抛硬币，而是偏偏在经济衰退、投资者最缺现金时扎堆爆发。没人愿意只按期望值打平的价格去承担“雪上加霜”的系统性风险，因此真实市场的信用利差，必然在预期违约损失之上再叠加厚厚一层<strong>信用风险溢价</strong>。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 345" role="img" aria-label="四种不同期限与信用等级债券的利率四层堆积拆解图">
+              <text x="284" y="28" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">利率定价的四层堆积拆解（示意收益率）</text>
+
+              <g stroke="#293b5a" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="68" y1="230.9" x2="496" y2="230.9" />
+                <line x1="68" y1="179.8" x2="496" y2="179.8" />
+                <line x1="68" y1="128.7" x2="496" y2="128.7" />
+                <line x1="68" y1="77.6" x2="496" y2="77.6" />
+              </g>
+              <line x1="68" y1="50" x2="68" y2="282" stroke="#46587a" stroke-width="1.5" />
+              <line x1="68" y1="282" x2="498" y2="282" stroke="#46587a" stroke-width="1.5" />
+
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="58" y="286">0%</text>
+                <text x="58" y="235">2%</text>
+                <text x="58" y="184">4%</text>
+                <text x="58" y="133">6%</text>
+                <text x="58" y="82">8%</text>
+              </g>
+              <text x="26" y="60" fill="#8499bd" font-size="11">收益率</text>
+
+              <!-- 柱 1：3M 国债 2.2% -->
+              <rect x="96" y="225.8" width="64" height="56.2" rx="4" fill="#6ac3ff" opacity="0.88" />
+              <text x="128" y="216" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">2.2%</text>
+              <text x="128" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">3M 国债</text>
+              <text x="128" y="320" text-anchor="middle" fill="#8499bd" font-size="10">无风险基准</text>
+
+              <!-- 柱 2：10Y 国债 3.0% -->
+              <rect x="200" y="225.8" width="64" height="56.2" fill="#6ac3ff" opacity="0.88" />
+              <rect x="200" y="205.4" width="64" height="20.4" rx="3" fill="#8b7bff" opacity="0.9" />
+              <text x="232" y="196" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">3.0%</text>
+              <text x="232" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">10Y 国债</text>
+              <text x="232" y="320" text-anchor="middle" fill="#8499bd" font-size="10">＋期限溢价</text>
+
+              <!-- 柱 3：AAA 企业债 4.2% -->
+              <rect x="304" y="225.8" width="64" height="56.2" fill="#6ac3ff" opacity="0.88" />
+              <rect x="304" y="205.4" width="64" height="20.4" fill="#8b7bff" opacity="0.9" />
+              <rect x="304" y="182.4" width="64" height="23.0" fill="#f0c96a" opacity="0.9" />
+              <rect x="304" y="174.7" width="64" height="7.7" rx="2" fill="#ff8fa3" opacity="0.92" />
+              <text x="336" y="165" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">4.2%</text>
+              <text x="336" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">AAA 企业债</text>
+              <text x="336" y="320" text-anchor="middle" fill="#8499bd" font-size="10">投资级 10Y</text>
+
+              <!-- 柱 4：BB 高收益债 7.7% -->
+              <rect x="408" y="225.8" width="64" height="56.2" fill="#6ac3ff" opacity="0.88" />
+              <rect x="408" y="205.4" width="64" height="20.4" fill="#8b7bff" opacity="0.9" />
+              <rect x="408" y="108.3" width="64" height="97.1" fill="#f0c96a" opacity="0.9" />
+              <rect x="408" y="85.3" width="64" height="23.0" rx="3" fill="#ff8fa3" opacity="0.92" />
+              <text x="440" y="75" text-anchor="middle" fill="#ffcf72" font-size="13" font-weight="700">7.7%</text>
+              <text x="440" y="161" text-anchor="middle" fill="#08111f" font-size="11" font-weight="700">＋3.8%</text>
+              <text x="440" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">BB 高收益债</text>
+              <text x="440" y="320" text-anchor="middle" fill="#8499bd" font-size="10">非投资级 10Y</text>
+
+              <!-- 右侧四层说明 -->
+              <rect x="518" y="58" width="186" height="226" rx="12" fill="rgba(18,29,49,0.75)" stroke="#334c75" stroke-width="1.2" />
+              <text x="536" y="84" fill="#eef4ff" font-size="13" font-weight="700">自上而下四层拆解</text>
+
+              <rect x="536" y="102" width="12" height="12" rx="3" fill="#ff8fa3" />
+              <text x="556" y="112" fill="#ff8fa3" font-size="12" font-weight="700">流动性溢价</text>
+              <text x="556" y="128" fill="#8499bd" font-size="10">难变现、买卖价差补偿</text>
+
+              <rect x="536" y="146" width="12" height="12" rx="3" fill="#f0c96a" />
+              <text x="556" y="156" fill="#f0c96a" font-size="12" font-weight="700">信用利差</text>
+              <text x="556" y="172" fill="#8499bd" font-size="10">违约期望损失＋风险溢价</text>
+
+              <rect x="536" y="190" width="12" height="12" rx="3" fill="#8b7bff" />
+              <text x="556" y="200" fill="#a89cff" font-size="12" font-weight="700">期限溢价</text>
+              <text x="556" y="216" fill="#8499bd" font-size="10">长久期波动与不确定性</text>
+
+              <rect x="536" y="234" width="12" height="12" rx="3" fill="#6ac3ff" />
+              <text x="556" y="244" fill="#6ac3ff" font-size="12" font-weight="700">短端无风险基准</text>
+              <text x="556" y="260" fill="#8499bd" font-size="10">时间偏好＋预期通胀</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 2-1：四只同期债券共享同一块短端无风险地基；拉长期限叠出期限溢价，下沉信用资质则急剧抬升信用利差与流动性溢价。</p>
+        </div>
+
+        <h2>3. 别被利率报价绕晕：APR、APY、连续复利与消费贷陷阱</h2>
+        <p>
+          同样一笔借款，换个复利频率或换套费率口径，宣传单上的数字就能少一半。无论买理财、办房贷还是写量化定价程序，必须先厘清三套利率语言，再撕开消费分期的数学伪装。
+        </p>
+
+        <h3>名义年利率（APR）、有效年利率（APY）与连续复利</h3>
+        <p>
+          设合同报出的<strong>名义年利率（APR）</strong>为 <var>r</var>，一年内计息 <var>m</var> 次（每期按 <var>r</var>／<var>m</var> 结息滚入本金），年底实际等效的真实年化收益叫<strong>有效年利率（APY）</strong>。当复利次数 <var>m</var> 趋近无穷大，即得到衍生品定价与量化统计最常用的<strong>连续复利</strong>：
+        </p>
+
+        <div class="mathblock reveal">
+          APY ＝ (1 ＋ <span class="frac"><span><var>r</var></span><span><var>m</var></span></span>)<sup><var>m</var></sup> − 1
+          <span class="dim-arrow">  |  </span>
+          APY<sub>连续</sub> ＝ lim<sub><var>m</var>→∞</sub> (1 ＋ <span class="frac"><span><var>r</var></span><span><var>m</var></span></span>)<sup><var>m</var></sup> − 1 ＝ <var>e</var><sup><var>r</var></sup> − 1
+          <span class="label">名义年利率 <var>r</var> 相同时，复利频率 <var>m</var> 越高，真实年化 APY 越大，上界为连续复利 <var>e</var><sup><var>r</var></sup> − 1</span>
+        </div>
+
+        <p>
+          以 <var>r</var> ＝ 12% 为例，把不同计息频率排成一表：
+        </p>
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>计息频率</th>
+                <th>每年复利次数 <var>m</var></th>
+                <th>单期利率</th>
+                <th>有效年利率 APY</th>
+                <th>10 万元 1 年实得利息</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>按年复利</td>
+                <td>1</td>
+                <td>12.0000%</td>
+                <td>12.0000%</td>
+                <td>12,000.00 元</td>
+              </tr>
+              <tr>
+                <td>按半年复利</td>
+                <td>2</td>
+                <td>6.0000%</td>
+                <td>12.3600%</td>
+                <td>12,360.00 元</td>
+              </tr>
+              <tr>
+                <td>按季复利</td>
+                <td>4</td>
+                <td>3.0000%</td>
+                <td>12.5509%</td>
+                <td>12,550.88 元</td>
+              </tr>
+              <tr>
+                <td>按月复利</td>
+                <td>12</td>
+                <td>1.0000%</td>
+                <td class="is-gold">12.6825%</td>
+                <td>12,682.50 元</td>
+              </tr>
+              <tr>
+                <td>按日复利</td>
+                <td>365</td>
+                <td>0.0329%</td>
+                <td>12.7475%</td>
+                <td>12,747.46 元</td>
+              </tr>
+              <tr>
+                <td>连续复利</td>
+                <td>∞</td>
+                <td>d<var>t</var></td>
+                <td class="is-pos">12.7497%</td>
+                <td>12,749.69 元</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          按日复利（12.7475%）与连续复利（12.7497%）已相差无几。量化金融在<a class="xref" href="chapter-08.html">第 8 章</a>期权定价与<a class="xref" href="chapter-13.html">第 13 章</a>收益建模中偏爱连续复利，核心原因是对数收益率具备<strong>时间可加性</strong>——多段收益直接相加，微积分推导远比离散乘积简洁。
+        </p>
+
+        <h3>等额本息、等额本金与“月费率 0.5%”平息陷阱</h3>
+        <p>
+          比复利频率凶猛十倍的坑，是消费贷、车贷和信用卡分期常见的“平息法”话术：“借款 12 万元，<strong>月费率 0.5%</strong>，分 24 期还清，折合年化才 6%！”把同一笔 <strong>120,000 元、24 期</strong>借款放进三种还款方式里一算，真相立刻暴露：
+        </p>
+        <ol>
+          <li>
+            <strong>真实年化 6%（月利率 0.5%）· 等额本息：</strong>每月还款固定，利息严格按<strong>当月剩余本金</strong>乘以 0.5% 计收。由等比数列现值求和，每月固定月供为：
+            <div class="mathblock reveal">
+              <var>A</var> ＝ <var>P</var> ·
+              <span class="frac">
+                <span><var>r</var><sub>m</sub>(1 ＋ <var>r</var><sub>m</sub>)<sup><var>n</var></sup></span>
+                <span>(1 ＋ <var>r</var><sub>m</sub>)<sup><var>n</var></sup> − 1</span>
+              </span>
+              <span class="label">代入 <var>P</var> ＝ 120,000、<var>r</var><sub>m</sub> ＝ 0.005、<var>n</var> ＝ 24，月供 <var>A</var> ＝ 5,318.47 元，24 期总利息仅 7,643.36 元</span>
+            </div>
+          </li>
+          <li>
+            <strong>真实年化 6%（月利率 0.5%）· 等额本金：</strong>每月固定还本 5,000 元，利息按剩余本金逐月递减 25 元。首月还 5,600.00 元，末月仅剩 5,000 元本金、利息 25 元（月供 5,025.00 元），24 期总利息 <strong>7,500.00 元</strong>。它比等额本息少付 143.36 元利息，并非利率更低——两者真实年化<strong>都是 6.00%</strong>，只是前期还本更快、占用银行本金时间更短。
+          </li>
+          <li>
+            <strong>消费贷“月费率 0.5%”（平息法，号称年化 6%）：</strong>每月还本 5,000 元，手续费却始终按<strong>初始满额本金 120,000 元</strong>收 0.5%（每月 600 元）！于是每期月供固定 <strong>5,600.00 元</strong>，24 期总费用高达 <strong>14,400.00 元</strong>，几乎是真正 6% 利率的两倍。
+          </li>
+        </ol>
+        <p>
+          漏洞一针见血：<strong>本金逐月归还，手续费却死咬初始全额本金不放。</strong>到了第 24 个月，你只占着最后 5,000 元本金，照样交 600 元费用——单月实际利率 12%，折合年化 <strong>144%</strong>！全周期平均实际占用本金仅 120,000 × 25 ÷ 48 ＝ <strong>62,500 元</strong>（略超一半），真实资金成本自然翻倍。
+        </p>
+        <p>
+          用金融工程唯一诚实的标尺——<strong>内部收益率（IRR）</strong>，求解使 24 期每期 5,600 元折现之和等于今日到手 120,000 元的月利率：月 IRR 高达 <strong>0.9272%</strong>，按央行监管单利口径（12 × 月 IRR）折算，<strong>真实年化高达 11.13%</strong>；计入按月复利的有效年化 APY 更是达到 <strong>11.71%</strong>！即便换成 12 期（月供 10,600 元、总费用 7,200 元、平均占用本金 65,000 元），真实年化 IRR 也达 10.90%（有效 APY 为 11.46%）。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>12 万元 · 24 期方案</th>
+                <th>每月月供</th>
+                <th>24 期总利息／费用</th>
+                <th>真实月 IRR</th>
+                <th>真实年化（APR）</th>
+                <th>有效年化（APY）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>等额本息（真实 6%）</td>
+                <td>5,318.47 元</td>
+                <td>7,643.36 元</td>
+                <td>0.5000%</td>
+                <td class="is-pos">6.00%</td>
+                <td>6.17%</td>
+              </tr>
+              <tr>
+                <td>等额本金（真实 6%）</td>
+                <td>5,600 → 5,025 元</td>
+                <td>7,500.00 元</td>
+                <td>0.5000%</td>
+                <td class="is-pos">6.00%</td>
+                <td>6.17%</td>
+              </tr>
+              <tr>
+                <td>平息消费贷（月费率 0.5%）</td>
+                <td>5,600.00 元</td>
+                <td class="is-neg">14,400.00 元</td>
+                <td class="is-neg">0.9272%</td>
+                <td class="is-neg">11.13%</td>
+                <td class="is-neg">11.71%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">同一笔 12 万元、24 期借款：三种方案都标着“0.5%”，平息法却把真实年化成本悄悄抬升到近两倍。</p>
+        </div>
+
+        <p>
+          顺带澄清一个在房贷圈流传极广的误区：“等额本息前几年全在还利息，提前还款是不是亏大了？”拿上面这笔 12 万元、24 期的 6% 等额本息拆账一看便知：第 1 期月供 5,318.47 元里，利息 600.00 元（120,000 × 0.5%）、归还本金 4,718.47 元；到了第 12 期，剩余本金降到 66,779.55 元，利息随之降到 333.90 元、归还本金升至 4,984.57 元；最后一期（第 24 期）利息仅剩 26.46 元、本金占 5,292.01 元。你前期付的利息多，纯粹是因为<strong>你前期实际占用银行的本金基数大</strong>，银行并没有提前预收未来年份的利息——不管哪个月提前还清剩余本金，你每一天都只为自己真正占用过的钱按真实年化 6% 付过息。
+        </p>
+        <p>
+          下面二十余行零依赖 Python 代码，同时计算等额本息月供并用二分法求解任意分期的真实年化 IRR：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">scripts/loan_irr.py · 等额本息月供与平息消费贷真实 IRR 计算</figcaption>
+          <pre class="code-walk__code"><code>def equal_payment(principal, monthly_rate, months):
+    factor = (1 + monthly_rate) ** months
+    return principal * monthly_rate * factor / (factor - 1)  <b class="cw-tag">1</b>
+
+def solve_monthly_irr(principal, payment, months):
+    lo, hi = 0.0, 0.20                                       <b class="cw-tag">2</b>
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        pv = sum(payment / (1 + mid) ** t for t in range(1, months + 1))  <b class="cw-tag">3</b>
+        if pv &gt; principal:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+P, n, flat_rate = 120_000, 24, 0.005
+pmt_real = equal_payment(P, flat_rate, n)                    <b class="cw-tag">4</b>
+pmt_flat = P / n + P * flat_rate                             # 每月还本 5000 + 手续费 600
+
+irr_m = solve_monthly_irr(P, pmt_flat, n)
+apr = irr_m * 12                                             <b class="cw-tag">5</b>
+apy = (1 + irr_m) ** 12 - 1
+
+print(f"真实 6% 等额本息月供: {pmt_real:,.2f} 元")            # 5,318.47 元
+print(f"平息 0.5% 分期月供:   {pmt_flat:,.2f} 元")            # 5,600.00 元
+print(f"平息真实 APR: {apr:.2%} | 有效 APY: {apy:.2%}")       # APR: 11.13% | APY: 11.71%</code></pre>
+          <ol class="code-walk__notes">
+            <li>等额本息闭式月供公式：令每期固定月供按月利率折现之和正好等于初始本金。</li>
+            <li>由于现值随折现率严格单调递减，在 <code>[0%, 20%]</code> 区间内二分 100 次即可精确锁定月 IRR。</li>
+            <li>计算候选月利率 <code>mid</code> 下未来所有月供的现值总和；若现值大于本金，说明试探利率偏低，上调下界 <code>lo</code>。</li>
+            <li>同一笔 12 万元、24 期借款，真实 6% 等额本息月供仅 5,318.47 元，平息分期却每月多收 281.53 元。</li>
+            <li><code>irr_m * 12</code> 为央行要求强制披露的单利年化 IRR（11.13%）；<code>(1 + irr_m)**12 - 1</code> 为复利有效年化（11.71%）。</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">实务避坑：一招看穿所有花式贷款报价</span>
+          <p>
+            除平息分期外，“日息万分之五”单利年化达 0.05% × 365 ＝ <strong>18.25%</strong>（按日复利近 20%）；“砍头息”放款先扣服务费，更是直接缩小实际到手本金。面对任何复杂合同，只需把<strong>今天实际到账现金</strong>当本金、把<strong>未来每期全部流出</strong>代进上面的 IRR 求解器，任何营销包装都会原形毕露。
+          </p>
+        </div>
+
+        <h2>4. 利率不是一个数，是一条曲线：国债收益率曲线与倒挂信号</h2>
+        <p>
+          即便只看信用最高的主权国债，同一时点借 3 个月、2 年、10 年与 30 年，利率也各不相同。把同一时点、同一主权发行人、不同剩余期限的到期收益率连成一条平滑轨迹，就得到全市场最关键的定价基准——<span class="term">收益率曲线</span>（Yield Curve）。
+        </p>
+        <p>
+          全球债市百年历史反复走出四种经典形态：
+        </p>
+        <ul>
+          <li><strong>正常向上倾斜（Normal）：</strong>期限越长收益率越高，经济温和扩张期的常态。</li>
+          <li><strong>平坦型（Flat）：</strong>短端被加息抬高、长端受增长担忧压制，各期限挤在一起，常现于加息周期中后期。</li>
+          <li><strong>驼峰型（Humped）：</strong>中端（如 2Y～5Y）最高、短端与超长端更低，反映市场预计利率先冲高再回落，或保险养老金刚性配置压低了 30 年期超长端利率。</li>
+          <li><strong>倒挂型（Inverted）：</strong>短端收益率反超长端（如 2Y 高于 10Y），是宏观金融里最著名的经济衰退预警形态。</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 355" role="img" aria-label="国债收益率曲线三种经典形态坐标对比图：正常绿色向上、平坦蓝线、倒挂珊瑚红线，并标出2Y与10Y倒挂区">
+              <g font-size="12" font-weight="700">
+                <line x1="120" y1="24" x2="148" y2="24" stroke="#8ef0d1" stroke-width="3" />
+                <text x="156" y="28" fill="#8ef0d1">正常曲线（扩张期）</text>
+                <line x1="312" y1="24" x2="340" y2="24" stroke="#6ac3ff" stroke-width="3" />
+                <text x="348" y="28" fill="#6ac3ff">平坦曲线（加息中后期）</text>
+                <line x1="516" y1="24" x2="544" y2="24" stroke="#ff8fa3" stroke-width="3" />
+                <text x="552" y="28" fill="#ff8fa3">倒挂曲线（衰退预警）</text>
+              </g>
+
+              <rect x="282" y="54" width="250" height="232" fill="rgba(255,143,163,0.06)" />
+              <line x1="282" y1="54" x2="282" y2="286" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.55" />
+              <line x1="532" y1="54" x2="532" y2="286" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.55" />
+
+              <g stroke="#263754" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="64" y1="239.6" x2="672" y2="239.6" />
+                <line x1="64" y1="193.2" x2="672" y2="193.2" />
+                <line x1="64" y1="146.8" x2="672" y2="146.8" />
+                <line x1="64" y1="100.4" x2="672" y2="100.4" />
+                <line x1="64" y1="54.0" x2="672" y2="54.0" />
+              </g>
+
+              <line x1="64" y1="48" x2="64" y2="286" stroke="#46587a" stroke-width="1.6" />
+              <line x1="64" y1="286" x2="676" y2="286" stroke="#46587a" stroke-width="1.6" />
+
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="54" y="290">1%</text>
+                <text x="54" y="244">2%</text>
+                <text x="54" y="197">3%</text>
+                <text x="54" y="151">4%</text>
+                <text x="54" y="104">5%</text>
+                <text x="54" y="58">6%</text>
+              </g>
+              <text x="64" y="38" text-anchor="middle" fill="#8499bd" font-size="11">收益率</text>
+
+              <g fill="#b6c5e1" font-size="12" text-anchor="middle">
+                <text x="94" y="308">3M</text>
+                <text x="186" y="308">1Y</text>
+                <text x="282" y="308" fill="#ffcf72" font-weight="700">2Y</text>
+                <text x="408" y="308">5Y</text>
+                <text x="532" y="308" fill="#ffcf72" font-weight="700">10Y</text>
+                <text x="650" y="308">30Y</text>
+              </g>
+              <text x="676" y="332" text-anchor="end" fill="#8499bd" font-size="11">剩余到期期限 →</text>
+
+              <!-- 平坦曲线（蓝） -->
+              <path d="M 94 181.6 C 140 179.8, 220 177.2, 282 177.0 C 350 176.2, 460 173.4, 532 172.3 C 585 171.2, 620 170.5, 650 170.0" fill="none" stroke="#6ac3ff" stroke-width="2.6" />
+              <g fill="#6ac3ff">
+                <circle cx="94" cy="181.6" r="4" />
+                <circle cx="186" cy="179.3" r="4" />
+                <circle cx="282" cy="177.0" r="4" />
+                <circle cx="408" cy="174.6" r="4" />
+                <circle cx="532" cy="172.3" r="4" />
+                <circle cx="650" cy="170.0" r="4" />
+              </g>
+
+              <!-- 正常曲线（绿） -->
+              <path d="M 94 248.9 C 145 236, 220 225, 282 216.4 C 348 206, 460 180, 532 160.7 C 585 148, 620 139, 650 132.9" fill="none" stroke="#8ef0d1" stroke-width="3" />
+              <g fill="#8ef0d1">
+                <circle cx="94" cy="248.9" r="4.5" />
+                <circle cx="186" cy="232.6" r="4.5" />
+                <circle cx="282" cy="216.4" r="4.5" />
+                <circle cx="408" cy="190.9" r="4.5" />
+                <circle cx="532" cy="160.7" r="4.5" />
+                <circle cx="650" cy="132.9" r="4.5" />
+              </g>
+
+              <!-- 倒挂曲线（珊瑚红） -->
+              <path d="M 94 86.5 C 145 91, 220 98, 282 105.0 C 348 118, 460 148, 532 156.1 C 580 156.5, 620 152, 650 149.1" fill="none" stroke="#ff8fa3" stroke-width="3" />
+              <g fill="#ff8fa3">
+                <circle cx="94" cy="86.5" r="4.5" />
+                <circle cx="186" cy="95.8" r="4.5" />
+                <circle cx="282" cy="105.0" r="5.5" stroke="#08111f" stroke-width="1.5" />
+                <circle cx="408" cy="137.5" r="4.5" />
+                <circle cx="532" cy="156.1" r="5.5" stroke="#08111f" stroke-width="1.5" />
+                <circle cx="650" cy="149.1" r="4.5" />
+              </g>
+
+              <text x="274" y="96" text-anchor="end" fill="#ff8fa3" font-size="11" font-weight="700">2Y：4.9%</text>
+              <text x="542" y="152" text-anchor="start" fill="#ff8fa3" font-size="11" font-weight="700">10Y：3.8%</text>
+
+              <rect x="316" y="60" width="184" height="44" rx="10" fill="rgba(255,143,163,0.14)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="408" y="79" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">10Y − 2Y ＝ −1.1%</text>
+              <text x="408" y="96" text-anchor="middle" fill="#eef4ff" font-size="10">短端利率高于长端（倒挂区）</text>
+
+              <text x="94" y="268" text-anchor="middle" fill="#8ef0d1" font-size="10">1.8%</text>
+              <text x="650" y="122" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">4.3%</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 2-2：横轴为剩余期限（3 个月至 30 年），纵轴为到期收益率。正常时期绿色曲线向上倾斜；当央行激进加息拉高短端、市场押注衰退降息压低长端，2Y 与 10Y 之间便出现经典的珊瑚红倒挂区。</p>
+        </div>
+
+        <h3>解释曲线形态的两大核心假说</h3>
+        <p>
+          <strong>第一，纯预期假说（Pure Expectations Hypothesis）。</strong>
+          在无套利条件下，直接买 2 年期国债拿到年化收益率 <var>y</var><sub>2</sub>，应当与“先买 1 年期拿 <var>y</var><sub>1</sub>、到期再按明年预期 1 年期利率 <var>f</var><sub>1,2</sub> 续投一年”收益等价：
+        </p>
+
+        <div class="mathblock reveal">
+          (1 ＋ <var>y</var><sub>2</sub>)<sup>2</sup> ＝ (1 ＋ <var>y</var><sub>1</sub>)(1 ＋ <var>f</var><sub>1,2</sub>)
+          <span class="dim-arrow">⇒</span>
+          <var>y</var><sub>2</sub> ≈ <span class="frac"><span><var>y</var><sub>1</sub> ＋ <var>f</var><sub>1,2</sub></span><span>2</span></span>
+          <span class="label">长端收益率本质上是当下短端利率与未来预期短端利率的几何平均</span>
+        </div>
+
+        <p>
+          代入数字立刻明了：若今日 1 年期利率 3.0%、市场预计明年加息到 4.0%，则 2 年期利率为 √(1.03 × 1.04) − 1 ≈ <strong>3.50%</strong>，曲线向上；若今日通胀逼得央行把 1 年期拉到 5.0%，市场却料定高利率会拖垮经济、明年降息至 2.0%，2 年期立刻被买盘压到 √(1.05 × 1.02) − 1 ≈ <strong>3.49%</strong>，倒挂随之成型。
+        </p>
+        <p>
+          <strong>第二，流动性偏好假说（Liquidity Preference Theory）。</strong>
+          长债久期长，利率微动就会带来剧烈市值波动（见<a class="xref" href="chapter-05.html">第 5 章</a>）。投资者因此平时对长端索取正的<strong>期限溢价</strong>，使曲线在大多数年份向上倾斜。这也反衬出倒挂的严峻性：<strong>唯有市场对未来降息的预期强烈到彻底击穿正期限溢价，倒挂才会出现。</strong>
+        </p>
+
+        <h3>为什么“10Y − 2Y 倒挂”屡屡领先衰退？</h3>
+        <p>
+          二战以来，美国绝大多数经济衰退前都出现 10Y − 2Y 利差倒挂，背后站着两条互相强化的因果链：
+          一是<strong>信息汇总通道</strong>——体量最庞大的主权债机构资金用真金白银放弃 5% 短债高息、抢锁 3.8% 十年长债，集中反映了实体投资回报即将下行；
+          二是<strong>银行信贷传导通道</strong>——商业银行靠“借短放长”赚净息差，曲线倒挂会压薄甚至倒置放贷利润，迫使银行主动惜贷收缩信用，让衰退预期部分自我实现（<a class="xref" href="chapter-03.html">第 3 章</a>将深入拆解银行资产负债表）。
+        </p>
+
+        <p>
+          在债券交易员和宏观量化研究者的日常语言里，曲线的动态变化还可以进一步按“利率涨跌方向（牛／熊）”和“斜率变陡还是变平（陡／平）”拆成四种标准情景：
+          <strong>牛陡</strong>（央行降息把短端砸得比长端更快，常见于衰退初期救市）；
+          <strong>熊陡</strong>（经济复苏、通胀抬头推升长端利率，短端仍按兵不动）；
+          <strong>熊平</strong>（央行加息把短端推高、同时压制长期增长预期，曲线趋平甚至走向倒挂）；
+          <strong>牛平</strong>（市场避险抢购长债，把长端利率压得比短端更低）。记住这四个词，看懂央行议息会议后的债市波动只需三秒钟。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">量化警示：倒挂是高胜率预警，不是精准“做空按钮”</span>
+          <p>
+            从首次倒挂到衰退落地，历史时滞通常在 6 至 24 个月之间（如 2022 年 7 月美债深度倒挂后，美股仍走出近两年牛市）。实证中，风险资产最剧烈的下杀往往不在刚倒挂时，而在长期倒挂后曲线突然<strong>迅速解除倒挂、重新变陡（牛陡）</strong>之际——那意味着经济已经真摔坏、央行被迫紧急降息救火。将期限利差纳入<a class="xref" href="chapter-09.html">第 9 章</a>宏观周期与跨资产配置模型时，必须同时刻画斜率水平与变化速度。
+          </p>
+        </div>
+
+        <h2>5. 信用评级、违约阶梯与信用利差周期</h2>
+        <p>
+          市场用<strong>信用评级</strong>把不同企业的违约风险标准化分级。评级阶梯在 <strong>BBB−（投资级底线）</strong> 与 <strong>BB＋（非投资级顶线）</strong> 之间划出一条悬崖：其上为投资级债券（Investment Grade），其下为高收益债（High Yield，俗称垃圾债）。从 AAA 到 CCC，历史违约概率并非线性上升，而是呈指数级跳升：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>信用评级</th>
+                <th>市场分层</th>
+                <th>5 年累计历史违约率（约）</th>
+                <th>正常时期信用利差</th>
+                <th>危机冲击期信用利差</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>AAA</td>
+                <td>最高投资级</td>
+                <td>0.1%</td>
+                <td>40 ～ 70 bps</td>
+                <td>120 ～ 200 bps</td>
+              </tr>
+              <tr>
+                <td>AA / A</td>
+                <td>中高等投资级</td>
+                <td>0.3% ～ 0.6%</td>
+                <td>70 ～ 120 bps</td>
+                <td>200 ～ 350 bps</td>
+              </tr>
+              <tr>
+                <td>BBB</td>
+                <td>投资级门槛</td>
+                <td>1.5% ～ 2.0%</td>
+                <td>130 ～ 190 bps</td>
+                <td>350 ～ 550 bps</td>
+              </tr>
+              <tr>
+                <td>BB</td>
+                <td>高收益债（堕落天使区）</td>
+                <td class="is-gold">6% ～ 8%</td>
+                <td class="is-gold">250 ～ 380 bps</td>
+                <td class="is-neg">650 ～ 1,000 bps</td>
+              </tr>
+              <tr>
+                <td>B</td>
+                <td>典型高收益债</td>
+                <td class="is-neg">17% ～ 20%</td>
+                <td class="is-gold">400 ～ 550 bps</td>
+                <td class="is-neg">900 ～ 1,500 bps</td>
+              </tr>
+              <tr>
+                <td>CCC 及以下</td>
+                <td>困境与违约边缘债</td>
+                <td class="is-neg">45% 以上</td>
+                <td class="is-neg">800 ～ 1,200 bps</td>
+                <td class="is-neg">1,800 bps 以上</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">综合标普与穆迪长期统计整理（100 bps ＝ 1 个百分点）。跨过 BBB 到 BB 分界线后，违约率与危机期利差均呈非线性跃升。</p>
+        </div>
+
+        <p>
+          这道分界线还制造出著名的<strong>“堕落天使”（Fallen Angels）</strong>现象：大量养老金与保险合同硬性禁止持有非投资级债券。某大企业一旦从 BBB− 降级为 BB＋，合规机构不计价格强制清仓，短期踩踏砸出的折价往往远超基本面真实恶化。观察中国境内信用债市场时，也需要注意一层本土差异：国内评级分布历史上严重向高端集中（大量发债主体集中在 AAA 与 AA＋），但随着 2014 年以来“刚性兑付”逐步打破，隐含市场定价已经形成了极其清晰的分层——同为国内评级的 AA 债，优质国企与高杠杆地产民企的二级市场真实信用利差可以相差数百乃至上千个基点，因此量化信用分析绝不能盲信外部字母标签，必须紧盯二级市场实时交易利差与企业自由现金流覆盖率。
+        </p>
+
+        <h3>经济下行时的剪刀差：无风险利率下行 × 信用利差走阔</h3>
+        <p>
+          结合<a class="xref" href="chapter-05.html">第 5 章</a>即将展开的核心定律——<strong>债券价格与收益率反向变动</strong>——就能看清危机降临时各类资产为何冰火两重天。衰退或危机爆发瞬间，两股资金洪流反向奔涌：避险资金疯狂涌向国债且央行紧急降息，把 <strong><var>r</var><sub>无风险</sub></strong> 大幅砸低（避险迁徙，Flight to Safety）；与此同时，企业现金流恶化、市场恐慌违约潮，把 <strong><var>s</var><sub>信用</sub></strong> 猛然拉宽数百个基点。
+        </p>
+        <ul>
+          <li><strong>主权国债：</strong>没有信用利差拖累，充分享受无风险利率下行带来的价格飙升，充当组合避风港。</li>
+          <li><strong>高等级信用债（AAA／AA）：</strong>无风险利率下行与信用利差小幅走阔部分互抵，净值相对稳健。</li>
+          <li><strong>高收益债（垃圾债）：</strong>信用利差暴涨 500 个基点以上，远超国债收益率 150 个基点的降幅，总收益率飙升导致价格重挫，风险特征高度靠拢股票。</li>
+          <li><strong>股票资产：</strong>股票是公司偿完所有债务后的剩余索取权（见<a class="xref" href="chapter-04.html">第 4 章</a>）。信用利差走阔既意味着企业融资趋紧、盈利预期下修（估值分子萎缩），又伴随风险溢价飙升（估值分母扩张），极易触发股债双分化里的股市大跌。</li>
+        </ul>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">给量化研究者的宏观仪表盘：三个高频固定收益信号</span>
+          <p>
+            步入<a class="xref" href="chapter-09.html">第 9 章</a>跨资产配置与<a class="xref" href="chapter-19.html">第 19 章</a>组合风控时，最值得接入系统的三个宏观特征全部出自本章：
+            <strong>① 10 年期国债收益率</strong>（全市场估值的无风险折现锚）；
+            <strong>② 10Y − 2Y 期限利差</strong>（刻画货币松紧与衰退预警）；
+            <strong>③ 高收益债信用利差（或国内 AA− 与 AAA 级信用利差）</strong>（比股市情绪更冷静的跨市场风险体温计）。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>信用将未来现金流承诺折现至当下，提升资源配置效率；但抵押品与信贷的正反馈也令信用扩张助推繁荣、信用收缩引发连锁衰退。</li>
+            <li>名义利率 ＝ 无风险基准（含期限溢价）＋ 信用利差 ＋ 流动性溢价。违约率 2%、回收率 40% 时，一阶估算利差 1.20%，精确由 98% 幸存者分摊缺口的打平利差约 1.29%，实际市场还会叠加风险溢价。</li>
+            <li>APR 随复利次数升高趋近连续复利上限 <var>e</var><sup><var>r</var></sup> − 1；贷款实务中按初始全额本金收手续费的平息分期才是重灾区——12 万元 24 期、月费率 0.5% 的真实年化 IRR 高达 11.13%（有效 APY 11.71%）。</li>
+            <li>收益率曲线综合反映市场对未来利率的预期与长久期期限溢价；10Y − 2Y 倒挂既汇总了降息预期，又压缩银行净息差进而收缩信贷，成为高胜率但具时滞的衰退预警器。</li>
+            <li>评级跌破 BBB 后违约率非线性跃升；危机冲击期避险资金压低无风险利率、恐慌抛盘推宽信用利差，造就国债大涨而高收益债与股市齐跌的经典剪刀差。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：1 年期无风险国债利率 2.5%，某高收益企业债 1 年违约率 5%、回收率 30%。按期望回报打平，一阶估算利差与精确打平利差各是多少？</summary>
+            <div class="quiz__a">
+              <p>
+                违约损失率 LGD ＝ 1 − 30% ＝ 70%。<strong>一阶估算：</strong>5% × 70% ＝ <strong>3.50%（350 bps）</strong>。<strong>精确方程：</strong>0.95 × (1 ＋ <var>r</var><sub>c</sub>) ＋ 0.05 × 0.30 ＝ 1.025，解得 <var>r</var><sub>c</sub> ≈ <strong>6.32%</strong>，精确打平信用利差 ＝ 6.32% − 2.50% ＝ <strong>3.82%（382 bps）</strong>，高出粗算 32 bps。违约率越高，忽略幸存者分摊带来的低估越显著。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某信用卡 12 期分期宣传“每月手续费 0.6%，年化 7.2%”。不跑代码如何快速口算真实年化成本？为何远超 7.2%？</summary>
+            <div class="quiz__a">
+              <p>
+                12 期平息分期的平均实际占用本金比例为 13 ÷ 24 ≈ 54.2%，口算真实年化约 7.2% × 24 ÷ 13 ≈ <strong>13.3%</strong>（用本章脚本精确求 IRR，单利年化 APR 为 <strong>13.03%</strong>，复利有效 APY 为 <strong>13.84%</strong>）。原因是你每月归还本金，银行却始终按初始 100% 本金收手续费。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：今天 1 年期国债收益率 4.0%、2 年期 3.5%（倒挂）。按纯预期假说，市场隐含的“明年 1 年期利率”是多少？</summary>
+            <div class="quiz__a">
+              <p>
+                由无套利条件 1.035<sup>2</sup> ＝ 1.04 × (1 ＋ <var>f</var><sub>1,2</sub>)，解得 <var>f</var><sub>1,2</sub> ＝ 1.071225 ÷ 1.04 − 1 ≈ <strong>3.00%</strong>。说明债市正押注未来一年央行降息约 100 bps；若计入正常正期限溢价，市场实际预期的降息幅度更大。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：同样是债券，为何经济危机瞬间美国 10 年期国债大涨，而 BB 级高收益公司债却随股市暴跌？</summary>
+            <div class="quiz__a">
+              <p>
+                债券价格与总收益率反向变动。危机瞬间国债受益于避险买盘与降息预期，无风险基准大降推动涨价；BB 级高收益债的信用利差与流动性溢价飙升几百个基点，远远盖过无风险利率下降的缓冲，总收益率暴涨、价格重挫，本质上暴露的是与股票同源的企业违约与流动性风险。
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此我们看清了信用、利率与收益率曲线如何给时间与风险定价。但全社会数百万亿元的广义货币与信用到底是谁制造出来的？短端无风险利率的开关又握在谁手里？翻到<a class="xref" href="chapter-03.html">第 3 章</a>，我们拆开商业银行的资产负债表和中央银行的货币水龙头。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

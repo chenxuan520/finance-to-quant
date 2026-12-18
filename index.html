@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>从金融零基础到量化研究者 · 面向计算机背景读者的金融与量化交互电子书</title>
+    <meta
+      name="description"
+      content="面向计算机背景读者的金融与量化交互电子书：从真实财富与货币讲起，一路拆解股票、债券、期货、期权、市场微结构、A 股制度、因子、数据工程、回测、机器学习、组合优化与四大主流策略；全书 30 章，配原创图解、12 个交互实验台与 6 套零依赖 Python 源码。"
+    />
+    <meta property="og:title" content="从金融零基础到量化研究者" />
+    <meta
+      property="og:description"
+      content="从真实财富与货币出发，一路拆解核心资产、交易制度、因子、回测、组合优化与四大主流策略；全书 30 章，配 12 个交互实验台与 6 套零依赖可运行 Python 代码。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://books.androidftp.top/finance/" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-cover>
+    <a
+      class="github-corner"
+      href="https://github.com/chenxuan520/finance-to-quant"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="在 GitHub 上查看源码"
+    >
+      <svg viewBox="0 0 250 250" aria-hidden="true">
+        <path class="github-corner__ribbon" d="M0 0l115 115h15l12 27 108 108V0z" />
+        <path
+          class="github-corner__arm"
+          d="M128 109c-15-9-9-19-9-19 3-7 2-11 2-11-1-7 3-2 3-2 4 5 2 11 2 11-3 10 5 15 9 16"
+        />
+        <path
+          class="github-corner__body"
+          d="M115 115s4 2 5 0l14-14c3-2 6-3 8-3-8-11-15-24 2-41 5-5 10-7 16-7 1-2 3-7 12-11 0 0 5 3 7 16 4 2 8 5 12 9s7 8 9 12c14 3 17 7 17 7-4 8-9 11-11 11 0 6-2 11-7 16-16 16-30 10-41 2 0 3-1 7-5 11l-12 11c-1 1 1 5 1 5z"
+        />
+      </svg>
+    </a>
+    <header class="cover">
+      <div class="cover__grid"></div>
+      <div class="cover__inner">
+        <p class="cover__eyebrow">面向计算机背景读者的金融与量化交互电子书</p>
+        <h1>从金融零基础到量化研究者</h1>
+        <p class="cover__lead">
+          从<strong>真实财富与货币</strong>讲起，一路拆解股票、债券、期货、期权、市场微结构、A 股制度、因子、数据工程、回测、机器学习、组合优化与四大主流策略；全书 30 章，配原创原理图解、<strong>12 个可拖动交互实验台</strong>与 <strong>6 套零依赖可运行 Python 量化代码</strong>。
+        </p>
+        <div class="cover__actions">
+          <a class="button button--primary" data-continue href="chapter-00.html">开始阅读</a>
+          <a class="button button--ghost" href="glossary.html">术语表</a>
+          <a class="button button--ghost" href="about.html">关于本书</a>
+        </div>
+        <p class="muted" style="margin-top: 1.4rem; font-size: 0.92rem">
+          阅读提示：全书按“直觉故事 → 原创图解与交互实验 → 手算推演 → 源码精讲 → 小结与思考”层层推进；支持全书搜索（<code>⌘K</code> / <code>Ctrl+K</code> 或 <code>/</code>）与键盘翻页（<code>j/k</code> 滚动，<code>h/l</code> 切章）。
+        </p>
+        <p class="muted" style="margin-top: 0.6rem; font-size: 0.88rem">
+          在线阅读：
+          <a class="xref" href="https://books.androidftp.top/finance/" target="_blank" rel="noopener">books.androidftp.top/finance</a>（国内加速）
+          ·
+          <a class="xref" href="https://chenxuan520.github.io/finance-to-quant/" target="_blank" rel="noopener">GitHub Pages</a>
+          ·
+          <a class="xref" href="https://github.com/chenxuan520/finance-to-quant" target="_blank" rel="noopener">GitHub 源码</a>
+        </p>
+      </div>
+    </header>
+
+    <main class="toc-section" id="toc">
+      <h2>全书目录</h2>
+      <p class="toc-section__hint">
+        第 0–26 章沿“金融底层 → 核心资产 → 市场机器 → 量化核心 → 策略谱系 → 代码实战”一条主线逐层打通，第 27–29 章补上三篇硬核番外：国家兴衰经济学、金融危机四百年与个人金融底盘；标有“核心”的 8 章是资产定价与量化工程的关键枢纽。
+      </p>
+
+      <p class="toc-part">第一部分 · 金融底层：钱、信用与银行</p>
+      <div class="toc-grid">
+        <a class="toc-card reveal" href="chapter-00.html">
+          <span class="toc-card__num">第 0 章</span>
+          <span class="toc-card__title">导论：这本书到底在讲什么</span>
+          <span class="toc-card__desc">从只有鱼的小岛出发，分清真实财富与货币，看懂跨期借贷、价格四层驱动与全书学习地图。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-01.html">
+          <span class="toc-card__num">第 1 章</span>
+          <span class="toc-card__title">货币、通胀与时间价值</span>
+          <span class="toc-card__desc">货币拓扑降维、费雪方程式与真实利率、复利终值与现金流折现母公式。配复利通胀交互实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-02.html">
+          <span class="toc-card__num">第 2 章</span>
+          <span class="toc-card__title">信用、利率与收益率曲线</span>
+          <span class="toc-card__desc">利率三层定价、APR/APY 与消费贷真实 IRR 陷阱、国债收益率曲线倒挂与信用利差周期。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-03.html">
+          <span class="toc-card__num">第 3 章</span>
+          <span class="toc-card__title">银行、央行与货币创造</span>
+          <span class="toc-card__desc">银行 T 型账本、货币乘数、硅谷银行 48 小时倒闭复盘、利率走廊与影子银行。配银行挤兑实验台。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第二部分 · 核心资产：现金流、权利与定价</p>
+      <div class="toc-grid">
+        <a class="toc-card toc-card--core reveal" href="chapter-04.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 4 章</span>
+          <span class="toc-card__title">股票与公司估值</span>
+          <span class="toc-card__desc">剩余索取权、融资稀释与公司行为、PE/PB/EV/EBITDA 与杜邦 ROE、DCF 绝对估值。配 DCF 估值实验台。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-05.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 5 章</span>
+          <span class="toc-card__title">债券：确定性现金流与利率敏感度</span>
+          <span class="toc-card__desc">全价与净价、到期收益率 YTM、麦考利与修正久期、正负凸性曲线及可转债拆解。配债券定价实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-06.html">
+          <span class="toc-card__num">第 6 章</span>
+          <span class="toc-card__title">基金、指数与 ETF 套利机制</span>
+          <span class="toc-card__desc">基金净值与复权、指数加权与除数修正、ETF 一二级市场实物申赎套利，以及 TWR 与 MWR 剪刀差。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-07.html">
+          <span class="toc-card__num">第 7 章</span>
+          <span class="toc-card__title">期货、远期与杠杆保证金</span>
+          <span class="toc-card__desc">中央对手方清算、持有成本与基差、逐日盯市 5 日保证金账本、期限结构展期损益与负油价复盘。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-08.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 8 章</span>
+          <span class="toc-card__title">期权：非线性收益与波动率定价</span>
+          <span class="toc-card__desc">四种基础头寸折线、看涨—看跌平价、Black-Scholes 动态对冲、波动率微笑、希腊字母与雪球解剖。配期权盈亏实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-09.html">
+          <span class="toc-card__num">第 9 章</span>
+          <span class="toc-card__title">跨资产与宏观传导：汇率、黄金与周期</span>
+          <span class="toc-card__desc">利率平价与不可能三角、黄金实际利率锚与商品周期、REITs、美林时钟及金融危机传导链。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第三部分 · 市场机器：交易制度与数据</p>
+      <div class="toc-grid">
+        <a class="toc-card toc-card--core reveal" href="chapter-10.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 10 章</span>
+          <span class="toc-card__title">市场微结构：订单簿、撮合与滑点</span>
+          <span class="toc-card__desc">限价订单簿、连续竞价与集合竞价撮合、价差滑点与冲击成本平方根法则、做市商与逆向选择。配订单簿实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-11.html">
+          <span class="toc-card__num">第 11 章</span>
+          <span class="toc-card__title">A 股交易制度与账户账本</span>
+          <span class="toc-card__desc">券商交易所中登链路、T+1 资金股票状态机、四板块涨跌停约束、两融费率账单及退市全周期。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-12.html">
+          <span class="toc-card__num">第 12 章</span>
+          <span class="toc-card__title">行情数据、复权与财务报表</span>
+          <span class="toc-card__desc">逐笔到 K 线聚合、前/后复权因子计算、三张财报勾稽打平、公告日错位、TTM 拼接与财务排雷四指标。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-13.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 13 章</span>
+          <span class="toc-card__title">收益、风险、组合分散与凯利公式</span>
+          <span class="toc-card__desc">波动率拖累与 CAGR、最大回撤与 CVaR、四大风险调整标尺、马科维茨有效前沿与凯利仓位。配有效前沿与凯利双实验台。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第四部分 · 量化核心：因子、数据与回测</p>
+      <div class="toc-grid">
+        <a class="toc-card reveal" href="chapter-14.html">
+          <span class="toc-card__num">第 14 章</span>
+          <span class="toc-card__title">有效市场、行为金融与超额收益来源</span>
+          <span class="toc-card__desc">有效市场三种形态、信息租金悖论、CAPM 与 Fama–French 拆解、前景理论及超额收益三大合法来源。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-15.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 15 章</span>
+          <span class="toc-card__title">因子研究：构建、标准化与 IC 检验</span>
+          <span class="toc-card__desc">六大因子家族、去极值标准化与行业市值中性化、IC/RankIC/ICIR 与五组分层，精讲 <code>ex01_factors.py</code>。配因子 IC 实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-16.html">
+          <span class="toc-card__num">第 16 章</span>
+          <span class="toc-card__title">量化数据工程：点时数据与样本切分</span>
+          <span class="toc-card__desc">点时可见性（PIT）铁律、幸存者偏差与动态成分池、无泄漏预测标签，以及 Purged &amp; Embargoed 时序切分。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-17.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 17 章</span>
+          <span class="toc-card__title">回测引擎：撮合假设、成本与过拟合</span>
+          <span class="toc-card__desc">T+1 撮合约束、精讲 <code>ex03_lookahead.py</code> 揭穿未来函数、四档成本压测、资金容量与 DSR 多重检验。配成本与过拟合双实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-18.html">
+          <span class="toc-card__num">第 18 章</span>
+          <span class="toc-card__title">量化里的机器学习：线性、树与深度模型</span>
+          <span class="toc-card__desc">金融低信噪比本质、岭回归与 Lasso 基线、GBDT 过拟合护栏、深度与大模型真实版图及 PSI/IC 衰减监控。</span>
+        </a>
+        <a class="toc-card toc-card--core reveal" href="chapter-19.html">
+          <span class="toc-card__badge">核心</span>
+          <span class="toc-card__num">第 19 章</span>
+          <span class="toc-card__title">组合优化、风险模型与交易执行</span>
+          <span class="toc-card__desc">带换手惩罚的均值—方差优化、Barra 结构化风险模型、风险平价源码 <code>ex05_portfolio_opt.py</code>、TWAP/VWAP 拆单与三道风控硬闸门。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第五部分 · 量化策略谱系</p>
+      <div class="toc-grid">
+        <a class="toc-card reveal" href="chapter-20.html">
+          <span class="toc-card__num">第 20 章</span>
+          <span class="toc-card__title">指数增强策略：跟踪误差与风格约束</span>
+          <span class="toc-card__desc">四大主流策略站队、Beta 与 Alpha 拆解、300/500/1000 战场对比、主动管理基本定律及“空气指增”风格漂移教训。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-21.html">
+          <span class="toc-card__num">第 21 章</span>
+          <span class="toc-card__title">市场中性策略：Beta 对冲与基差账本</span>
+          <span class="toc-card__desc">精确 Beta 对冲手数、千万级建仓与追保账本、负基差贴水黑洞、DMA 双刃剑与三大爆雷复盘。配 Beta 对冲实验台。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-22.html">
+          <span class="toc-card__num">第 22 章</span>
+          <span class="toc-card__title">CTA 趋势跟踪与套利策略</span>
+          <span class="toc-card__desc">趋势跟踪与危机 Alpha、波动率目标定仓、精讲 <code>ex06_cta_trend.py</code> 多品种回测、协整配对交易与 LTCM 崩盘教训。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-23.html">
+          <span class="toc-card__num">第 23 章</span>
+          <span class="toc-card__title">高频交易、量化产品与合规边界</span>
+          <span class="toc-card__desc">电子做市与延迟套利、2010 美股闪电崩盘、私募高水位线与净值防坑指南、程序化交易监管框架与四道事前合规闸门。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第六部分 · 从零代码实战</p>
+      <div class="toc-grid">
+        <a class="toc-card reveal" href="chapter-24.html">
+          <span class="toc-card__num">第 24 章</span>
+          <span class="toc-card__title">实战一：从零写完指数增强回测引擎</span>
+          <span class="toc-card__desc">逐行精讲 <code>common.py</code>、<code>ex02_index_enhance.py</code> 与会计级单元测试，跑通开盘先卖后买账本与成本敏感性实验。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-25.html">
+          <span class="toc-card__num">第 25 章</span>
+          <span class="toc-card__title">实战二：市场中性模拟盘与对冲账本</span>
+          <span class="toc-card__desc">逐行精讲 <code>ex04_neutral.py</code>，手算股票与期货保证金联合总账、A 股真实数据适配器骨架、实现落差拆解与毕业门槛。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-26.html">
+          <span class="toc-card__num">第 26 章</span>
+          <span class="toc-card__title">实战三：从模拟盘到小实盘的上线检查</span>
+          <span class="toc-card__desc">模拟盘与小实盘五大鸿沟、订单幂等性与日常运维流水线、停机降仓硬规则、十项上线检查表与量化作品集路线。</span>
+        </a>
+      </div>
+
+      <p class="toc-part">第七部分 · 番外</p>
+      <div class="toc-grid">
+        <a class="toc-card reveal" href="chapter-27.html">
+          <span class="toc-card__num">第 27 章</span>
+          <span class="toc-card__title">国家为什么有穷有富：增长、陷阱与人口周期</span>
+          <span class="toc-card__desc">从比较优势、索洛模型与全要素生产率拆解国家增长引擎，看懂财政乘数、挤出效应、刘易斯拐点、中等收入陷阱、荷兰病与资产负债表衰退的宏观底层逻辑。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-28.html">
+          <span class="toc-card__num">第 28 章</span>
+          <span class="toc-card__title">危机四百年：从郁金香狂热到硅谷银行</span>
+          <span class="toc-card__desc">横跨郁金香狂热、南海泡沫、1929 大萧条、1987 黑色星期一、亚洲金融风暴、2008 次贷与硅谷银行挤兑，用明斯基时刻、债务—通缩螺旋与流动性踩踏解剖危机周期。</span>
+        </a>
+        <a class="toc-card reveal" href="chapter-29.html">
+          <span class="toc-card__num">第 29 章</span>
+          <span class="toc-card__title">个人金融底盘：保险、社保与家庭分桶</span>
+          <span class="toc-card__desc">风险四象限与四张纯保障保单、用 IRR 拆穿储蓄险话术、五险一金与养老三支柱，以及现金流四桶法与动态再平衡。</span>
+        </a>
+        <a class="toc-card toc-card--appendix reveal" href="glossary.html">
+          <span class="toc-card__num">附录</span>
+          <span class="toc-card__title">术语表</span>
+          <span class="toc-card__desc">百余条核心金融与量化名词一句话讲清，逐条直链对应章节；正文蓝色虚线词亦可随时点击弹出释义。</span>
+        </a>
+        <a class="toc-card toc-card--appendix reveal" href="about.html">
+          <span class="toc-card__num">关于</span>
+          <span class="toc-card__title">关于本书</span>
+          <span class="toc-card__desc">写作初衷、多节点在线地址、免责声明、勘误反馈与内容/代码双重许可说明。</span>
+        </a>
+      </div>
+
+      <hr />
+      <p class="center muted">
+        配套代码：6 套零第三方依赖 Python 量化教学脚本与单元测试位于仓库
+        <code>examples/</code> 目录，运行 <code>python3 examples/run_all.py</code> 即可一键验证。
+      </p>
+      <p class="center muted" style="font-size: 0.9rem">
+        © chenxuan · 《从金融零基础到量化研究者》电子书内容采用
+        <a class="xref" href="about.html">CC BY-NC-SA 4.0</a> 授权，代码采用 MIT License。
+        发现错误或有改进建议？欢迎到
+        <a class="xref" href="https://github.com/chenxuan520/finance-to-quant/issues" target="_blank" rel="noopener">GitHub Issues</a>
+        反馈。
+      </p>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

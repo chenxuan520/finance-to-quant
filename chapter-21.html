@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 21 章 · 市场中性策略：Beta 对冲与基差账本 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="把指数增强里的市场方向 Beta 彻底切掉：推导精确 Beta 对冲手数公式，完整手算 1,000 万元建仓与追保资金账本，拆解负基差贴水黑洞与净收益公式，通过 Beta 对冲交互实验台与三大历史爆雷场景彻底打破中性无风险神话。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="21">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 21 章 · 第五部分 · 量化策略谱系</p>
+        <h1>市场中性策略：Beta 对冲与基差账本</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-20.html">第 20 章</a>里，一只优秀指数增强每年靠选股能挖出 8%–12% 的超额 Alpha，但因满仓股票带着 1.0 的市场 Beta，熊市照样大跌 20%。稳健资金自然会追问：<strong>能不能用衍生品把大盘涨跌那一半精准切掉，只留纯粹的选股超额？</strong>这就是国内量化绝对收益的另一根顶梁柱——<span class="term">市场中性策略（Market Neutral / Alpha Strategy）</span>。可金融市场从不派发免费的盾牌：把大盘方向风险赶出门外后，<strong>资金利用率折损、股指期货贴水失血、暴涨追保缺口与风格错配双杀</strong>，会立刻从后门潜入你的账本。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>市场中性如何把 <code>R<sub>指增</sub> = β<sub>p</sub>·R<sub>基准</sub> + α</code> 中的大盘 Beta 切掉，以及它“低波动绝对收益”而非“牛市跑赢大盘”的产品定位；</li>
+            <li>精确的 <strong>Beta 对冲公式</strong>与股指期货合约手数计算（IF / IH / IC / IM 乘数口径），并一分不差手算一笔 <strong>1,000 万元</strong>中性产品的建仓与暴涨追保账本；</li>
+            <li>吃掉 Alpha 的隐形黑洞——A 股 IC / IM 常年深度<strong>负基差贴水</strong>的成因、到期收敛扣血机制，以及真实净收益公式 <code>R<sub>net</sub> = u·(α − c<sub>stock</sub> − d<sub>basis</sub>) + (1 − u)·r<sub>cash</sub></code>；</li>
+            <li>在 <strong>Beta 对冲交互实验台</strong>上亲手推演超额、贴水、大盘暴涨与保证金追保缺口的实时联动；</li>
+            <li>彻底打破“中性等于无风险”神话：复盘 <strong>2024 年 2 月微盘错配双杀、2014 年底与 2024 年 9 月底暴涨逼空升水、2015 年限仓瘫痪</strong>三大爆雷场景，看清融券 T+0、DMA 杠杆双刃剑与动态对冲红线。</li>
+          </ul>
+        </section>
+
+        <h2>1. 市场中性：把大盘方向“剥离”出去，只留纯粹 Alpha</h2>
+        <p>
+          市场中性与上一章的指数增强本质上是同一枚硬币的两面。多头股票组合收益率可写为 <code>R<sub>多头</sub> = β<sub>p</sub>·R<sub>基准</sub> + α</code>。只要我们在买入这篮子多头股票的同时，通过股指期货（<a class="xref" href="chapter-07.html">第 7 章</a>）或融券（<a class="xref" href="chapter-11.html">第 11 章</a>）<strong>卖空等风险暴露的基准指数空头</strong>（收益为 <code>−β<sub>p</sub>·R<sub>基准</sub></code>），多空相加便在代数上干净利落地抵消了大盘涨跌：
+        </p>
+        <div class="mathblock reveal">
+          <var>R</var><sub>中性理想</sub> = (<var>β</var><sub>p</sub> · <var>R</var><sub>基准</sub> + <var>α</var>) − <var>β</var><sub>p</sub> · <var>R</var><sub>基准</sub> = <var>α</var>
+          <span class="label">理想无摩擦状态下，无论大盘暴涨 30% 还是腰斩 30%，组合净收益只取决于多头相对基准的选股超额 α</span>
+        </div>
+        <p>
+          为了把<a class="xref" href="chapter-06.html">第 6 章</a>、<a class="xref" href="chapter-20.html">第 20 章</a>与本章三类股票策略彻底区隔清楚，我们把它们放进同一张特征对照表里：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>策略形态</th>
+                <th>大盘 Beta 暴露</th>
+                <th>收益核心公式</th>
+                <th>典型年化波动</th>
+                <th>多头资金利用率</th>
+                <th>核心定位与痛点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>被动宽基 ETF</strong><br />（<a class="xref" href="chapter-06.html">第 6 章</a>）</td>
+                <td>≈ 1.00</td>
+                <td><code>R<sub>基准</sub> − 极低管理费</code></td>
+                <td>18%–25%</td>
+                <td>≈ 99%</td>
+                <td>零选股门槛吃大盘方向；熊市照单全收</td>
+              </tr>
+              <tr>
+                <td><strong>指数增强</strong><br />（<a class="xref" href="chapter-20.html">第 20 章</a>）</td>
+                <td>≈ 1.00</td>
+                <td><code>R<sub>基准</sub> + α<sub>超额</sub></code></td>
+                <td>18%–25%</td>
+                <td>95%–100%</td>
+                <td>牛市比大盘更猛、熊市少跌；仍扛大盘系统性回撤</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>市场中性</strong><br />（本章主角）</td>
+                <td class="is-pos">≈ 0.00</td>
+                <td><code>u·(α − c − d<sub>basis</sub>) + (1−u)·r<sub>cash</sub></code></td>
+                <td class="is-pos"><strong>4%–8%</strong></td>
+                <td class="is-gold"><strong>70%–80%</strong></td>
+                <td><strong>低波动绝对收益</strong>；怕深贴水、暴涨追保与风格错配</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 21-1：宽基 ETF、指数增强与市场中性核心画像对比。中性策略牺牲牛市弹性，换取与大盘涨跌脱钩的低波绝对收益。</p>
+        </div>
+
+        <p>
+          正因如此，千万不要拿牛市里的股票多头去羞辱市场中性：当沪深 300 或中证 500 走出暴涨 40% 的大牛市，规范中性产品全年可能只稳稳收红 <strong>6%–9%</strong>——这不是策略失效，而是对冲机制如约履职的结果。正如本书代码 <code>examples/ex04_neutral.py</code>（及<a class="xref" href="chapter-25.html">第 25 章</a>完整模拟盘实战）所验证的，对冲把股票组合原本剧烈的方向波动大幅压缩，使产品在保险委外、FOF 底仓以及家庭稳健资产配置（<a class="xref" href="chapter-29.html">第 29 章</a>）中承担“类固收增强”的压舱石职责。
+        </p>
+
+        <h2>2. 精确的 Beta 对冲公式与 1,000 万元建仓资金账本</h2>
+        <p>
+          很多初学者做中性回测时，顺手按“100 万多头配 100 万空头”的 1:1 名义市值等额对冲。这在实盘里往往并不中性：量化选出的多头股票组合常常带有中高弹性特征，相对基准指数的贝塔 <var>β</var><sub>p</sub> 可能是 <strong>1.05、1.15 甚至 1.25</strong>！若 <var>β</var><sub>p</sub> = 1.15 却只按 1.0 市值做空，组合依然裸露 +0.15 净多头，大盘暴跌 20% 照样白亏 3%。严格对冲必须按<strong>风险等价（Beta 等价）</strong>计算空头名义价值与股指期货手数：
+        </p>
+        <div class="mathblock reveal">
+          <var>V</var><sub>空头名义</sub> = <var>β</var><sub>p</sub> · <var>V</var><sub>多头</sub>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+          <var>N</var> = <span class="frac"><span><var>β</var><sub>p</sub> · <var>V</var><sub>多头</sub></span><span><var>F</var> × <var>M</var></span></span>
+          <span class="label">F 为期货合约点位；M 为中金所合约乘数：IF（沪深 300）= 300、IH（上证 50）= 300、IC（中证 500）= 200、IM（中证 1000）= 200 元/点</span>
+        </div>
+        <p>
+          其中组合贝塔 <var>β</var><sub>p</sub> 既可由过去 60–120 个交易日组合模拟收益对指数回归估计，也可通过多因子风险模型将个股事前预测 Beta 按持仓权重加权求和 <code>β<sub>p</sub> = ∑ w<sub>i</sub>·β<sub>i</sub></code>。实盘中还必须盯着<strong>贝塔漂移（Beta Drift）</strong>：行情涨跌会改变多头股票与空头期货的相对市值，市场风格切换也会让个股 Beta 发生跳变，因此机构通常设定一条自动化再平衡触发带——一旦残余净敞口 <code>|V<sub>多头</sub>·β<sub>p</sub> − V<sub>空头</sub>| / 总净值</code> 超过 3%，立刻加减 1 手期货合约把敞口拉回零轴。
+        </p>
+
+        <h3>完整手算：1,000 万元市场中性产品的建仓与追保账本</h3>
+        <p>
+          把公式落到每一分真金白银上。设产品初始总规模正好 <strong>1,000.0 万元</strong>，划拨 <strong>750.0 万元</strong>买入一篮子多因子股票（经风险模型测算，相对中证 500 指数的 <strong><var>β</var><sub>p</sub> = 1.05</strong>），计划用中金所中证 500 股指期货 <strong>IC = 5,500 点</strong>（合约乘数 200 元/点、期货公司收取交易保证金比例 <strong>15%</strong>）进行对冲。逐行入账核对：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>账本科目</th>
+                <th>计算过程</th>
+                <th>金额 / 数值</th>
+                <th>占总规模比例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>产品初始总资金</strong></td>
+                <td>全部可支配自有净资产</td>
+                <td class="is-gold">1,000.00 万元</td>
+                <td>100.00%</td>
+              </tr>
+              <tr>
+                <td><strong>① 股票多头现货仓位（<var>V</var><sub>多头</sub>）</strong></td>
+                <td>按目标利用率 75% 买入一篮子股票</td>
+                <td class="is-pos">750.00 万元</td>
+                <td class="is-pos">75.00%</td>
+              </tr>
+              <tr>
+                <td>理论所需空头名义（<var>V</var><sub>空头*</sub>）</td>
+                <td><var>β</var><sub>p</sub> × <var>V</var><sub>多头</sub> = 1.05 × 750.00</td>
+                <td>787.50 万元</td>
+                <td>78.75%（名义）</td>
+              </tr>
+              <tr>
+                <td>单手 IC 合约名义（<var>F</var> × <var>M</var>）</td>
+                <td>5,500 点 × 200 元/点</td>
+                <td>110.00 万元/手</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>理论手数与取整下单手数</td>
+                <td>787.50 ÷ 110.00 = 7.159 手 → 取整做空</td>
+                <td class="is-gold">7 手 IC 空头</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>实际空头名义与残余敞口</td>
+                <td>7 × 110.00 = 770.00 万；残余 787.50 − 770.00</td>
+                <td>770.00 万（残余 +17.50 万）</td>
+                <td>净 Beta ≈ +0.0175</td>
+              </tr>
+              <tr>
+                <td><strong>② 期货交易保证金占用</strong></td>
+                <td>770.00 万元 × 15% 保证金比例</td>
+                <td class="is-gold">115.50 万元</td>
+                <td>11.55%</td>
+              </tr>
+              <tr>
+                <td><strong>③ 追保现金缓冲垫 + 货基/逆回购</strong></td>
+                <td>1,000.00 − 750.00 − 115.50</td>
+                <td class="is-pos">134.50 万元</td>
+                <td>13.45%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 21-2：1,000 万元中证 500 市场中性建仓资金账本（IC = 5,500 点，保证金 15%，多头 Beta = 1.05）。</p>
+        </div>
+
+        <p>
+          <strong>既然保证金只占 115.50 万，为什么要白白留着 134.50 万现金垫不拿去买股票？</strong>只要明白期货的<strong>当日无负债盯市结算</strong>与 A 股的 <strong>T+1 资金交收错配</strong>，背后冷汗瞬间冒出来！假设次周政策突发重大利好，中证 500 一周暴力拉升 <strong>+15%</strong>：
+        </p>
+        <ul>
+          <li><strong>期货端（当日盘后直接扣真金白银）</strong>：7 手 IC 空头（名义 770 万）上涨 15% 产生 <code>770 × 15% = 115.50 万元</code> 亏损，交易所盘后直接从期货账户划走；同时合约市值膨胀至 <code>770 × 1.15 = 885.50 万元</code>，按 15% 收取的维持保证金同步升至 <code>132.825 万元</code>（比建仓时多占 <strong>17.325 万元</strong>）。短短一周，期货账户一共要额外吞掉 <code>115.50 + 17.325 = 132.825 万元</code> 现金！</li>
+          <li><strong>股票端（浮盈远水解不了近渴）</strong>：同期 750 万股票多头确实大赚约 <code>750 × 1.05 × 15% = 118.125 万元</code>，可股票市值<strong>不能直接划转充当期货保证金</strong>，哪怕忍痛砸盘卖股套现，A 股也规定资金须等到 <strong>T+1 日</strong>才能银证转出到银行、再转进期货账户（<a class="xref" href="chapter-11.html">第 11 章</a>）！</li>
+        </ul>
+        <p>
+          看清这组账目：刚才那笔厚实的 <strong>134.50 万</strong>追保现金垫，仅仅一轮 +15% 急涨就被吞掉 <strong>132.825 万</strong>，只剩最后 <strong>1.675 万</strong>的喘息缝隙！若是某天中证 500 先涨 +3%、空头名义升至 793.10 万且期货端从可用资金里扣走 <code>770×3% + 3.465 = 26.565 万</code>，次日回落 −2% 又释放约 <strong>18.24 万</strong>（<code>793.10×2%×1.15</code>）回可用余额，平时靠这层现金垫周转如丝般顺滑；一旦贪心把股票仓位拉到 85%、只留薄薄一层现金，大盘暴涨还没走完一半，期货公司风控就会直接把你的空头强行平仓——<strong>在牛市里被自己逼爆仓！</strong>这就是常规无杠杆市场中性多头资金利用率 <var>u</var> 只能卡在 <strong>70%–80%</strong>（本例 75.0%）的铁律原因。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 400" role="img" aria-label="1000万元市场中性产品资金切分与大盘下跌10%时的多空现金流对冲抵消瀑布图">
+              <defs>
+                <marker id="ch21-arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <!-- 上半部分：1000 万资金切分横条 -->
+              <text x="48" y="28" fill="#eef4ff" font-size="13.5" font-weight="700">一、1,000 万元总资产资金切分（资金利用率 u = 75.0%，另 25.0% 为对冲安全底座）</text>
+
+              <rect x="48" y="44" width="468" height="46" rx="8" fill="rgba(106,195,255,0.22)" stroke="#6ac3ff" stroke-width="1.6" />
+              <text x="282" y="64" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="700">股票多头现货：750.0 万（75.0%）</text>
+              <text x="282" y="81" text-anchor="middle" fill="#b6c5e1" font-size="10.8">Beta = 1.05 · 暴露 787.5 万大盘风险 + 产生选股 Alpha</text>
+
+              <rect x="520" y="44" width="70" height="46" rx="6" fill="rgba(240,201,106,0.22)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="555" y="63" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">保证金</text>
+              <text x="555" y="80" text-anchor="middle" fill="#eef4ff" font-size="10.5">115.5 万</text>
+
+              <rect x="594" y="44" width="78" height="46" rx="6" fill="rgba(142,240,209,0.2)" stroke="#8ef0d1" stroke-width="1.6" />
+              <text x="633" y="63" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">追保现金</text>
+              <text x="633" y="80" text-anchor="middle" fill="#eef4ff" font-size="10.5">134.5 万</text>
+
+              <line x1="555" y1="90" x2="555" y2="108" stroke="#f0c96a" stroke-width="1.5" marker-end="url(#ch21-arr)" />
+              <rect x="280" y="110" width="420" height="30" rx="8" fill="rgba(240,201,106,0.1)" stroke="rgba(240,201,106,0.45)" stroke-width="1.1" />
+              <text x="490" y="129" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">115.5 万保证金 ÷ 15% = 撬动 770.0 万 IC 空头（7 手 @ 5,500 点）</text>
+
+              <line x1="48" y1="158" x2="672" y2="158" stroke="#223454" stroke-width="1.2" />
+
+              <!-- 下半部分：大盘跌 -10%、选股超额 +2.4% 时的损益对冲瀑布图 -->
+              <text x="48" y="182" fill="#eef4ff" font-size="12" font-weight="700">二、多空现金流对冲瀑布图（设大盘跌 −10%、多头超额 +2.4%、贴水与净成本 −6.25 万）</text>
+
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="78" y1="203.2" x2="672" y2="203.2" />
+                <line x1="78" y1="292.8" x2="672" y2="292.8" />
+                <line x1="78" y1="337.6" x2="672" y2="337.6" />
+              </g>
+              <line x1="78" y1="248" x2="674" y2="248" stroke="#6f86a8" stroke-width="1.6" />
+              <line x1="78" y1="196" x2="78" y2="352" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="70" y="207">+40万</text>
+                <text x="70" y="252">0万</text>
+                <text x="70" y="297">−40万</text>
+                <text x="70" y="342">−80万</text>
+              </g>
+
+              <rect x="104" y="248.0" width="84" height="88.2" rx="5" fill="rgba(255,143,163,0.72)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="146" y="352" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">−78.75 万</text>
+              <text x="146" y="376" text-anchor="middle" fill="#b6c5e1" font-size="11">多头 Beta 亏损</text>
+
+              <line x1="188" y1="336.2" x2="218" y2="336.2" stroke="#46587a" stroke-width="1" stroke-dasharray="3 3" />
+
+              <rect x="218" y="316.0" width="84" height="20.2" rx="4" fill="rgba(142,240,209,0.75)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="260" y="309" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">+18.00 万</text>
+              <text x="260" y="376" text-anchor="middle" fill="#b6c5e1" font-size="11">选股 Alpha</text>
+
+              <line x1="302" y1="316.0" x2="332" y2="316.0" stroke="#46587a" stroke-width="1" stroke-dasharray="3 3" />
+
+              <rect x="332" y="229.8" width="84" height="86.2" rx="5" fill="rgba(106,195,255,0.72)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="374" y="221" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">+77.00 万</text>
+              <text x="374" y="376" text-anchor="middle" fill="#b6c5e1" font-size="11">IC 空头对冲盈利</text>
+
+              <line x1="416" y1="229.8" x2="446" y2="229.8" stroke="#46587a" stroke-width="1" stroke-dasharray="3 3" />
+
+              <rect x="446" y="229.8" width="84" height="7.0" rx="2" fill="rgba(240,201,106,0.85)" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="488" y="221" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">−6.25 万</text>
+              <text x="488" y="376" text-anchor="middle" fill="#b6c5e1" font-size="11">贴水与成本净拖累</text>
+
+              <line x1="530" y1="236.8" x2="560" y2="236.8" stroke="#46587a" stroke-width="1" stroke-dasharray="3 3" />
+
+              <rect x="560" y="236.8" width="90" height="11.2" rx="4" fill="#8ef0d1" stroke="#eef4ff" stroke-width="1.2" />
+              <text x="605" y="218" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">+10.00 万</text>
+              <text x="605" y="232" text-anchor="middle" fill="#eef4ff" font-size="10.2">（绝对收益 +1.0%）</text>
+              <text x="605" y="376" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">账户净盈亏</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 21-1：1,000 万元市场中性资金结构与大盘下跌 −10% 时的对冲瀑布图。股票端 −78.75 万 Beta 亏损被 IC 空头 +77.00 万盈利几乎完全抹平（仅留 −1.75 万取整残余），扣去贴水与费用后仍从 +18.00 万 Alpha 中落袋 +10.00 万正收益。</p>
+        </div>
+
+        <h2>3. 吃掉 Alpha 的隐形黑洞：负基差贴水与净收益账本</h2>
+        <p>
+          瀑布图里那块看似不起眼的 <strong>−6.25 万贴水与成本拖累</strong>，正是决定中国所有市场中性产品生死存亡的真正命门。许多照搬海外零基差回测的策略一上 A 股实盘就颗粒无收，罪魁祸首正是 A 股股指期货常年如影随形的<span class="term">负基差贴水（Negative Basis / Discount）</span>。
+        </p>
+
+        <h3>3.1 为什么 IC 与 IM 历史上常年深度贴水（年化 5%–12%）？</h3>
+        <p>
+          按期货定价口径（<a class="xref" href="chapter-07.html">第 7 章</a>），定义<strong>基差 = 期货价格 <var>F</var> − 现货指数 <var>S</var></strong>。当 <code>F &lt; S</code> 时为<strong>贴水（负基差）</strong>，<code>F &gt; S</code> 为<strong>升水（正基差）</strong>；折算成年化贴水率为 <code>d<sub>basis</sub> = [(S − F) / S] × (365 / 残余自然日)</code>。在欧美股市，无风险利率高于股息率且融券顺畅，标普 500 期货常年略微升水，做空对冲甚至能白赚息差；而中国 A 股的中证 500（IC）与中证 1000（IM）股指期货历史上常年深贴水 <strong>5%–12%</strong>，背后有四重结构性原因：
+        </p>
+        <ol>
+          <li><strong>成分股分红除息折价</strong>：股票分红除息会自然压低现货指数，期货多头不收股息，因此每年 4–8 月期货天然包含约 <strong>1.5%–2.5%</strong> 的分红贴水；</li>
+          <li><strong>对冲空头需求极度拥挤</strong>：数千亿市场中性产品加上发行规模庞大的雪球结构化期权对冲盘（券商交易台需在 IC / IM 上持续动态做空）全部挤在股指期货空头端，卖盘压力远超自然多头；</li>
+          <li><strong>反向期现套利走廊半堵塞</strong>：当期货严重低于现货时，套利者本该“买期货 + 融券卖空一篮子成分股”将价差拉平，但 A 股融券费率高（年化 4%–10%）且 500/1000 只成分券源极度不全，反向套利难以放量；</li>
+          <li><strong>“多头吃贴水”接盘容量有限</strong>：低迷行情中，用买入贴水期货叠加固收来“合成指增”的多头资金远不够消化避险空头。</li>
+        </ol>
+
+        <h3>3.2 到期收敛机制与“超额 vs 贴水”剪刀差</h3>
+        <p>
+          用手算一遍就能看穿滚贴水如何按月扣血：假设今天中证 500 现货 <strong><var>S</var><sub>0</sub> = 5,500 点</strong>，距交割尚余 <strong>30 个自然日</strong>的当月 IC 期货报 <strong><var>F</var><sub>0</sub> = 5,456 点</strong>（贴水 44 点，即单月折价 <strong>0.80%</strong>，年化贴水率 <code>0.80% × (365 / 30) ≈ 9.73%</code>）。30 天后交割日，假设现货指数纹丝不动仍为 <strong>5,500 点</strong>，中金所现金交割规则强制期货到期价精准收敛至现货指数 <strong><var>F</var><sub>T</sub> = 5,500 点</strong>！于是你的多头股票 Beta 项涨跌 0%，可你 <strong>5,456 点卖空、5,500 点平仓的 IC 空头实打实亏掉 −44 点（−0.80%）</strong>。次月你移仓卖空新合约，新合约照样贴水 −0.80%……连滚 12 个月，哪怕大盘一年原地踏步，滚贴水成本也会从空头账户里活活刮走近 <strong>9.7%</strong>！
+        </p>
+        <p>
+          对照沪深 300 期货（IF）更能体会市场中性的残酷剪刀差：IF 因大盘蓝筹卖空需求少、多头配置盘厚，年化贴水通常只有 <strong>1%–3%</strong>（偶尔甚至升水），对冲极便宜——可回看<a class="xref" href="chapter-20.html">第 20 章</a>表 20-2，沪深 300 选股超额本身往往只有 2%–5%！反观中证 1000（IM），选股超额最厚（可达 12%–15%+），但贴水往往最贵（常年 8%–12%）！<strong>超额厚的地方贴水贵，贴水便宜的地方超额薄</strong>——这就是市场无套利力量在衍生品与现货之间拧出来的真实均衡。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">把贴水想成“给股票买地震险的保费”</span>
+          <p>
+            不要把负基差当成交易所的制度故障。每当你做空股指期货把大盘暴跌的风险甩给对手盘时，对手盘凭什么白白帮你扛雷？<strong>年化贴水，本质上就是中性多空双方在市场上议价成交的“大盘风险保险费”</strong>——避险的人越多、恐慌越重，保费就越贵；只有当你的选股超额 α 稳稳高于“保费 + 交易费”，这门生意才值得开张。
+          </p>
+        </div>
+
+        <h3>3.3 市场中性真实净收益公式与敏感度账本</h3>
+        <p>
+          把多头资金利用率 <var>u</var>、选股年化毛超额 <var>α</var>、股票双边换手成本 <var>c</var><sub>stock</sub>、年化贴水成本 <var>d</var><sub>basis</sub> 以及剩余现金池综合收益 <var>r</var><sub>cash</sub> 拧进同一张总账，便得每位量化基金经理案头必贴的<strong>市场中性真实净收益公式</strong>：
+        </p>
+        <div class="mathblock reveal">
+          <var>R</var><sub>net</sub> = <var>u</var> · (<var>α</var> − <var>c</var><sub>stock</sub> − <var>d</var><sub>basis</sub>) + (1 − <var>u</var>) · <var>r</var><sub>cash</sub>
+          <span class="label">u ≈ 70%–80%；c<sub>stock</sub> 为多头交易佣金/印花税/滑点；d<sub>basis</sub> 为年化贴水成本（升水时为负）；r<sub>cash</sub> 为剩余 (1−u) 资金综合利息</span>
+        </div>
+        <p>
+          固定前例参数（<code>u = 75%</code>，<code>c<sub>stock</sub> = 2.0%</code>，<code>r<sub>cash</sub> = 2.0%</code> 贡献固定 <code>0.25 × 2.0% = +0.50%</code>），对不同超额与贴水组合做精确敏感度扫描：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>多头毛超额 <var>α</var> \ 年化贴水 <var>d</var><sub>basis</sub></th>
+                <th>低贴水（<var>d</var> = 2%）</th>
+                <th>中等贴水（<var>d</var> = 6%）</th>
+                <th>深贴水（<var>d</var> = 10%）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>普通超额（<var>α</var> = 10%）</strong></td>
+                <td class="is-pos">+5.00%</td>
+                <td>+2.00%（持平货基）</td>
+                <td class="is-neg">−1.00%（全年白忙反亏！）</td>
+              </tr>
+              <tr>
+                <td><strong>优秀超额（<var>α</var> = 14%）</strong></td>
+                <td class="is-pos">+8.00%（黄金蜜月期）</td>
+                <td class="is-gold">+5.00%（及格稳健）</td>
+                <td>+2.00%（勉强保本）</td>
+              </tr>
+              <tr>
+                <td><strong>顶尖超额（<var>α</var> = 18%）</strong></td>
+                <td class="is-pos">+11.00%（印钞级回报）</td>
+                <td class="is-pos">+8.00%</td>
+                <td class="is-gold">+5.00%（顶着深水盈利）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 21-3：资金利用率 u = 75%、交易成本 c = 2%、现金收益 2% 下的市场中性年化净收益敏感度矩阵。</p>
+        </div>
+
+        <p>
+          一眼就看穿了行业十年的冷暖轮回：<strong>当选股 Alpha 降到 10% 而贴水高达 10% 时，扣掉交易成本后净收益跌成 −1.00%，团队忙活一整年居然替市场白打工还倒贴！</strong>专业交易台通常还会通过<strong>跨期限展期优化</strong>（当月、下月、下季、隔季合约年化贴水斜率常差 2%–3%，择优把空头移往年化更浅的远月合约并减少展期滑点）来尽量挤出宝贵的 1%–2% 成本空间。
+        </p>
+
+        <h2>4. 互动实验台：亲手拆解 Beta 对冲损益与追保缺口</h2>
+        <p>
+          下面这个 <strong>Beta 对冲交互实验台</strong>把前两节全部方程接进了实时滑块。建议按顺序完成三组压力测试：（1）保持多头超额 Alpha 在 10% 附近，把期货年化贴水从 2% 拖向 10%，亲眼看瀑布柱里的净收益如何被贴水逐段吞噬；（2）把大盘涨跌幅猛推至 +15% 以上，紧盯保证金追保缺口如何迅速吃穿现金缓冲垫；（3）改变组合 Beta 与对冲参数，观察哪怕微小的 Beta 估错会怎样在极端行情里打破中性净值的平静。
+        </p>
+
+        <div class="figure reveal">
+          <div data-lab="beta-hedge"></div>
+          <p class="figure__cap">动手玩：拖动多头市值、组合 Beta、超额 Alpha、大盘涨跌幅与期货年化贴水，亲眼看收益归因瀑布柱与暴涨行情下的保证金追保缺口。</p>
+        </div>
+
+        <h2>5. 打破“稳健无风险”神话：市场中性的三大历史爆雷场景</h2>
+        <p>
+          把市场中性包装成“稳赚不赔的类固收理财”，是财富管理界最危险的销售错觉。对冲抹平了常规年份的大盘涨跌，却把风险高度浓缩在三种更具杀伤力的极端尾部场景里——过去十年 A 股亲手给量化中性上了三堂刻骨铭心的公开课：
+        </p>
+
+        <h3>5.1 爆雷场景一：大小盘风格错配导致“多空双杀”（2024 年 2 月微盘踩踏）</h3>
+        <p>
+          A 股仅有 IF、IH、IC、IM 四大宽基股指期货，<strong>根本不存在“微盘股股指期货”</strong>。2022–2023 年间，微盘股气势如虹，一批中小私募为了在深贴水环境下强行做出亮眼收益，把多头严重下沉到总市值 20 亿–40 亿元的微盘股，空头端却被迫拿流动性最好的 <strong>IC（中证 500）甚至 IF（沪深 300）</strong>去对冲——这实质上是赤裸裸的<strong>“做多微盘股 + 做空大中盘蓝筹”极端风格赌博</strong>。2024 年 1 月末至 2 月初，大型护盘资金集中大买宽基 ETF 托举大盘蓝筹（甚至收涨 +4%），而微盘股在流动性枯竭与平仓踩踏中两周暴跌 25%–30%：<strong>多头暴跌 −25% + 空头因大盘上涨反亏 −4% = 惨烈多空双杀</strong>，错配中性产品十个交易日净值回撤高达 −15% 至 −25%，彻底击穿绝对收益底线！
+        </p>
+
+        <h3>5.2 爆雷场景二：大盘暴涨逼空与基差骤然升水（2014 年底 &amp; 2024 年 9 月底）</h3>
+        <p>
+          市场中性不怕温和慢熊，最怕毫无喘息的<strong>单边暴力大涨</strong>，历史上演过两次教科书级别的逼空风暴：
+        </p>
+        <ul>
+          <li><strong>2014 年 11–12 月“满仓踏空”</strong>：央行意外降息引爆券商、银行、中字头蓝筹连续涨停，沪深 300 一个多月暴涨逾 40%，中小盘量化多头剧烈跑输基准产生巨额负超额，同时 IF 期货由平水拉成大幅升水，多只“多小盘 + 空 IF”中性基金单月回撤逾 10%–15%，成为国内量化中性第一代“黑天鹅”。</li>
+          <li><strong>2024 年 9 月 24 日—30 日“924 暴涨周”</strong>：重磅政策组合拳落地，A 股短短 5 个交易日狂飙逾 20%–25%，连严格同池选股的规范中性产品也普遍单周大亏 <strong>−2% 至 −5%</strong>！两记重锤同时落下：其一，大批个股封死涨停板买不进，抢筹资金疯涌股指期货加杠杆做多，<strong>IM / IC 基差一周内从深贴水爆拉为深升水，单周走阔 3%–5%</strong>，空头期货涨幅远超现货，凭空多亏 3%–4%；其二，9 月 30 日单日指数暴涨近 10%，期货账户盯市浮亏瞬间击穿薄现金垫，股票浮盈因 T+1 根本调不出来，部分管理人被迫在期货高升水甚至近涨停位<strong>强平或止损砍掉空头</strong>，待节后行情回落基差收敛时，把原本能自愈的浮亏永久锁定成了巨额实亏！</li>
+        </ul>
+
+        <h3>5.3 爆雷场景三：极端股灾下的监管限仓与贴水飙升（2015 年股灾）</h3>
+        <p>
+          2015 年 6–9 月 A 股千股跌停股灾期间，中金所为抑制投机先后将非套保股指期货保证金大幅提至 <strong>40%</strong>、平今手续费暴涨百倍，并将单个非套保账户单日开仓限额锁死在极低的 <strong>10 手</strong>以内。限仓之后期货成交萎缩逾九成、盘口深度枯竭，IC 年化贴水一度狂飙至惊人的 <strong>30%–40%</strong>，对冲工具近乎瘫痪，大批市场中性私募被迫清盘离场或转型打新，直到数年后股指期货逐步松绑常态化才重新复苏。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 390" role="img" aria-label="温和震荡市、大盘护盘伴随微盘踩踏、五日暴涨逼空与升水冲击三种情景下，纯多头指增、严格同池中性与错配微盘中性的阶段损益对比分组柱状图">
+              <text x="54" y="26" fill="#eef4ff" font-size="13.5" font-weight="700">三种典型情景下的策略损益对比：纯多头指增 vs 严格同池中性 vs 错配微盘中性</text>
+
+              <g font-size="11.2" fill="#b6c5e1">
+                <rect x="54" y="40" width="12" height="12" rx="2" fill="#6ac3ff" />
+                <text x="72" y="50">纯多头指增（Beta ≈ 1）</text>
+                <rect x="234" y="40" width="12" height="12" rx="2" fill="#8ef0d1" />
+                <text x="252" y="50">严格同池中性（规范对冲）</text>
+                <rect x="424" y="40" width="12" height="12" rx="2" fill="#ff8fa3" />
+                <text x="442" y="50">错配微盘中性（多微盘 / 空大中盘）</text>
+              </g>
+
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="68" y1="100" x2="680" y2="100" />
+                <line x1="68" y1="152" x2="680" y2="152" />
+                <line x1="68" y1="256" x2="680" y2="256" />
+                <line x1="68" y1="308" x2="680" y2="308" />
+              </g>
+              <line x1="68" y1="204" x2="682" y2="204" stroke="#6f86a8" stroke-width="1.6" />
+              <line x1="68" y1="68" x2="68" y2="328" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11" text-anchor="end">
+                <text x="60" y="104">+20%</text>
+                <text x="60" y="156">+10%</text>
+                <text x="60" y="208">0%</text>
+                <text x="60" y="260">−10%</text>
+                <text x="60" y="312">−20%</text>
+              </g>
+
+              <g stroke="#2a3f66" stroke-width="1" stroke-dasharray="3 4">
+                <line x1="274" y1="70" x2="274" y2="334" />
+                <line x1="480" y1="70" x2="480" y2="334" />
+              </g>
+
+              <!-- 情景 A：温和震荡市 -->
+              <rect x="92" y="188.4" width="40" height="15.6" rx="4" fill="rgba(106,195,255,0.82)" />
+              <text x="112" y="181" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">+3.0%</text>
+
+              <rect x="146" y="196.2" width="40" height="7.8" rx="3" fill="rgba(142,240,209,0.88)" />
+              <text x="166" y="189" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">+1.5%</text>
+
+              <rect x="200" y="180.6" width="40" height="23.4" rx="4" fill="rgba(255,143,163,0.8)" />
+              <text x="220" y="173" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">+4.5%</text>
+
+              <text x="166" y="354" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">情景 A：温和震荡市</text>
+              <text x="166" y="372" text-anchor="middle" fill="#8499bd" font-size="10.5">顺风期微盘错配“看起来最香”</text>
+
+              <!-- 情景 B：护盘 + 微盘踩踏 -->
+              <rect x="300" y="178.0" width="40" height="26.0" rx="4" fill="rgba(106,195,255,0.82)" />
+              <text x="320" y="171" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">+5.0%</text>
+
+              <rect x="354" y="199.5" width="40" height="4.5" rx="2" fill="rgba(142,240,209,0.88)" />
+              <text x="374" y="192" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">+0.4%</text>
+
+              <rect x="408" y="204.0" width="40" height="101.4" rx="4" fill="rgba(255,143,163,0.88)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="428" y="323" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">−19.5%</text>
+              <text x="344" y="274" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">多空双杀！</text>
+              <line x1="376" y1="270" x2="404" y2="270" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="3 2" />
+
+              <text x="374" y="354" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">情景 B：护盘 + 微盘踩踏</text>
+              <text x="374" y="372" text-anchor="middle" fill="#8499bd" font-size="10.5">2024.02 式危机：同池稳如泰山</text>
+
+              <!-- 情景 C：五日暴涨逼空 + 升水冲击 -->
+              <rect x="506" y="84.4" width="40" height="119.6" rx="4" fill="rgba(106,195,255,0.82)" />
+              <text x="526" y="77" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">+23.0%</text>
+
+              <rect x="560" y="204.0" width="40" height="18.2" rx="4" fill="rgba(142,240,209,0.85)" />
+              <text x="580" y="238" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">−3.5%</text>
+              <text x="580" y="253" text-anchor="middle" fill="#b6c5e1" font-size="10">升水浮亏</text>
+
+              <rect x="614" y="204.0" width="40" height="42.6" rx="4" fill="rgba(255,143,163,0.88)" />
+              <text x="634" y="263" text-anchor="middle" fill="#ff8fa3" font-size="11.5" font-weight="700">−8.2%</text>
+              <text x="634" y="278" text-anchor="middle" fill="#ff8fa3" font-size="10">追保砍仓</text>
+
+              <text x="580" y="354" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">情景 C：五日暴涨 + 升水</text>
+              <text x="580" y="372" text-anchor="middle" fill="#8499bd" font-size="10.5">2024.09 式逼空：拼现金垫厚度</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 21-2：三种情景下三类策略阶段损益对比。震荡市里错配微盘最具迷惑性，遇 2024 年 2 月护盘踩踏立刻多空双杀；2024 年 9 月暴涨周，规范中性也会承受升水浮亏，现金垫厚度决定它是撑到交割修复还是被逼砍仓出局。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">核心区分：暂时性基差浮亏 vs 永久性爆仓实亏</span>
+          <p>
+            暴涨周里期货升水 +4% 造成的净值回撤，本质上是按市值计价的暂时性账面浮亏——只要现金垫够厚、不被强平，拿到交割日升水终将收敛回 0，浮亏会自然吐回；真正致命的是<strong>现金垫太薄被迫高位砍空</strong>，把可自愈的浮亏切成了永久伤疤。
+          </p>
+        </div>
+
+        <h2>6. 实务进阶：融券 T+0、DMA 杠杆双刃剑与动态对冲边界</h2>
+        <p>
+          为了突围深贴水与 75% 资金利用率两道枷锁，国内头部量化机构摸索出三条主流进阶路线，但每一条在增厚收益的同时，也划下了严厉的风控边界。
+        </p>
+
+        <h3>6.1 融券做空与底仓量化 T+0 增厚</h3>
+        <p>
+          第一条路线是向券商<strong>融券借入一篮子股票（或宽基 ETF）卖出</strong>直接构建空头，绕开股指期货基差抖动；或者在多头底仓不变的前提下，叠加<strong>日内量化 T+0 回转交易</strong>（盘中低买高卖同量持仓、收盘恢复原仓位，合规绕开 A 股普通买卖 T+1 限制，见<a class="xref" href="chapter-11.html">第 11 章</a>），每年额外抠出 2%–5% 增厚来贴补期货基差。但这套打法同样受制于现实天花板：融券本身须付 <strong>4%–10% 的年化融券费率</strong>，热门空头券源极度稀缺，2024 年监管收紧转融券与融券保证金后券源稳定性大幅下降；而日内 T+0 高度依赖高换手与高波动，一旦大盘缩量阴跌，增厚空间便会同步缩水。
+        </p>
+
+        <h3>6.2 收益互换与 DMA（多空收益互换）的杠杆双刃剑</h3>
+        <p>
+          第二条路线曾在 2023 年风光无限，也在 2024 年初引发剧烈震荡——这就是 <span class="term">DMA（Direct Market Access，多空收益互换）</span>。既然无杠杆中性资金利用率仅 75%、年化净赚 6% 不够刺激，量化私募便以自有资金作为保证金，通过券商场外收益互换放大至 <strong>2 倍至 4 倍杠杆</strong>：例如出资 <strong>1,000 万元</strong>自有资金，撬动 <strong>4,000 万元股票多头 + 4,000 万元空头对冲</strong>（俗称 4 倍 DMA）。
+        </p>
+        <p>
+          顺风期里，这台杠杆机器像印钞机：底层无杠杆年化净赚 6%，套上 4 倍杠杆毛收益冲至 24%，扣除券商约 3%–4% 的融资息差后，自有资金年化高达 <strong>+15% 至 +20%</strong>！可回到<a class="xref" href="chapter-13.html">第 13 章</a>凯利公式，你会一眼看穿它的致命毒药：<strong>高杠杆把常规策略硬生生推过了 2<var>f</var>* 死亡线！</strong>2024 年 2 月微盘股踩踏中，一只无杠杆回撤仅 −10% 的错配组合，在 4 倍 DMA 杠杆下短短几天便暴跌 <strong>−40%</strong>，瞬间击穿券商平仓预警线触发强制斩仓，反过来进一步砸穿微盘股流动性。随后监管果断叫停新增 DMA 并严控存量杠杆在 2 倍以内——这是一堂全行业花真金白银换来的去杠杆铁律课。
+        </p>
+
+        <h3>6.3 动态调整对冲比例的红线边界</h3>
+        <p>
+          第三条常见诱惑叫“<strong>动态择时对冲</strong>”：当期货贴水太贵或管理人主观判断大盘见底时，把对冲比例降到 60%–70%，故意裸露 30%–40% 净多头敞口。实务上，在基差极端扭曲时微调 <strong>±5%</strong> 敞口带或跨月展期属于合理的交易执行优化；可一旦长期保留 20% 以上方向敞口，这只产品就已经背叛了“市场中性”的契约，蜕变成了<strong>偏多择时策略</strong>。挑选或评估一只市场中性基金时，务必逐项核查四条底线：多头池与空头期货品种是否匹配（严防微盘配 IF/IC）、现金缓冲垫是否扛得住 15% 单周急涨、是否偷偷加了高倍场外杠杆，以及历史净值在暴跌市与暴涨市里的真实净 Beta 暴露。
+        </p>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li><strong>市场中性</strong>用等 Beta 空头抵消指数增强里的 <code>β<sub>p</sub>·R<sub>基准</sub></code>，只留选股 <code>α</code>，定位为低波动绝对收益（波动 4%–8%），绝非牛市跑赢大盘的工具。</li>
+            <li>精确对冲公式 <code>V<sub>short</sub> = β<sub>p</sub>·V<sub>long</sub></code>、<code>N = (β<sub>p</sub>·V<sub>long</sub>) / (F×M)</code>（IF/IH = 300，IC/IM = 200）；因须预留 15% 保证金与防大盘急涨追保的现金垫，无杠杆多头资金利用率仅约 <strong>70%–80%</strong>。</li>
+            <li>A 股 IC / IM 受分红、空头拥挤与融券套利受阻影响，常年存在 <strong>5%–12%</strong> 负基差贴水，到期收敛令空头持续失血；真实净收益遵循 <code>R<sub>net</sub> = u·(α − c<sub>stock</sub> − d<sub>basis</sub>) + (1 − u)·r<sub>cash</sub></code>。</li>
+            <li>三大历史爆雷打破无风险神话：<strong>风格错配多空双杀</strong>（2024.02）、<strong>暴涨逼空升水触发追保砍仓</strong>（2014.12 &amp; 2024.09）、<strong>股灾监管限仓提保</strong>（2015 年）。</li>
+            <li>融券 T+0 与跨期移仓可适度增厚，但切忌用高倍 <strong>DMA 杠杆</strong>突破凯利防线，更不可借动态对冲之名偷偷暴露大盘方向 Beta。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某市场中性组合持有 600 万元股票多头，相对中证 1000 的 β = 1.10。当前中证 1000 股指期货 IM 报 5,000 点（乘数 200 元/点，保证金 15%）。求：（1）理论做空手数；（2）四舍五入取整下单后的实际空头名义与残余净敞口；（3）期货初始保证金占用。</summary>
+            <div class="quiz__a">
+              <p>（1）理论空头名义 <code>V<sub>short*</sub> = 1.10 × 600 = 660 万元</code>；单手 IM 名义 <code>5,000 × 200 = 100 万元/手</code>；理论手数 <code>N* = 660 ÷ 100 = 6.6 手</code>。</p>
+              <p>（2）四舍五入取整做空 <strong>7 手 IM</strong>，实际空头名义 <code>700 万元</code>；残余净敞口 <code>660 − 700 = −40 万元</code>（略偏净空头 −6.67%；若取 6 手则残余 +60 万，误差更大）。</p>
+              <p>（3）期货初始保证金 = <code>700 × 15% = 105.0 万元</code>（另须预留约 100 万–130 万元现金垫防暴涨追保）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：套用净收益公式 <var>R</var><sub>net</sub> = <var>u</var>·(<var>α</var> − <var>c</var><sub>stock</sub> − <var>d</var><sub>basis</sub>) + (1 − <var>u</var>)·<var>r</var><sub>cash</sub>：已知 <var>u</var> = 80%、毛超额 <var>α</var> = 14%、年化贴水 <var>d</var><sub>basis</sub> = 6%、股票交易成本 <var>c</var><sub>stock</sub> = 2%、现金收益 <var>r</var><sub>cash</sub> = 2%。求净年化收益率；贴水扩至多少时净收益跌破 2%？</summary>
+            <div class="quiz__a">
+              <p>代入公式：<code>R<sub>net</sub> = 0.80 × (14% − 2% − 6%) + 0.20 × 2% = 4.80% + 0.40% = +5.20%</code>。</p>
+              <p>令 <code>0.80 × (12% − d*) + 0.40% = 2.00%</code>，解得 <code>0.80 × (12% − d*) = 1.60%</code> → <strong><var>d</var>* = 10.0%</strong>！年化贴水一旦破 10%，14% 选股超额净回报甚至跑不赢货币基金。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：2024 年 9 月底 A 股五日暴涨超 20%，为何不少市场中性产品单周反亏 3%–5%？其中哪部分亏损是暂时的，哪部分是永久的？</summary>
+            <div class="quiz__a">
+              <p>双重共振：一是资金疯抢股指期货导致<strong>基差单周从深贴水爆拉为深升水（走阔 3%–5%）</strong>，空头按市值计价承受一次性浮亏；二是剧烈暴涨下股票盈利因 T+1 无法即时转入期货账户，现金垫不足者被迫在期货高升水点位<strong>强平或砍仓</strong>。</p>
+              <p>未平仓时的基差走阔属于<strong>暂时性浮亏</strong>（扛至交割日收敛回 0 即可修复）；被迫高位平空锁定的差价以及多头股票本身跑输指数的负超额，则成为不可逆的<strong>永久性实亏</strong>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某产品号称“多头优选微盘股、空头做空沪深 300 期货 IF 实现市场中性”。拆解其隐藏风险敞口，并解释为何它在流动性危机中比纯多头更易多空双杀。</summary>
+            <div class="quiz__a">
+              <p>它并未对冲核心风险，反而制造了巨额<strong>“多微盘小市值 + 空大盘蓝筹”的极端负 Size 与高流动性风险敞口</strong>，并叠加严重的行业错配。</p>
+              <p>当危机来袭叠加护盘资金托举大盘蓝筹（如 2024 年 2 月）时，沪深 300 坚挺甚至收涨，而微盘股因流动性枯竭暴跌 20%+——产品同步承受<strong>多头暴跌 + 空头 IF 亏损</strong>的两面夹击，形成远比纯多头更惨烈的多空双杀。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          股票的 Beta 与 Alpha 至此彻底透视完毕。但股票绝不是量化唯一的战场——当高通胀、地缘冲突或大宗商品狂飙引发股债双杀时，有一类策略却常常逆势大放异彩。下一章跨出股票池，走进期货趋势与跨品种套利的世界——<a class="xref" href="chapter-22.html">第 22 章 · CTA 趋势跟踪与套利策略</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

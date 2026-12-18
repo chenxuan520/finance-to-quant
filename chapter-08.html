@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 8 章 · 期权：非线性收益与波动率定价 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="把权利与义务拆开定价：从四种基础期权盈亏折线、看涨—看跌平价、Black-Scholes 动态对冲直觉到五大希腊字母与雪球结构解剖。" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 8 章 · 期权：非线性收益与波动率定价" />
+    <meta property="og:description" content="把权利与义务拆开定价：从四种基础期权盈亏折线、看涨—看跌平价、Black-Scholes 动态对冲直觉到五大希腊字母与雪球结构解剖。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="8">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 8 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>期权：非线性收益与波动率定价</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-07.html">第 7 章</a>里，期货把买卖双方绑在同一条斜直线上：标的涨一元，多头赚一元、空头亏一元，权利与义务完全对称。
+          现实里的资金诉求却常常是不对称的——有没有办法只享受上涨的敞开空间，同时给下跌装一块硬地板？或者反过来，把“上涨封顶、下跌接盘”的承诺卖给市场，换取一笔眼下现金？
+          把“选择权”和“履约义务”硬生生拆开标价的工具，就是<span class="term">期权（Option）</span>。从这一章开始，收益函数长出了折角与弯曲，市场定价的焦点也从“猜涨跌方向”，跃迁到了“给<span class="term">波动率</span>标价”。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>期权如何把<strong>权利</strong>与<strong>义务</strong>拆开交易：看涨（Call）与看跌（Put）、欧式与美式，以及实值、平值、虚值的严格定义；</li>
+            <li>四种基础头寸（Long/Short Call 与 Long/Short Put）的到期净盈亏公式、盈亏平衡点与零和镜像关系；</li>
+            <li>期权价格为何拆成<strong>内在价值 + 时间价值</strong>，以及如何靠“合成期货多头”推导出<strong>看涨—看跌平价公式（Put-Call Parity）</strong>；</li>
+            <li>Black-Scholes 模型为何能通过<strong>动态 Delta 对冲</strong>把标的预期收益率消掉，以及<strong>隐含波动率（IV）</strong>与波动率偏斜的真实含义；</li>
+            <li>用零依赖 Python 算清 BS 价格与五大<strong>希腊字母（Delta、Gamma、Theta、Vega、Rho）</strong>，看透买方与卖方各自在赚什么、付什么；</li>
+            <li>用期权积木剥开结构性产品——<strong>雪球（Snowball）</strong>的真实风险结构与 2024 年初集中敲入的机械传导机制。</li>
+          </ul>
+        </section>
+
+        <h2>1. 把“权利”与“义务”拆开卖：期权的底层设计</h2>
+        <p>
+          无论是<a class="xref" href="chapter-04.html">第 4 章</a>的股票还是<a class="xref" href="chapter-07.html">第 7 章</a>的期货，开仓后盈亏都沿着标的价格呈<strong>线性</strong>变化。
+          你无法在期货到期时说“亏太多，放弃交割”，因为期货施加给双方的是对称的<strong>强制履约义务</strong>。
+        </p>
+        <p>
+          期权打破了对称性。<strong>买方（多头，Long）</strong>在开仓当天付出一笔不可退还的<span class="term">权利金（Premium）</span>，换取一项<strong>选择权</strong>：到期时对自己有利就行权，不利就弃权作废。因此买方的最大亏损在开仓一刻便锁死在权利金内，无须缴纳保证金，也绝不会穿仓。
+          站在对面的<strong>卖方（空头，Short）</strong>在开仓时把权利金揣进兜里，换来的是<strong>被动履约义务</strong>：只要买方要求行权，卖方无论亏损多大都必须按约定价格交货或接货。卖方盈利从第一天起就被权利金封顶，尾部亏损敞口却极其巨大，因此交易所必须向卖方收取严格的履约<span class="term">保证金</span>并逐日盯市。
+        </p>
+
+        <h3>看涨、看跌、行权方式与在值程度</h3>
+        <p>
+          按赋予买方的方向权利，标准期权分为两类：
+        </p>
+        <ul>
+          <li><strong>看涨期权（Call，认购期权）</strong>：赋予买方按约定<span class="term">行权价（Strike，<var>K</var>）</span><strong>买入</strong>标的的权利。标的涨得越远，这张“低价进货券”越值钱；卖方则有义务在标的大涨时按低价供货。</li>
+          <li><strong>看跌期权（Put，认沽期权）</strong>：赋予买方按约定行权价 <var>K</var> <strong>卖出</strong>标的的权利。标的跌得越惨，这张“高价回收券”越值钱；卖方则有义务在暴跌时按高价接盘。</li>
+        </ul>
+        <p>
+          锁定一张场内合约需看清五个字段：标的资产（如上证 50ETF 或沪深 300 指数）、合约类型（Call/Put）、行权价 <var>K</var>、到期日（剩余期限 <var>T</var>）与合约乘数（如 50ETF 期权每张对应 10,000 份 ETF，标价 0.12 元即每张 1,200 元）。
+          按行权时间窗口，期权分为<span class="term">欧式期权（European）</span>与<span class="term">美式期权（American）</span>：欧式只能在<strong>到期日当天</strong>行权（A 股场内 ETF 与股指期权主流均为欧式）；美式可在到期前<strong>任意交易日</strong>行权（美股个股期权多为美式）。对无分红看涨期权，美式提前行权通常会白白丢掉剩余时间价值，直接二级市场平仓更划算。本章默认基于欧式无分红期权展开推导。
+        </p>
+        <p>
+          把标的现价 <var>S</var> 与行权价 <var>K</var> 对比，可刻画期权此刻的<span class="term">在值程度（Moneyness）</span>：
+        </p>
+        <ul>
+          <li><strong>实值（ITM，In-the-Money）</strong>：立刻行权就有正差价（Call 为 <var>S</var> &gt; <var>K</var>，Put 为 <var>S</var> &lt; <var>K</var>）。价格最贵，走势最贴近标的。</li>
+          <li><strong>平值（ATM，At-the-Money）</strong>：标的价格紧贴行权价（<var>S</var> ≈ <var>K</var>），站在“行权还是作废”的刀锋正中央，成交通常最活跃。</li>
+          <li><strong>虚值（OTM，Out-of-the-Money）</strong>：立刻行权差价为零（Call 为 <var>S</var> &lt; <var>K</var>，Put 为 <var>S</var> &gt; <var>K</var>）。单价极低，平时大概率归零，遇单边暴走则杠杆惊人。</li>
+        </ul>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">最透彻的类比：买保险与开保险公司</span>
+          <p>
+            花 3,000 元买车险，本质就是买入看跌期权（Long Put）：不出事故只亏 3,000 元保费；发生 20 万元大事故，保险公司全额兜底。
+            站在对面的期权卖方就是<strong>保险公司</strong>：风平浪静时胜率极高、月月稳收保费；可只要遇上一次没做风控的百年洪灾，单次赔付就能把过去几年攒下的保费连同本金全部吞光。
+          </p>
+        </div>
+
+        <h2>2. 四种基础头寸：非线性折线与零和镜像</h2>
+        <p>
+          所有复杂期权策略——价差、跨式、蝶式乃至结构性产品——都由<strong>四种基础头寸</strong>拼装而成。设到期结算价为 <var>S</var><sub>T</sub>，行权价为 <var>K</var>，开仓看涨权利金为 <var>C</var>，看跌权利金为 <var>P</var>，则到期日四种头寸的每股净盈亏（Π）为四条带折角的分段函数：
+        </p>
+
+        <div class="mathblock reveal">
+          买入看涨（Long Call）：Π = max(<var>S</var><sub>T</sub> − <var>K</var>, 0) − <var>C</var>，盈亏平衡点 <var>S</var><sub>T</sub> = <var>K</var> + <var>C</var><br />
+          卖出看涨（Short Call）：Π = <var>C</var> − max(<var>S</var><sub>T</sub> − <var>K</var>, 0)，盈亏平衡点 <var>S</var><sub>T</sub> = <var>K</var> + <var>C</var><br />
+          买入看跌（Long Put）：Π = max(<var>K</var> − <var>S</var><sub>T</sub>, 0) − <var>P</var>，盈亏平衡点 <var>S</var><sub>T</sub> = <var>K</var> − <var>P</var><br />
+          卖出看跌（Short Put）：Π = <var>P</var> − max(<var>K</var> − <var>S</var><sub>T</sub>, 0)，盈亏平衡点 <var>S</var><sub>T</sub> = <var>K</var> − <var>P</var>
+          <span class="label">max(·, 0) 正是非线性折角的数学源头：把不利一侧的赔付硬截断为零</span>
+        </div>
+
+        <p>
+          拿一组数字手算一遍：设某 ETF 现价 <var>S</var><sub>0</sub> = 3.00 元，1 个月平值期权 <var>K</var> = 3.00 元（乘数 10,000 份），<var>C</var> = 0.12 元（每张 1,200 元），<var>P</var> = 0.10 元（每张 1,000 元）。到期时三种结局截然不同：
+        </p>
+        <ul>
+          <li><strong>暴涨至 3.40 元</strong>：Long Call 行权差价 0.40 元，扣去权利金净赚 0.28 元/份（每张 +2,800 元，收益率 +233%），Short Call 硬亏 2,800 元；Put 作废，Long Put 亏光 1,000 元，Short Put 稳收 1,000 元。</li>
+          <li><strong>横盘于 3.00 元</strong>：行权差价均为 0，两边买方全部亏光权利金，两边卖方悉数落袋——买方最怕“标的不动或动得不够快”。</li>
+          <li><strong>暴跌至 2.60 元</strong>：Long Call 弃权，亏损锁死在 1,200 元；Long Put 扣去权利金净赚 0.30 元/份（每张 +3,000 元，收益率 +300%），Short Put 赔付 3,000 元。</li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 480" role="img" aria-label="四种基础期权头寸到期净盈亏折线图：买入看涨、卖出看涨、买入看跌、卖出看跌">
+              <defs>
+                <marker id="opt-ax" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#5e769e" />
+                </marker>
+              </defs>
+
+              <rect x="16" y="14" width="354" height="218" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+              <rect x="390" y="14" width="354" height="218" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+              <rect x="16" y="248" width="354" height="218" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+              <rect x="390" y="248" width="354" height="218" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(149,176,227,0.18)" />
+
+              <!-- ① Long Call -->
+              <text x="34" y="40" fill="#eef4ff" font-size="14" font-weight="700">① 买入看涨（Long Call）</text>
+              <text x="352" y="40" text-anchor="end" fill="#8ef0d1" font-size="11">亏损有底 · 盈利敞开</text>
+              <line x1="54" y1="144" x2="344" y2="144" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <line x1="54" y1="210" x2="54" y2="60" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <text x="346" y="160" text-anchor="end" fill="#8499bd" font-size="11">S_T</text>
+              <text x="48" y="64" text-anchor="end" fill="#8499bd" font-size="11">Π</text>
+              <line x1="196" y1="68" x2="196" y2="206" stroke="#46587a" stroke-width="1.1" stroke-dasharray="4 4" />
+              <text x="196" y="220" text-anchor="middle" fill="#b6c5e1" font-size="11">K</text>
+              <polyline points="62,178 196,178 232,144" fill="none" stroke="#ff8fa3" stroke-width="2.8" stroke-linejoin="round" />
+              <line x1="232" y1="144" x2="314" y2="66" stroke="#8ef0d1" stroke-width="2.8" stroke-linecap="round" />
+              <circle cx="196" cy="178" r="4" fill="#f0c96a" />
+              <circle cx="232" cy="144" r="5" fill="#f0c96a" />
+              <text x="72" y="196" fill="#ff8fa3" font-size="11">最大亏损 = −C</text>
+              <text x="236" y="162" fill="#f0c96a" font-size="11">平衡点 K+C</text>
+
+              <!-- ② Short Call -->
+              <text x="408" y="40" fill="#eef4ff" font-size="14" font-weight="700">② 卖出看涨（Short Call）</text>
+              <text x="726" y="40" text-anchor="end" fill="#ff8fa3" font-size="11">盈利封顶 · 亏损无底</text>
+              <line x1="428" y1="124" x2="718" y2="124" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <line x1="428" y1="210" x2="428" y2="60" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <text x="720" y="140" text-anchor="end" fill="#8499bd" font-size="11">S_T</text>
+              <text x="422" y="64" text-anchor="end" fill="#8499bd" font-size="11">Π</text>
+              <line x1="570" y1="68" x2="570" y2="206" stroke="#46587a" stroke-width="1.1" stroke-dasharray="4 4" />
+              <text x="570" y="220" text-anchor="middle" fill="#b6c5e1" font-size="11">K</text>
+              <polyline points="436,90 570,90 606,124" fill="none" stroke="#8ef0d1" stroke-width="2.8" stroke-linejoin="round" />
+              <line x1="606" y1="124" x2="688" y2="202" stroke="#ff8fa3" stroke-width="2.8" stroke-linecap="round" />
+              <circle cx="570" cy="90" r="4" fill="#f0c96a" />
+              <circle cx="606" cy="124" r="5" fill="#f0c96a" />
+              <text x="446" y="80" fill="#8ef0d1" font-size="11">最大盈利 = +C</text>
+              <text x="614" y="116" fill="#f0c96a" font-size="11">平衡点 K+C</text>
+
+              <!-- ③ Long Put -->
+              <text x="34" y="274" fill="#eef4ff" font-size="14" font-weight="700">③ 买入看跌（Long Put）</text>
+              <text x="352" y="274" text-anchor="end" fill="#8ef0d1" font-size="11">暴跌大赚 · 上涨锁亏</text>
+              <line x1="54" y1="378" x2="344" y2="378" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <line x1="54" y1="444" x2="54" y2="294" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <text x="346" y="394" text-anchor="end" fill="#8499bd" font-size="11">S_T</text>
+              <text x="48" y="298" text-anchor="end" fill="#8499bd" font-size="11">Π</text>
+              <line x1="204" y1="302" x2="204" y2="440" stroke="#46587a" stroke-width="1.1" stroke-dasharray="4 4" />
+              <text x="204" y="454" text-anchor="middle" fill="#b6c5e1" font-size="11">K</text>
+              <line x1="86" y1="300" x2="168" y2="378" stroke="#8ef0d1" stroke-width="2.8" stroke-linecap="round" />
+              <polyline points="168,378 204,412 332,412" fill="none" stroke="#ff8fa3" stroke-width="2.8" stroke-linejoin="round" />
+              <circle cx="204" cy="412" r="4" fill="#f0c96a" />
+              <circle cx="168" cy="378" r="5" fill="#f0c96a" />
+              <text x="160" y="396" text-anchor="end" fill="#f0c96a" font-size="11">平衡点 K−P</text>
+              <text x="218" y="432" fill="#ff8fa3" font-size="11">最大亏损 = −P</text>
+
+              <!-- ④ Short Put -->
+              <text x="408" y="274" fill="#eef4ff" font-size="14" font-weight="700">④ 卖出看跌（Short Put）</text>
+              <text x="726" y="274" text-anchor="end" fill="#ff8fa3" font-size="11">温和平赚 · 暴跌接盘</text>
+              <line x1="428" y1="358" x2="718" y2="358" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <line x1="428" y1="444" x2="428" y2="294" stroke="#5e769e" stroke-width="1.3" marker-end="url(#opt-ax)" />
+              <text x="720" y="374" text-anchor="end" fill="#8499bd" font-size="11">S_T</text>
+              <text x="422" y="298" text-anchor="end" fill="#8499bd" font-size="11">Π</text>
+              <line x1="578" y1="302" x2="578" y2="440" stroke="#46587a" stroke-width="1.1" stroke-dasharray="4 4" />
+              <text x="578" y="454" text-anchor="middle" fill="#b6c5e1" font-size="11">K</text>
+              <line x1="460" y1="436" x2="542" y2="358" stroke="#ff8fa3" stroke-width="2.8" stroke-linecap="round" />
+              <polyline points="542,358 578,324 706,324" fill="none" stroke="#8ef0d1" stroke-width="2.8" stroke-linejoin="round" />
+              <circle cx="578" cy="324" r="4" fill="#f0c96a" />
+              <circle cx="542" cy="358" r="5" fill="#f0c96a" />
+              <text x="532" y="348" text-anchor="end" fill="#f0c96a" font-size="11">平衡点 K−P</text>
+              <text x="590" y="314" fill="#8ef0d1" font-size="11">最大盈利 = +P</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 8-1：四种基础期权到期净盈亏折线。把左列沿水平零轴上下翻折，恰好得到右列：不含手续费时，买卖双方构成严格的<strong>零和镜像</strong>（Π<sub>Long</sub> + Π<sub>Short</sub> ≡ 0）。</p>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>基础头寸</th>
+                <th>方向观点</th>
+                <th>到期净盈亏 Π</th>
+                <th>最大盈利</th>
+                <th>最大亏损</th>
+                <th>盈亏平衡点</th>
+                <th>保证金要求</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>买入看涨</strong><br />Long Call</td>
+                <td>强烈看涨</td>
+                <td><code>max(S<sub>T</sub> − K, 0) − C</code></td>
+                <td class="is-pos">理论无上限</td>
+                <td class="is-gold">权利金 <var>C</var></td>
+                <td><var>K</var> + <var>C</var></td>
+                <td>无需（全额付权利金）</td>
+              </tr>
+              <tr>
+                <td><strong>卖出看涨</strong><br />Short Call</td>
+                <td>看不涨（横盘或跌）</td>
+                <td><code>C − max(S<sub>T</sub> − K, 0)</code></td>
+                <td class="is-gold">权利金 <var>C</var></td>
+                <td class="is-neg">理论无上限</td>
+                <td><var>K</var> + <var>C</var></td>
+                <td>需缴履约保证金</td>
+              </tr>
+              <tr>
+                <td><strong>买入看跌</strong><br />Long Put</td>
+                <td>强烈看跌 / 买保险</td>
+                <td><code>max(K − S<sub>T</sub>, 0) − P</code></td>
+                <td class="is-pos"><var>K</var> − <var>P</var></td>
+                <td class="is-gold">权利金 <var>P</var></td>
+                <td><var>K</var> − <var>P</var></td>
+                <td>无需（全额付权利金）</td>
+              </tr>
+              <tr>
+                <td><strong>卖出看跌</strong><br />Short Put</td>
+                <td>看不跌 / 低位接货</td>
+                <td><code>P − max(K − S<sub>T</sub>, 0)</code></td>
+                <td class="is-gold">权利金 <var>P</var></td>
+                <td class="is-neg"><var>K</var> − <var>P</var></td>
+                <td><var>K</var> − <var>P</var></td>
+                <td>需缴履约保证金</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          把这四块积木与现货组合，就能造出定制化的收益形状：持有现货同时卖出上方虚值 Call，构成<span class="term">备兑开仓（Covered Call）</span>，牺牲暴涨上限换取震荡增厚；同时买入同行权价的 Call 与 Put，构成<span class="term">买入跨式组合（Long Straddle）</span>，不赌方向只赌“大波动破局”。在下面的实验台里亲手切换组合、拖动参数，直观感受非线性折线与盈亏平衡点的移动：
+        </p>
+
+        <div class="figure reveal">
+          <div data-lab="option-payoff"></div>
+          <p class="figure__cap">动手玩：切换四种基础头寸以及备兑开仓（Covered Call）、跨式组合（Long Straddle），拖动行权价 K 与权利金，观察非线性折线与盈亏平衡点如何移动。</p>
+        </div>
+
+        <h2>3. 期权为什么值钱：内在价值、时间价值与看涨—看跌平价</h2>
+        <p>
+          未到期时，哪怕虚值期权立刻行权一分钱都赚不到，市场上仍卖得出真金白银。因为任何未到期期权的价格都由两块组成：
+        </p>
+
+        <div class="mathblock reveal">
+          期权市场价 = <span class="term">内在价值（Intrinsic Value）</span> + <span class="term">时间价值（Time Value）</span>
+          <span class="label">Call 内在价值 = max(S − K, 0)；Put 内在价值 = max(K − S, 0)；高出内在价值的部分全是时间价值</span>
+        </div>
+
+        <p>
+          <strong>时间价值</strong>的本质不是利息，而是<strong>凸性不对称（Convexity）带来的选择权保险费</strong>：只要离到期还有时间、标的仍在波动，有利方向的剧烈波动由买方全额享用，不利方向的亏损却在行权价处被硬截断为零！剩余时间越长、波动空间越大，这份“只吃肥肉、截断苦头”的权利就越贵。
+          时间价值在<strong>平值（<var>S</var> = <var>K</var>）处达到最高峰</strong>：深度虚值大概率归零、深度实值退化为几乎无折角的线性期货，唯独平值正站在“能否行权”的刀锋边缘，不确定性悬念拉到最满。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 396" role="img" aria-label="看涨期权到期前平滑价值曲线与到期折线对比，标出实值、平值、虚值区与平值处最大时间价值凸起">
+              <defs>
+                <marker id="val-ax" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#5e769e" />
+                </marker>
+                <marker id="tv-up" markerWidth="7" markerHeight="7" refX="3.5" refY="1.5" orient="auto">
+                  <path d="M0,6 L3.5,0 L7,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="tv-dn" markerWidth="7" markerHeight="7" refX="3.5" refY="5.5" orient="auto">
+                  <path d="M0,0 L3.5,6 L7,0 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <rect x="90" y="42" width="290" height="268" fill="rgba(255,143,163,0.04)" />
+              <rect x="380" y="42" width="290" height="268" fill="rgba(142,240,209,0.04)" />
+              <text x="235" y="64" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">虚值区（OTM：S &lt; K）</text>
+              <text x="235" y="81" text-anchor="middle" fill="#8499bd" font-size="11">内在价值 = 0，价格全是时间价值</text>
+              <text x="525" y="64" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">实值区（ITM：S &gt; K）</text>
+              <text x="525" y="81" text-anchor="middle" fill="#8499bd" font-size="11">内在价值占主导，时间价值逐步收敛</text>
+
+              <line x1="80" y1="310" x2="698" y2="310" stroke="#5e769e" stroke-width="1.5" marker-end="url(#val-ax)" />
+              <line x1="90" y1="320" x2="90" y2="36" stroke="#5e769e" stroke-width="1.5" marker-end="url(#val-ax)" />
+              <text x="698" y="354" text-anchor="end" fill="#8499bd" font-size="12">标的价格 S →</text>
+              <text x="80" y="36" text-anchor="end" fill="#8499bd" font-size="12">期权价值 C</text>
+
+              <line x1="380" y1="42" x2="380" y2="316" stroke="#f0c96a" stroke-width="1.3" stroke-dasharray="5 5" />
+              <text x="380" y="334" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">平值 ATM（S = K = 100）</text>
+              <text x="90" y="334" text-anchor="middle" fill="#8499bd" font-size="11">60</text>
+              <text x="235" y="334" text-anchor="middle" fill="#8499bd" font-size="11">80</text>
+              <text x="525" y="334" text-anchor="middle" fill="#8499bd" font-size="11">120</text>
+              <text x="670" y="334" text-anchor="middle" fill="#8499bd" font-size="11">140</text>
+
+              <!-- 到期折线 -->
+              <polyline points="90,310 380,310 670,78.9" fill="none" stroke="#8499bd" stroke-width="2.2" stroke-dasharray="6 5" />
+              <text x="678" y="96" fill="#8499bd" font-size="11">到期折线</text>
+              <text x="678" y="111" fill="#8499bd" font-size="11">max(S−K, 0)</text>
+
+              <!-- 真实 BSM 平滑曲线 (K=100, T=0.5, r=3%, sigma=35%) -->
+              <polyline
+                points="90.0,309.1 104.5,308.7 119.0,308.1 133.5,307.4 148.0,306.6 162.5,305.5 177.0,304.1 191.5,302.5 206.0,300.7 220.5,298.4 235.0,295.9 249.5,293.0 264.0,289.7 278.5,286.0 293.0,281.9 307.5,277.4 322.0,272.6 336.5,267.3 351.0,261.6 365.5,255.6 380.0,249.1 394.5,242.3 409.0,235.2 423.5,227.7 438.0,219.8 452.5,211.7 467.0,203.3 481.5,194.6 496.0,185.7 510.5,176.5 525.0,167.1 539.5,157.6 554.0,147.8 568.5,137.8 583.0,127.7 597.5,117.5 612.0,107.1 626.5,96.6 641.0,86.0 655.5,75.2 670.0,64.4"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3.2"
+                stroke-linejoin="round"
+              />
+              <text x="678" y="64" fill="#6ac3ff" font-size="11" font-weight="700">到期前价值</text>
+              <text x="678" y="78" fill="#6ac3ff" font-size="11">（T &gt; 0）</text>
+
+              <!-- ATM 最大时间价值 -->
+              <line x1="380" y1="255" x2="380" y2="304" stroke="#f0c96a" stroke-width="2.4" marker-start="url(#tv-up)" marker-end="url(#tv-dn)" />
+              <circle cx="380" cy="249.1" r="5" fill="#f0c96a" />
+              <rect x="206" y="216" width="158" height="44" rx="8" fill="rgba(240,201,106,0.12)" stroke="rgba(240,201,106,0.5)" />
+              <text x="285" y="235" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">时间价值在平值处最大</text>
+              <text x="285" y="252" text-anchor="middle" fill="#b6c5e1" font-size="11">凸性悬念最足（约 10.54）</text>
+              <line x1="364" y1="244" x2="375" y2="249" stroke="#f0c96a" stroke-width="1.2" />
+
+              <!-- ITM 拆分 (S=122, x=539.5) -->
+              <line x1="539.5" y1="158" x2="539.5" y2="182" stroke="#f0c96a" stroke-width="2.8" />
+              <line x1="539.5" y1="184" x2="539.5" y2="309" stroke="#8ef0d1" stroke-width="2.8" />
+              <circle cx="539.5" cy="157.6" r="4.5" fill="#6ac3ff" />
+              <circle cx="539.5" cy="182.9" r="4" fill="#8ef0d1" />
+              <line x1="536" y1="168" x2="514" y2="132" stroke="#f0c96a" stroke-width="1.2" stroke-dasharray="3 3" />
+              <text x="510" y="128" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">时间价值（4.38）</text>
+              <text x="550" y="252" fill="#8ef0d1" font-size="11" font-weight="700">内在价值（22.00）</text>
+
+              <text x="380" y="382" text-anchor="middle" fill="#8499bd" font-size="11">参数示例：K = 100，T = 0.5 年，r = 3%，σ = 35%。越临近到期，蓝线越向下塌缩并贴合虚线折角。</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 8-2：到期前看涨期权价值是严格位于到期折线上方的<strong>向下凸（Convex）曲线</strong>。曲线与虚线之间的竖直缝隙即时间价值：平值处最厚，向深度虚值与深度实值两端收窄。</p>
+        </div>
+
+        <h3>看涨—看跌平价公式（Put-Call Parity）：用无套利直接推出来</h3>
+        <p>
+          同标的、同行权价 <var>K</var>、同到期日 <var>T</var> 的欧式看涨价格 <var>C</var> 与看跌价格 <var>P</var> 并非各自为战，而是被无套利铁律死死锁住。别死记公式，直接构造两个组合：
+        </p>
+        <ul>
+          <li><strong>组合 A（买 1 份 Call + 卖 1 份 Put）</strong>：期初净支出 <var>C</var> − <var>P</var>。到期若 <var>S</var><sub>T</sub> &gt; <var>K</var>，Call 行权按 <var>K</var> 买入、Put 作废，到期净值 <var>S</var><sub>T</sub> − <var>K</var>；若 <var>S</var><sub>T</sub> ≤ <var>K</var>，Call 作废、Put 被行权迫使你按 <var>K</var> 接货，到期净值依然是 <var>S</var><sub>T</sub> − <var>K</var>！可见<strong>买 Call 加卖 Put 在任何行情下都严格合成了一份期货多头</strong>（见<a class="xref" href="chapter-07.html">第 7 章</a>）。</li>
+          <li><strong>组合 B（买 1 份现货 + 借无风险现值 <var>K</var>·e<sup>−<var>rT</var></sup>）</strong>：期初净支出 <var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup>。到期手里拿着价值 <var>S</var><sub>T</sub> 的现货，还清借款本息 <var>K</var>（见<a class="xref" href="chapter-01.html">第 1 章</a>连续复利折现），到期净值同样恒等于 <var>S</var><sub>T</sub> − <var>K</var>。</li>
+        </ul>
+        <p>
+          按一价定律，未来所有情景现金流完全相同的两个组合，今天成本必须绝对相等。下表把两种到期情景逐列摊开，看一眼就永远忘不掉：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>投资组合</th>
+                <th>期初净支出</th>
+                <th>到期情景一：<var>S</var><sub>T</sub> &gt; <var>K</var></th>
+                <th>到期情景二：<var>S</var><sub>T</sub> ≤ <var>K</var></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>组合 A：买 Call + 卖 Put</strong></td>
+                <td><var>C</var> − <var>P</var></td>
+                <td>Call 行权（<var>S</var><sub>T</sub> − <var>K</var>）+ Put 作废（0）= <strong><var>S</var><sub>T</sub> − <var>K</var></strong></td>
+                <td>Call 作废（0）+ Put 接盘（<var>S</var><sub>T</sub> − <var>K</var>）= <strong><var>S</var><sub>T</sub> − <var>K</var></strong></td>
+              </tr>
+              <tr>
+                <td><strong>组合 B：买现货 + 借无风险现值</strong></td>
+                <td><var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup></td>
+                <td>现货（<var>S</var><sub>T</sub>）− 还债（<var>K</var>）= <strong><var>S</var><sub>T</sub> − <var>K</var></strong></td>
+                <td>现货（<var>S</var><sub>T</sub>）− 还债（<var>K</var>）= <strong><var>S</var><sub>T</sub> − <var>K</var></strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          令两行的期初净支出划上等号，便直接推出<span class="term">看涨—看跌平价公式（Put-Call Parity）</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>C</var> − <var>P</var> = <var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup>
+          <span class="label">移项等价写法：C + K·e<sup>−rT</sup> = P + S<sub>0</sub>（买 Call 存国债 ≡ 买现货配 Put 保险）</span>
+        </div>
+
+        <p>
+          一旦盘面偏离该等式，套利盘立刻出手。例如 <var>S</var><sub>0</sub> = 100 元，<var>K</var> = 100 元，<var>T</var> = 0.5 年，<var>r</var> = 4%，则 <var>K</var>·e<sup>−0.02</sup> ≈ 98.02 元，理论价差为 1.98 元。若盘面报 <var>C</var> = 6.50 元、<var>P</var> = 3.80 元，实际 <var>C</var> − <var>P</var> = 2.70 元，比理论值贵了 0.72 元！套利者只需“卖贵买便宜”：卖 Call、买 Put 收进 2.70 元，同时买现货 100 元并借无风险现金 98.02 元（净支 1.98 元），期初直接落袋 0.72 元，到期两边交割精准抵消（实盘需扣成本，见<a class="xref" href="chapter-22.html">第 22 章</a>）。在 A 股中性策略里，机构也常用“卖 Call + 买 Put”合成股指空头来规避期货深贴水（见<a class="xref" href="chapter-21.html">第 21 章</a>）。
+        </p>
+
+        <h2>4. Black-Scholes 定价直觉与波动率微笑</h2>
+        <p>
+          平价公式锁死了 <var>C</var> 与 <var>P</var> 的价差，但<strong>单张看涨期权 <var>C</var> 到底该卖多少钱？</strong>1973 年之前，经济学界一直卡在“怎么估计股票未来预期收益率 <var>μ</var>”的死胡同里。
+          布莱克、斯科尔斯与默顿的破局在于<strong>动态 Delta 对冲复制（Dynamic Delta Hedging）</strong>：假设你卖出 1 份 Call，同时按期权对股价的一阶导数 Δ 实时买入 Δ 份现货。在极短时间 d<var>t</var> 内，股价随机波动 d<var>S</var> 在股票多头与期权空头之间精准抵消！只要持续调整 Δ，组合在每一瞬间都彻底消除了方向风险。既然没有随机风险，按无套利原则组合必须严格赚取无风险利率 <var>r</var>（见<a class="xref" href="chapter-02.html">第 2 章</a>）。顺着这条微分方程求解，<strong>标的预期收益率 <var>μ</var> 彻底从公式里消失了</strong>——无论市场看涨还是看跌，期权公允价只取决于 5 个参数：标的现价 <var>S</var>、行权价 <var>K</var>、剩余期限 <var>T</var>、无风险利率 <var>r</var> 与标的年化<span class="term">波动率</span> <var>σ</var>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>C</var> = <var>S</var>·<var>N</var>(<var>d</var><sub>1</sub>) − <var>K</var>·e<sup>−<var>rT</var></sup>·<var>N</var>(<var>d</var><sub>2</sub>)，&nbsp;&nbsp;
+          <var>P</var> = <var>K</var>·e<sup>−<var>rT</var></sup>·<var>N</var>(−<var>d</var><sub>2</sub>) − <var>S</var>·<var>N</var>(−<var>d</var><sub>1</sub>)<br />
+          <var>d</var><sub>1</sub> = <span class="frac"><span>ln(<var>S</var> / <var>K</var>) + (<var>r</var> + <var>σ</var><sup>2</sup> / 2)·<var>T</var></span><span><var>σ</var>·√<var>T</var></span></span>，&nbsp;&nbsp;
+          <var>d</var><sub>2</sub> = <var>d</var><sub>1</sub> − <var>σ</var>·√<var>T</var>
+          <span class="label">N(·) 为标准正态累积分布函数。直观理解 C：前项是行权前提下收到股票的期望现值（N(d₁) 正是对冲比率 Delta），后项是支付行权价 K 的期望现值（N(d₂) 为风险中性世界到期实值概率）</span>
+        </div>
+
+        <h3>隐含波动率（IV）与波动率微笑：黑天鹅的明码标价</h3>
+        <p>
+          五个输入里，<var>S</var>、<var>K</var>、<var>T</var>、<var>r</var> 全是屏幕上已知的数字，唯独未来波动率 <var>σ</var> 未知。市场于是反客为主：把盘面实时成交价塞回 BS 公式，反解出对应的 <var>σ</var>，称为<span class="term">隐含波动率（Implied Volatility，IV）</span>。由于不同行权价、不同期限的期权绝对单价没法横向比较，<strong>IV 才是专业期权市场真正的通用报价语言</strong>（美股“恐慌指数”VIX 就是一篮子标普 500 期权 IV 的加权合成）。
+        </p>
+        <p>
+          如果现实严格满足 BS 的恒定波动率与正态分布假设，同一到期日各行权价的 IV 应当连成水平直线。可真实盘面画出来往往是两端翘起的<span class="term">波动率微笑（Volatility Smile）</span>，股票与股指市场更是呈现显著的<strong>左高右低</strong>，称为<span class="term">波动率偏斜（Volatility Skew）</span>。原因直指人性与肥尾：股市素来“慢涨急跌”，下跌伴随恐慌与波动率飙升；同时机构常年刚性买入深度虚值 Put 当崩盘保险，硬生生把左尾 IV 买得高高在上。波动率偏斜正是市场给“黑天鹅肥尾风险”明码标出的额外保费。不过也有例外——当 A 股出现罕见暴力逼空行情（例如 2024 年 9 月底的连续飙升），散户与机构蜂拥抢购虚值认购期权押注踏空，50ETF 与 300ETF 期权盘面也会短暂反转成<strong>右高左低的“看涨偏斜”</strong>。
+        </p>
+        <p>
+          为什么动态对冲能彻底抹掉预期收益率 <var>μ</var>？换个工程视角看就豁然开朗：既然只要不断按 Δ 调仓、靠“现货 + 无风险借款”就能 100% 复制出一张期权的到期现金流，那么期权价格就必须严格等于<strong>制造这件复制品的原材料总成本</strong>。倘若你把股票的预期涨幅 <var>μ</var> 调高，股票涨得更猛时，复制过程里用来对冲的股票仓位和期权本身同步变动，真正决定动态调仓磨耗成本的只有两件事——<strong>股价每一步来回抖动有多剧烈（<var>σ</var>）</strong>，以及<strong>借钱买股票的资金利息（<var>r</var>）</strong>。至于标的最终朝哪边漂移，早已提前反映在今天的现货价格 <var>S</var><sub>0</sub> 里了。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">为什么标的大涨，买的 Call 反而亏钱？——认识 IV Crush</span>
+          <p>
+            美股财报夜或重大议息前最常发生 <strong>IV Crush（隐含波动率塌缩）</strong>。事件前不确定性极高，短期期权 IV 被推到 70%；次日消息落地，即便标的如愿高开 +3%（Delta 赚 +0.8 元），但悬念消散后 IV 瞬间砸回 28%（Vega 暴亏 −1.4 元），净结果依然亏损。买期权永远是在同时押注<strong>方向、时间与波动率</strong>三个维度。
+          </p>
+        </div>
+
+        <h3>零依赖 Python 实现：亲手算清 BS 价格与五大希腊字母</h3>
+        <p>
+          无需安装 SciPy 或任何金融库，仅用 Python 标准库 <code>math.erf</code> 就能精确实现 Black-Scholes 定价、五大希腊字母与平价校验：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ch08_black_scholes.py · Black-Scholes 定价与五大希腊字母</figcaption>
+          <pre class="code-walk__code"><code>import math
+
+def norm_cdf(x: float) -&gt; float:
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))          <b class="cw-tag">1</b>
+
+def norm_pdf(x: float) -&gt; float:
+    return math.exp(-0.5 * x * x) / math.sqrt(2.0 * math.pi)
+
+def bs_price_and_greeks(
+    S: float, K: float, T: float, r: float, sigma: float,
+    option_type: str = "call",
+) -&gt; dict:
+    sqrt_T = math.sqrt(T)
+    d1 = (math.log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * sqrt_T)  <b class="cw-tag">2</b>
+    d2 = d1 - sigma * sqrt_T
+    disc = math.exp(-r * T)
+    pdf_d1 = norm_pdf(d1)
+
+    if option_type == "call":
+        price = S * norm_cdf(d1) - K * disc * norm_cdf(d2)     <b class="cw-tag">3</b>
+        delta = norm_cdf(d1)
+        theta_annual = -(S * pdf_d1 * sigma) / (2.0 * sqrt_T) - r * K * disc * norm_cdf(d2)
+        rho = K * T * disc * norm_cdf(d2) / 100.0
+    else:
+        price = K * disc * norm_cdf(-d2) - S * norm_cdf(-d1)
+        delta = norm_cdf(d1) - 1.0
+        theta_annual = -(S * pdf_d1 * sigma) / (2.0 * sqrt_T) + r * K * disc * norm_cdf(-d2)
+        rho = -K * T * disc * norm_cdf(-d2) / 100.0
+
+    gamma = pdf_d1 / (S * sigma * sqrt_T)                      <b class="cw-tag">4</b>
+    vega = S * pdf_d1 * sqrt_T / 100.0                         <b class="cw-tag">5</b>
+    theta_day = theta_annual / 365.0
+    return {
+        "price": round(price, 4), "delta": round(delta, 4),
+        "gamma": round(gamma, 4), "theta_day": round(theta_day, 4),
+        "vega": round(vega, 4),   "rho": round(rho, 4),
+    }
+
+call = bs_price_and_greeks(S=100, K=100, T=0.5, r=0.03, sigma=0.25, option_type="call")
+put  = bs_price_and_greeks(S=100, K=100, T=0.5, r=0.03, sigma=0.25, option_type="put")
+print("Call:", call)
+print("Put: ", put)
+print("平价校验 C - P =", round(call["price"] - put["price"], 4),
+      "| S - K*e^(-rT) =", round(100 - 100 * math.exp(-0.03 * 0.5), 4))  <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>用标准库 <code>math.erf</code> 精确计算标准正态累积函数 <var>N</var>(<var>x</var>)，零外部依赖直接可跑。</li>
+            <li>计算核心量 <var>d</var><sub>1</sub> 与 <var>d</var><sub>2</sub>。分母 <code>sigma * sqrt(T)</code> 正是 <var>T</var> 年内对数收益标准差——波动率按时间平方根缩放（与<a class="xref" href="chapter-13.html">第 13 章</a>一致）。</li>
+            <li>分别算出 Call 与 Put 的公允价格、一阶方向敏感度 <code>delta</code>、年化时间衰减 <code>theta_annual</code> 与利率敏感度 <code>rho</code>（除以 100 折算为利率 +1% 时的变动）。</li>
+            <li><code>gamma</code> 为二阶凸性导数，同参数下 Call 与 Put 的 Gamma 完全相等（<code>0.0222</code>）。</li>
+            <li><code>vega</code> 除以 100 表示 IV 上升 1 个百分点时期权涨多少钱（本例 <code>0.2779</code> 元），Call 与 Put 同样一致。</li>
+            <li>实测输出：Call 价 <code>7.7603</code>（Delta <code>0.5688</code>、每日 Theta <code>−0.0231</code>），Put 价 <code>6.2715</code>（Delta <code>−0.4312</code>、每日 Theta <code>−0.0150</code>）。三个恒等式精确吻合：<code>C − P = 1.4888 = S − K·e<sup>−rT</sup></code>，<code>Delta<sub>Call</sub> − Delta<sub>Put</sub> = 1.0000</code>，且 Gamma、Vega 严格相等。</li>
+          </ol>
+        </figure>
+
+        <h2>5. 希腊字母（Greeks）仪表盘：买方与卖方究竟在交易什么</h2>
+        <p>
+          只盯期权涨跌就像蒙着仪表盘开飞机。对期权价值做二阶泰勒展开，就能把账面盈亏精准拆进五个<span class="term">希腊字母（Greeks）</span>维度：
+        </p>
+
+        <div class="mathblock reveal">
+          d<var>V</var> ≈ Δ·d<var>S</var> + <span class="frac"><span>1</span><span>2</span></span>·Γ·(d<var>S</var>)<sup>2</sup> + Θ·d<var>t</var> + ν·d<var>σ</var> + ρ·d<var>r</var>
+          <span class="label">盈亏分解：一阶方向（Delta）+ 二阶凸性（Gamma）+ 时间衰减（Theta）+ 波动率变化（Vega）+ 利率变化（Rho）</span>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>希腊字母</th>
+                <th>数学定义</th>
+                <th>直觉含义</th>
+                <th>买方符号</th>
+                <th>卖方符号</th>
+                <th>实战关注点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Delta（Δ）</strong></td>
+                <td>∂<var>V</var> / ∂<var>S</var></td>
+                <td>标的涨 1 元，期权变多少（等效持股数）</td>
+                <td>Call 正（0~1）<br />Put 负（−1~0）</td>
+                <td>Call 负<br />Put 正</td>
+                <td>平值约 ±0.5；做市商动态调仓使总 Delta 归零</td>
+              </tr>
+              <tr>
+                <td><strong>Gamma（Γ）</strong></td>
+                <td>∂²<var>V</var> / ∂<var>S</var>²</td>
+                <td>标的涨 1 元，Delta 自身变多少（凸性加速）</td>
+                <td class="is-pos">恒正（+）<br />涨加速赚、跌减速亏</td>
+                <td class="is-neg">恒负（−）<br />涨跌两边都加速亏</td>
+                <td>到期前平值期权 Gamma 趋向无穷——<strong>末日轮 Gamma 爆炸</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Theta（Θ）</strong></td>
+                <td>∂<var>V</var> / ∂<var>t</var></td>
+                <td>每流逝 1 天期权价值的衰减</td>
+                <td class="is-neg">通常为负（−）<br />每天交时间租金</td>
+                <td class="is-pos">通常为正（+）<br />躺收时间衰减租金</td>
+                <td>衰减非线性：到期前最后 30 天按 1/√<var>T</var> 断崖加速</td>
+              </tr>
+              <tr>
+                <td><strong>Vega（ν）</strong></td>
+                <td>∂<var>V</var> / ∂<var>σ</var></td>
+                <td>隐含波动率升 +1%，期权涨多少</td>
+                <td class="is-pos">恒正（+）<br />做多波动率</td>
+                <td class="is-neg">恒负（−）<br />做空波动率</td>
+                <td>远月平值 Vega 最大；事件落地防 IV Crush</td>
+              </tr>
+              <tr>
+                <td><strong>Rho（ρ）</strong></td>
+                <td>∂<var>V</var> / ∂<var>r</var></td>
+                <td>无风险利率升 +1%，期权变多少</td>
+                <td>Call 正 / Put 负</td>
+                <td>Call 负 / Put 正</td>
+                <td>短期影响极小，长期期权及结构性产品不可忽视</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          拿前面 Python 脚本算出的平值 Call（现价 <code>7.7603</code>，Δ = <code>0.5688</code>，Γ = <code>0.0222</code>，每日 Θ = <code>−0.0231</code>）做一次次日实战演练，就能亲眼看见<strong>正 Gamma 如何替买方“自动加速赚钱、自动刹车减亏”</strong>。假设第二天隐含波动率不变，标的从 100 元剧烈跳动 ±4 元：
+        </p>
+        <ul>
+          <li><strong>标的大涨 +4 元至 104 元</strong>：线性 Delta 贡献 <code>0.5688 × (+4) = +2.2752</code>，二阶 Gamma 贡献 <code>0.5 × 0.0222 × 4² = +0.1776</code>，过一天 Theta 扣减 <code>−0.0231</code>，三项之和 <code>+2.4297</code>（与 BS 精确重算值 <code>+2.4243</code> 几乎分毫不差）；</li>
+          <li><strong>标的大跌 −4 元至 96 元</strong>：线性 Delta 贡献 <code>0.5688 × (−4) = −2.2752</code>，但因为 (−4)² 仍是正数，二阶 Gamma <strong>依然替买方多赚 <code>+0.1776</code></strong> 用来缓冲跌幅！三项之和 <code>−2.1207</code>（BS 精确重算为 <code>−2.1150</code>）。</li>
+        </ul>
+        <p>
+          对比上下两行：同样跳动 4 元，涨时多赚 <code>+2.42</code>、跌时只亏 <code>−2.12</code>，买方白白多出 0.30 元的不对称红利——这就是凸性的威力！但<strong>天下没有免费的正 Gamma</strong>：买方每天靠付负 Theta 房租来租用这台顺风引擎；卖方每天稳收正 Theta 租金，代价是把负 Gamma 雷管绑在腰上——行情小震荡时盆满钵满，一旦走出单边急涨急跌，(d<var>S</var>)<sup>2</sup> 暴胀瞬间炸光几个月攒下的利润。
+          若持续把期权做 Delta 中性对冲拿到到期，累计盈亏本质上正比于 <code>½·Γ·S²·(RV² − IV²)</code> 的时间积分：<strong>买方赌已实现波动率 RV &gt; 隐含波动率 IV</strong>，<strong>卖方收割长期 IV &gt; RV 的波动率风险溢价（VRP）</strong>。
+        </p>
+
+        <h3>案例复盘：2021 年 GameStop（GME）——散户买虚值期权如何把小火苗吹成火墙（Gamma Squeeze）</h3>
+        <p>
+          上面我们用一道小算术看清了单张期权的负 Gamma 杀伤力；把这套机制放大到全市场数十万张合约的盘口级别，就上演了 2021 年 1 月震撼华尔街的 <strong>GameStop（GME）</strong>史诗级行情。短短不到一个月，这家连年亏损的实体游戏零售商股价从年初不足 <strong>20 美元</strong>狂飙至 1 月 28 日盘中最高 <strong>483 美元</strong>（涨幅超 20 倍），堪称教科书级的<span class="term">伽马挤压（Gamma Squeeze）</span>与<span class="term">逼空（Short Squeeze）</span>双重正反馈踩踏。整条链条环环相扣：
+        </p>
+        <ol>
+          <li>
+            <strong>散户集结扫货短期虚值看涨期权（OTM Call）</strong>：大批散户在 Reddit 等社交论坛集结，没有只用全额资金买正股，而是专挑权利金极低、数天内到期的短期深度虚值看涨期权集中买入（例如股价仅 40 美元时狂扫行权价 60 美元、80 美元乃至 100 美元的周度 Call），用极小本金撬动了海量名义股本敞口。
+          </li>
+          <li>
+            <strong>期权做市商被动卖出海量 Call，背上巨额负 Gamma</strong>：把这些期权源源不断卖给散户的对手盘，主要是负责提供盘口流动性的<strong>期权做市商（Market Maker）</strong>。做市商不赌单边方向，只赚价差与波动率溢价，但海量卖出短期虚值 Call 使其交易台账瞬间背上极高的<strong>负 Gamma（−Γ）</strong>风险敞口。
+          </li>
+          <li>
+            <strong>标的微涨引发 Delta 跃升，迫使做市商机械追高买正股</strong>：用一笔简化的对冲台账看清“风险如何逼着交易员追涨”——假设做市商合计卖出对应 <strong>100 万股</strong>的短期 60 美元 Call：当正股报 40 美元时，合约深度虚值、Delta 仅约 <strong>0.10</strong>，做市商只需在二级市场买入 <strong>10 万股</strong>正股即可保持 Delta 中性；可当散户买盘把股价推至 60 美元（跃入平值）时，短期期权巨大的 Gamma 让 Delta 迅速飙升至 <strong>0.55</strong>，做市商为了不被打穿方向敞口，被迫在盘口<strong>追高再扫入 45 万股</strong>正股；若股价继续冲到 80 美元、Delta 升至 <strong>0.90</strong>，做市商还得再追买 <strong>35 万股</strong>！
+          </li>
+          <li>
+            <strong>正反馈失控：Gamma Squeeze 引爆高空头仓位回补（Short Squeeze）</strong>：做市商不计价格的机械对冲买盘，把正股进一步推向更高行权价的虚值 Call 区域，点亮新一轮 Delta 追买；与此同时，GME 当时因反复转融券做空，<strong>空头持仓占流通股比例（Short Interest）超过 100%</strong>（峰值一度约 140%），股价数倍飙升瞬间击穿多家对冲基金（如梅尔文资本）的保证金风控线，迫使空头在二级市场不计成本市价买股平仓。做市商负 Gamma 追买与空头被迫回补两股刚性买盘共振，把一颗小火苗彻底吹成席卷全市场的火墙。
+          </li>
+          <li>
+            <strong>狂欢后的惨烈收场：天价 IV 遭遇断崖式 IV Crush</strong>：在情绪最癫狂的顶点，GME 短期期权的<strong>隐含波动率（IV）被推升至 500%～800% 以上的极端天价</strong>，一张高行权价周度 Call 的时间价值贵得惊人。随后部分券商限制开仓、情绪与流动性急退，股价从 483 美元高点迅速腰斩再腰斩回落至 40～50 美元区间，IV 同步断崖塌缩。在高位追高买入虚值 Call 的接盘者，瞬间同时挨下<strong>方向暴跌（Delta）＋ 波动率坍塌（Vega / IV Crush）＋ 末日时间归零（Theta）</strong>三记重锤，短短数日权利金几近归零。
+          </li>
+        </ol>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">Gamma 留给量化风控的深层教训</span>
+          <p>
+            GME 事件最直观地揭示了非线性衍生品的风险本质：<strong>头寸风险不是静态表格里的一个数字，而是价格移动时系统被迫继续交易的反馈回路。</strong>若风控或回测模型只按开仓那一瞬的静态 Delta 估量敞口，却忽略二阶 <strong>Gamma</strong> 触发的动态再对冲冲击与高空头拥挤度，就像只测了火柴点燃前的室温，便断言整栋大楼绝不会起火。
+          </p>
+        </div>
+
+        <h2>6. 解剖结构性产品：雪球（Snowball）的真实齿轮</h2>
+        <p>
+          拿刚学过的期权积木，直接拆解过去几年风靡财富管理市场、又在 2024 年初引发剧烈震动的<span class="term">雪球结构（Snowball）</span>。
+          标准 2 年期中证 500/1000 雪球的核心条款非常清晰：初始点位记作 100%，<strong>敲出线</strong>设在 103%（每月固定观察日看一次），<strong>敲入线</strong>设在 80%（每日收盘观察），约定年化票息 15%。到期前共四种结局：
+        </p>
+        <ul>
+          <li><strong>触发敲出</strong>：某月观察日收盘 ≥ 103%，合约提前结束，拿满存续期年化 15% 票息——哪怕指数随后暴涨 40%，你的收益也被死死截顶。</li>
+          <li><strong>未敲出也未敲入</strong>：2 年里指数在 80% ~ 103% 区间晃悠，拿满 30% 总票息（震荡市最舒服）。</li>
+          <li><strong>曾敲入但后来又敲出</strong>：跌破过 80% 后强势反弹过 103%，化险为夷照拿票息。</li>
+          <li><strong>曾敲入且到期前始终未敲出</strong>：票息归零！若到期指数高于 100% 不赚不亏；若停在 75%，投资者全额承担 −25% 亏损（若买了 25% 保证金的 4 倍“杠杆雪球”，则直接本金归零穿仓）。</li>
+        </ul>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>雪球路径情景（名义本金 100 万元）</th>
+                <th>全额雪球（100 万本金）净盈亏</th>
+                <th>4 倍杠杆雪球（25 万保证金）净盈亏</th>
+                <th>投资者真实体感</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 第 6 个月涨至 105% 触发敲出</strong></td>
+                <td class="is-pos">+7.5 万元（+7.5%）</td>
+                <td class="is-pos">+7.5 万元（保证金 +30%）</td>
+                <td>提前下车，大牛市踏空</td>
+              </tr>
+              <tr>
+                <td><strong>② 2 年箱体震荡，未敲入未敲出</strong></td>
+                <td class="is-pos">+30.0 万元（+30%）</td>
+                <td class="is-pos">+30.0 万元（保证金 +120%）</td>
+                <td>温和震荡，躺赢最舒服</td>
+              </tr>
+              <tr>
+                <td><strong>③ 曾敲入 78%，第 16 个月反弹至 104% 敲出</strong></td>
+                <td class="is-pos">+20.0 万元（+20%）</td>
+                <td class="is-pos">+20.0 万元（保证金 +80%）</td>
+                <td>惊险翻盘，过程剧烈追保</td>
+              </tr>
+              <tr>
+                <td><strong>④ 敲入后未敲出，到期跌至 75%</strong></td>
+                <td class="is-neg">−25.0 万元（−25%）</td>
+                <td class="is-neg">−25.0 万元（保证金 −100% 归零）</td>
+                <td>票息清零，全额扛下暴跌</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>剥开包装：客户究竟卖出了什么期权？</h3>
+        <p>
+          对照第 2 节的盈亏折线，真相瞬间曝光：一份雪球合约 = <strong>保本票据 + 投资者向券商卖出一张“自动敲出型向下敲入看跌期权（Autocallable Down-and-In Put）”</strong>！
+          那高达 15% 的高票息绝非“稳健固收红利”，而是由三块清晰的期权代价拼凑出来的：① <strong>卖出左尾看跌期权的保费</strong>（空 Vega + 空左尾 Skew）；② <strong>股指期货深度贴水补贴</strong>（IC/IM 期货常年年化贴水 5%~10%，见<a class="xref" href="chapter-07.html">第 7 章</a>与<a class="xref" href="chapter-21.html">第 21 章</a>，券商做 Delta 对冲低价滚仓吃下贴水并分给客户）；③ <strong>放弃大牛市上涨上限</strong>（103% 敲出截顶）。
+        </p>
+        <p>
+          这套结构也直接解释了 <strong>2024 年初中证 500 / 1000 雪球集中敲入事件</strong>为何会在盘中放大股指期货暴跌。对于券商对冲交易台而言，指数步步逼近 80% 敲入线但未击穿时，因为“再跌 1 点就会从有息跳崖到全亏”，期权 Delta 会短暂飙升到远大于 1（甚至 1.5~2.0），迫使券商超额多买股指期货对冲。可就在指数收盘重重击穿 80% 的那一刻，敲入障碍触发、不连续跳崖风险兑现，对冲所需的期货头寸系数 |Delta| 瞬间从 1.5–2.0 骤降至不超过 1.0（接近无敲入障碍看跌结构的 0.8–1.0 水平）！交易台一瞬间发现手里的股指期货多头严重“买超”，风控系统只能集中抛售多余的 IC/IM 多单。当上千亿元雪球敲入线密集扎堆在相近点位区间，对冲盘逆转砸穿期货盘口与基差，把下跌放大成微观结构级的流动性踩踏（<a class="xref" href="chapter-10.html">第 10 章</a>将细拆订单簿踩踏）。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">拆穿一切高息结构性产品的 X 光法则</span>
+          <p>
+            遇到任何标榜“震荡拿高息、大涨提前止盈、只要不暴跌就安全”的产品——无论叫雪球、凤凰、安全气囊还是双币理财——请立刻问自己：<strong>在最坏的 5% 行情里，我是期权买方还是卖方？</strong>只要收益特征是“小赚封顶、暴跌全扛”，骨子里就是让你裸卖虚值看跌期权。高票息不是天上掉馅饼，而是提前预支的极端灾难保费。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>期权把选择权与履约义务拆开交易：买方付权利金锁死最大亏损、保留敞开收益；卖方收权利金换取封顶收益、扛保证金与尾部履约风险。</li>
+            <li>四种基础头寸（Long/Short Call 与 Long/Short Put）的到期折线均带折角，买卖双方严格零和镜像，是一切复杂策略的乐高积木。</li>
+            <li>未到期期权价值 = 内在价值 + 时间价值；时间价值源自非线性凸性截断下行风险的选择权溢价，在平值（<var>S</var> = <var>K</var>）处达到最高峰。</li>
+            <li>由“买 Call + 卖 Put = 合成期货多头”的无套利构造，直接推导出看涨—看跌平价公式 <var>C</var> − <var>P</var> = <var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup>。</li>
+            <li>Black-Scholes 模型靠动态 Delta 对冲消去了标的预期收益率 <var>μ</var>，令波动率 <var>σ</var> 成为唯一未知变量；盘面反解出的隐含波动率（IV）是期权报价语言，左高右低的偏斜反映市场对暴跌肥尾的恐惧。</li>
+            <li>五大希腊字母刻画了风险博弈：买方付负 Theta 换正 Gamma 与正 Vega（赌 RV &gt; IV），卖方收正 Theta 与波动率溢价却扛负 Gamma 爆炸风险；2021 年 GME 行情中，散户狂买虚值 Call 倒逼做市商追高对冲、叠加超高空头回补与高位 IV Crush，正是 Gamma 动态反馈链的极端样本。</li>
+            <li>雪球本质是卖出带敲出条件的向下敲入看跌期权；高票息来自卖左尾期权、吃期货贴水与放弃暴涨上限，密集敲入区会因交易台对冲盘逆转放大下跌波动。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1（盈亏平衡点手算）：某 ETF 现价 4.00 元，你花 0.18 元/份买入 1 张行权价 4.20 元的看涨期权（乘数 10,000 份）。到期涨到多少元才回本？若到期结算价为 4.30 元，账户具体盈亏多少元？</summary>
+            <div class="quiz__a">
+              <p>
+                看涨买方盈亏平衡点为 <var>K</var> + <var>C</var> = 4.20 + 0.18 = <strong>4.38 元</strong>。
+                结算价 4.30 元时，行权差价为 4.30 − 4.20 = 0.10 元（应行权收回部分成本），扣去 0.18 元权利金，每股净亏 <strong>−0.08 元</strong>，乘以 10,000 份即账户<strong>亏损 800 元</strong>（比弃权亏 1,800 元少亏 1,000 元）。买虚值期权不仅要看对方向，还必须涨过“行权价 + 权利金”才能赚钱。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2（平价公式套利检验）：无分红股票现价 50 元，1 年无风险连续复利利率 4%（e<sup>−0.04</sup> ≈ 0.9608）。行权价 50 元、1 年期欧式 Call 报 5.80 元，同参数 Put 报 4.60 元。是否存在无风险套利？如何操作并赚多少钱？</summary>
+            <div class="quiz__a">
+              <p>
+                代入 <var>C</var> − <var>P</var> = <var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup>：理论右端 = 50 − 50 × 0.9608 = <strong>1.96 元</strong>；实际盘面左端 = 5.80 − 4.60 = <strong>1.20 元</strong>，合成多头便宜了 <strong>0.76 元</strong>。
+                忽略融券与交易成本，执行“买便宜、卖贵的”：买 1 份 Call（−5.80）、卖 1 份 Put（+4.60），净支 1.20 元；同时融券卖出 1 份现货（+50.00）并将 48.04 元存无风险债（到期本息 50.00 元）。期初立即可落袋 50.00 − 48.04 − 1.20 = <strong>+0.76 元</strong>，1 年后无论股价涨跌，合成多头正好按 50 元买回股票还券，无风险锁定 0.76 元/股利润。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3（IV Crush 估算）：某科技股财报前收盘 100 美元，你买入平值短期 Call（Delta = 0.52，Vega = 0.14，每日 Theta = −0.18，IV = 65%）。次日财报落地，股价跳涨至 102 美元，IV 暴跌至 35%。忽略 Gamma 二阶项，粗算手里 Call 涨了还是跌了？</summary>
+            <div class="quiz__a">
+              <p>
+                按希腊字母一阶拆解：方向上涨贡献 +0.52 × 2 = <strong>+1.04 美元</strong>；过一天时间衰减贡献 <strong>−0.18 美元</strong>；IV 骤降 30 个百分点贡献 0.14 × (−30) = <strong>−4.20 美元</strong>。合计 ≈ +1.04 − 0.18 − 4.20 = <strong>−3.34 美元</strong>！尽管股票朝看多方向涨了 2%，财报落地后的 IV Crush 彻底碾压了方向收益。
+              </p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4（雪球结构拆解）：为什么雪球在“温和震荡市”体验极佳，却在“单边疯牛”和“急跌敲入后阴跌”两种行情里都让人难受？这体现了什么期权常识？</summary>
+            <div class="quiz__a">
+              <p>
+                雪球底层是卖出自动敲出型向下敲入看跌期权。在<strong>温和震荡市</strong>，标的既不暴涨也不暴跌，已实现波动率远低于定价 IV，客户作为期权卖方稳赚 Theta 租金与期货贴水补贴；在<strong>单边疯牛</strong>里，很快触发 103% 敲出截顶，踏空主升浪；在<strong>急跌破敲入并阴跌</strong>时，负 Gamma 与左尾风险全面引爆，票息清零且全额承担跌幅。这正印证了期权卖方铁律：<strong>用高胜率的封顶收益，交换低概率的尾部大亏</strong>——切忌把卖波动率产品当保本固收买，更不可轻易加杠杆。
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此，股票、债券、基金与 ETF、期货、期权五大核心资产已经拆解完毕。下一章（<a class="xref" href="chapter-09.html">第 9 章</a>），我们把视角拉升到全球宏观维度——看汇率、黄金、大宗商品与 REITs 如何被利率和通胀齿轮咬合联动，以及历次金融危机为何总是沿着同一根脊柱崩塌。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

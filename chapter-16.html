@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 16 章 · 量化数据工程：点时数据与样本切分 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="确立量化数据工程第一铁律点时可见性（PIT），拆解六类数据泄漏与幸存者偏差，构建历史动态成分表与无泄漏可成交标签，讲透为何严禁随机 K-Fold 及 Purged &amp; Embargoed CV，并附可运行 PIT 财报对齐代码。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="16">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 16 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>量化数据工程：点时数据与样本切分</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-12.html">第 12 章</a>读懂了复权行情与财报账本，又在<a class="xref" href="chapter-15.html">第 15 章</a>搭起因子标准化与 IC 检验流程后，初学者常迫不及待地把几百个因子塞进模型跑分。可现实里十个“回测夏普破三”的惊艳策略，至少八个死在开跑之前——<strong>数据管道暗藏未来信息，或者样本切分破坏了时间因果</strong>。模型不会主动交代“我偷看了下个月的财报”，只会交出一条丝滑的假净值，把你送进实盘亏损的深坑。这一章我们把量化工程最硬的地基打牢：点时数据、动态股票池、可成交标签、无泄漏交叉验证，以及一套个人也能落地的本地数仓规范。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>量化数据工程的第一铁律——<strong>点时可见性（Point-in-Time，PIT）</strong>，金融数据的“事件发生期”与“公开入库日”双时钟，以及六类隐蔽泄漏源与防漏方案；</li>
+            <li><strong>幸存者偏差</strong>为何会虚增回测年化 3%～8%，如何用历史成分区间表与五道 A 股可交易过滤规则还原真实股票池；</li>
+            <li>预测标签（Label）的四大关键抉择：超额与绝对、简单与对数、为何必须按 <strong>T+1 开盘到 T+1+H 开盘</strong>避开隔夜跳空，以及截面排序化；</li>
+            <li>普通机器学习的<strong>随机 K-Fold</strong> 在金融里为何彻底失效，以及 <strong>Walk-Forward 扩张／滚动验证</strong>与 <strong>Purged &amp; Embargoed K-Fold CV</strong> 的精确机制；</li>
+            <li>三层本地量化数仓规范、每日五项自动化巡检红线，并逐行读懂零泄漏二分对齐函数 <code>align_pit_financials()</code>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 量化数据工程的第一铁律：点时可见性（PIT）</h2>
+        <p>
+          假设你在 2024 年 4 月 10 日收盘后跑基本面选股，准备次日开盘买入。从某接口拉下“2024 年一季报净利润增速”后，见表里日期写着 <code>2024-03-31</code>，便顺手按日期和日线行情左连接。于是从 4 月 1 日起，模型就读到了公司一季度的完整业绩——<strong>可实际上，这份一季报直到 4 月 28 日晚间才在交易所公告！</strong>在 4 月 1 日至 4 月 28 日整整 28 天里，你的回测悄悄长出了一台时间机器。
+        </p>
+        <p>
+          金融数据与互联网日志最根本的区别，在于它永远挂着<strong>两套错开的时钟</strong>：第一套是<span class="term">事件发生期（Event Time／报告期末日）</span>，标记经营成果属于哪段时间（如一季报截至 3 月 31 日、年报截至 12 月 31 日）；第二套是<span class="term">公开入库可交易日（Knowledge Time／公告日）</span>，标记投资者究竟哪天第一次看见这个数字、最早哪天早盘能据此下单。所谓<span class="term">点时可见性（Point-in-Time，PIT）</span>，就是对回测中任意决策时刻 <var>t</var>，数据管道只能交出人类在 <var>t</var> 之前真实可见的历史快照，多一秒的未来信息都不许渗透。
+        </p>
+
+        <h3>比报告期错位更隐蔽的暗礁：财报重述与业绩快报覆写</h3>
+        <p>
+          躲开了报告期对齐，还有第二个更阴险的坑：<strong>财务重述（Restatement）覆写</strong>。上市公司常在财报发布半年或一年后，因并表追溯调整或查出财务造假发布《前期会计差错更正》，把去年的净利润从赚 5 亿元改写成亏 2 亿元。普通商业库习惯用“最新值覆盖旧记录（<code>UPDATE</code>）”存表：今天查询该股 2023 年年报，<code>announce_date</code> 仍写着 <code>2024-04-20</code>，净利润却已被 2025 年才曝光的重述数覆写！回测走到 2024 年 4 月时，模型提前看见了“亏 2 亿元”并精准避雷，而当年真实的交易员眼前摆着的是“赚 5 亿元”的初版财报。
+        </p>
+        <p>
+          同样的陷阱还出现在<strong>业绩预告、业绩快报与正式财报</strong>的拼接上：许多 A 股公司在 1 月底先发业绩预告（给出净利润区间），2 月底发业绩快报，4 月底才发正式年报。如果数据库在 4 月底把正式年报直接覆盖到 1 月底的预告记录上，你的回测就会在 2 月提前拿到精确的正式审计数字。合格的 PIT 财报表绝不能覆写历史，必须采用<strong>双时间维追加写（Bi-temporal Append-Only）</strong>：预告、快报、初版与重述版各自保留独立版本与真实公告日，任何新版只能在落地后的次交易日才生效。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 340" role="img" aria-label="财报三时间轴对比图：报告期末日、实际公告日与次日可下单日，标出错误对齐偷看 28 天未来与重述覆写风险">
+              <defs>
+                <marker id="pit-arr-gold" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="pit-arr-blue" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+              </defs>
+
+              <text x="20" y="28" fill="#eef4ff" font-size="14" font-weight="700">财报三时间轴对比：报告期末日 vs 实际公告日 vs 最早可下单日</text>
+              <text x="20" y="47" fill="#8499bd" font-size="11.5">以 2024 年一季报为例：截止日 03-31，盘后公告 04-28，实盘最早 04-29 开盘才能据此交易</text>
+
+              <line x1="112" y1="84" x2="716" y2="84" stroke="#46587a" stroke-width="1.8" marker-end="url(#pit-arr-blue)" />
+              <rect x="572" y="76" width="14" height="16" fill="#0f1a2e" />
+              <line x1="574" y1="92" x2="580" y2="76" stroke="#8499bd" stroke-width="1.5" />
+              <line x1="580" y1="92" x2="586" y2="76" stroke="#8499bd" stroke-width="1.5" />
+
+              <g stroke="#2a3e63" stroke-width="1.1" stroke-dasharray="4 4">
+                <line x1="168" y1="84" x2="168" y2="274" />
+                <line x1="416" y1="84" x2="416" y2="274" />
+                <line x1="490" y1="84" x2="490" y2="274" />
+                <line x1="636" y1="84" x2="636" y2="274" />
+              </g>
+
+              <circle cx="168" cy="84" r="5" fill="#6ac3ff" />
+              <text x="168" y="70" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">03-31 报告期末</text>
+
+              <circle cx="416" cy="84" r="5" fill="#f0c96a" />
+              <text x="412" y="70" text-anchor="end" fill="#f0c96a" font-size="11.5" font-weight="700">04-28 盘后公告</text>
+
+              <circle cx="490" cy="84" r="5" fill="#8ef0d1" />
+              <text x="494" y="70" text-anchor="start" fill="#8ef0d1" font-size="11.5" font-weight="700">04-29 可下单</text>
+
+              <circle cx="636" cy="84" r="5" fill="#8b7bff" />
+              <text x="636" y="70" text-anchor="middle" fill="#a99cff" font-size="11.5" font-weight="700">08-15 事后重述</text>
+
+              <text x="20" y="138" fill="#ff8fa3" font-size="12" font-weight="700">错误对齐</text>
+              <text x="20" y="155" fill="#8499bd" font-size="10.5">按报告期回填</text>
+
+              <rect x="114" y="122" width="52" height="44" rx="6" fill="rgba(106,195,255,0.14)" stroke="#46587a" stroke-width="1" />
+              <text x="140" y="148" text-anchor="middle" fill="#8499bd" font-size="10.5">23Q4</text>
+
+              <rect x="168" y="122" width="248" height="44" rx="6" fill="rgba(255,143,163,0.2)" stroke="#ff8fa3" stroke-width="1.8" stroke-dasharray="5 3" />
+              <text x="292" y="141" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">✕ 提前使用 2024Q1</text>
+              <text x="292" y="158" text-anchor="middle" fill="#ffd2da" font-size="10.5">整整偷看 28 天未来业绩！</text>
+
+              <rect x="418" y="122" width="286" height="44" rx="6" fill="rgba(255,143,163,0.09)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="561" y="141" text-anchor="middle" fill="#ff8fa3" font-size="11">若 08-15 重述直接覆盖旧版</text>
+              <text x="561" y="158" text-anchor="middle" fill="#b6c5e1" font-size="10.5">04-29 至 08-15 全段历史同步失真</text>
+
+              <text x="20" y="220" fill="#8ef0d1" font-size="12" font-weight="700">正确 PIT</text>
+              <text x="20" y="237" fill="#8499bd" font-size="10.5">双时钟版本库</text>
+
+              <rect x="114" y="204" width="374" height="44" rx="6" fill="rgba(106,195,255,0.18)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="301" y="223" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">只能读取已公告的上期财报（2023Q4）</text>
+              <text x="301" y="240" text-anchor="middle" fill="#b6c5e1" font-size="10.5">04-28 盘后公告落库 → 顺延至次交易日开盘切换</text>
+
+              <path d="M 416 196 Q 453 180 486 197" fill="none" stroke="#f0c96a" stroke-width="1.8" marker-end="url(#pit-arr-gold)" />
+              <text x="453" y="182" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">次日生效</text>
+
+              <rect x="490" y="204" width="144" height="44" rx="6" fill="rgba(142,240,209,0.2)" stroke="#8ef0d1" stroke-width="1.6" />
+              <text x="562" y="223" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">2024Q1 初版 v1</text>
+              <text x="562" y="240" text-anchor="middle" fill="#b6c5e1" font-size="10">原样留存不改写</text>
+
+              <rect x="636" y="204" width="68" height="44" rx="6" fill="rgba(139,123,255,0.22)" stroke="#a99cff" stroke-width="1.5" />
+              <text x="670" y="223" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">v2 重述</text>
+              <text x="670" y="240" text-anchor="middle" fill="#b6c5e1" font-size="9.5">仅此后生效</text>
+
+              <rect x="20" y="286" width="700" height="36" rx="10" fill="rgba(240,201,106,0.08)" stroke="rgba(240,201,106,0.35)" stroke-width="1" />
+              <text x="370" y="309" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">PIT 铁律：决策日 t 只能看见 announce_date ≤ t（盘后公告顺延 1 交易日）的已落库快照，永不回填、永不覆写</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 16-1：财报三时间轴对比。把 4 月 28 日盘后发布的一季报对齐到 3 月 31 日等于偷看 28 天未来；8 月 15 日重述若覆写旧版则会污染全段历史。</p>
+        </div>
+
+        <h3>六类最隐蔽的数据泄漏源与防漏方案</h3>
+        <p>
+          除财报错位外，下面六类隐蔽泄漏在量化研发中最常翻车，任何一条没堵住，回测结论都必须作废：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>泄漏类型</th>
+                <th>典型错误写法</th>
+                <th>为什么会偷看未来</th>
+                <th>标准工程防漏方案</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 财报报告期对齐</strong></td>
+                <td>按 <code>report_date</code> 与日线 <code>ffill()</code> 合并</td>
+                <td>提前数周至数月读取未公告业绩，事件因子 IC 虚高数倍</td>
+                <td>维护 <code>(report_date, announce_date)</code> 双时钟；盘后公告顺延次日生效</td>
+              </tr>
+              <tr>
+                <td><strong>2. 财报重述覆写</strong></td>
+                <td>拉取非 PIT 库的“最新修正财报”表</td>
+                <td>提前看见次年曝光的造假更正或并表重述，自动躲雷</td>
+                <td>底层采用 Append-Only 追加写，保留 <code>version</code> 与各自公告日</td>
+              </tr>
+              <tr>
+                <td><strong>3. 静态前复权贯穿</strong></td>
+                <td>拉一次截至今日的前复权价跑 10 年回测</td>
+                <td>未来分红改写历史前复权价，价格过滤门槛失真（<a class="xref" href="chapter-12.html">第 12 章</a>）</td>
+                <td>算收益用动态后复权因子；低价过滤与百股取整用当日真实未复权价</td>
+              </tr>
+              <tr>
+                <td><strong>4. 全局预处理与未来行业</strong></td>
+                <td>跨全样本算均值方差标准化，或用今日行业分类</td>
+                <td>全期分布参数与公司转型后的新行业夹带未来结构信息</td>
+                <td>去极值、Z-Score 与中性化严限当日 <var>t</var> 横截面内；行业按历史区间回放（<a class="xref" href="chapter-15.html">第 15 章</a>）</td>
+              </tr>
+              <tr>
+                <td><strong>5. 今日名单反推历史池</strong></td>
+                <td>用“当前在市股”或“今日中证 500”测十年</td>
+                <td>抹掉所有退市股与落榜弱股，提前塞入晋级牛股</td>
+                <td>全市场含退市标的，指数池按 <code>(effective_date, expire_date)</code> 重建</td>
+              </tr>
+              <tr>
+                <td><strong>6. 宏观数据终值修订</strong></td>
+                <td>直接拿 GDP、社融、非农终值做择时回测</td>
+                <td>宏观初值常在 1～3 个月后大幅修订，当年市场并未见过终值</td>
+                <td>采用复古实时库（Vintage Data），按每次初值／修订值真实发布日对齐</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 16-1：量化数据工程中六类最隐蔽的数据泄漏源与防漏方案。</p>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">养成“双时间维”的条件反射</span>
+          <p>
+            写每行数据 ETL 前强迫自己问两句：<strong>“它描述哪天发生的事（Valid Time）？”</strong>以及<strong>“交易台前的我最早哪天开盘前能在磁盘读到它（Knowledge Time）？”</strong>只要后者晚于前者，就严禁用前者对齐交易日。
+          </p>
+        </div>
+
+        <h2>2. 幸存者偏差与动态股票池设计</h2>
+        <p>
+          二战时盟军统计返航轰炸机弹孔，发现机翼弹孔密布而引擎完好，险些给机翼加厚装甲——统计学家沃德及时拦住他们：<strong>引擎中弹的飞机根本没能飞回来！</strong>平移到量化领域，就是<span class="term">幸存者偏差（Survivorship Bias）</span>。如果你在 2026 年导出“当前仍在交易的股票清单”或“今日中证 500 成分股”去回测过去十年：
+        </p>
+        <ul>
+          <li><strong>退市暴雷股凭空消失</strong>：十年间因造假、连亏、面值退市而归零的百余只股票不在今天名单里。它们退市前往往低市净率、超跌惨烈，恰是价值、小市值与反转策略最容易抄底踩雷的猎物；删掉它们等于回测里每次踩坑都有人替你免单。</li>
+          <li><strong>指数调样自带赢家滤镜</strong>：中证 500 每半年踢掉萎缩弱股、纳入走强新秀。用今日成分股回测十年前，等于早早把未来掉队的弱股拒之门外，又把后来连涨数倍才晋级的大牛股提前塞进篮子。</li>
+        </ul>
+        <p>
+          海内外实证反复证明，单单一个幸存者偏差就会把股票多头年化收益凭空虚增 <strong>3%～8%</strong>，对低估值与小盘策略甚至夸大超 10%。随手做一道口算就能感受到它的威力：假设你的等权低市净率组合每年持有 50 只便宜股，其中 47 只正常股票当年平均涨 <strong>+10.0%</strong>，另外 3 只不幸踩中财务暴雷、一路阴跌 <strong>−85.0%</strong> 后摘牌退市。
+        </p>
+        <ul>
+          <li><strong>真实组合收益</strong>：<code>(47 × 10% + 3 × (−85%)) ÷ 50 = (470% − 255%) ÷ 50 = +4.3%</code>；</li>
+          <li><strong>剔除退市股后的幸存者假回测</strong>：只剩 47 只正常股，算出来整整齐齐 <strong>+10.0%</strong>！</li>
+        </ul>
+        <p>
+          仅仅漏掉了 3 只早已不在今日上市清单里的退市股，单年收益率就被凭空拉高了 <strong>+5.7 个百分点</strong>！把这笔虚增复利十年，一条原本平庸的策略曲线就能轻松翻出接近两倍的账面差距。
+        </p>
+
+        <h3>历史区间成分表与五道 A 股可交易过滤</h3>
+        <p>
+          根治幸存者偏差的标准做法，是维护五列<strong>历史动态成分表</strong> <code>(effective_date, expire_date, index_code, stock_code, weight)</code>：<code>effective_date</code> 为纳入生效日，<code>expire_date</code> 为剔除失效日（仍在池内记哨兵值 <code>9999-12-31</code>）。查询任意交易日 <code>trade_date</code> 的成分股一律用<strong>左闭右开半开区间</strong> <code>effective_date &lt;= trade_date AND trade_date &lt; expire_date</code>，防止调样切换日新老股票双重计数。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>index_code</th>
+                <th>stock_code</th>
+                <th>effective_date</th>
+                <th>expire_date</th>
+                <th>weight（%）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>000905.SH</td>
+                <td>002XXX.SZ</td>
+                <td>2018-06-11</td>
+                <td>2021-12-13</td>
+                <td>0.24</td>
+              </tr>
+              <tr>
+                <td>000905.SH</td>
+                <td>002XXX.SZ</td>
+                <td>2023-06-12</td>
+                <td>9999-12-31</td>
+                <td>0.19</td>
+              </tr>
+              <tr>
+                <td>000905.SH</td>
+                <td>600YYY.SH（已退市）</td>
+                <td>2016-12-12</td>
+                <td>2019-06-17</td>
+                <td>0.15</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 16-2：历史动态成分表结构示例。同一标的允许反复进出，已退市股票的历史记录永久留存。</p>
+        </div>
+
+        <p>
+          拿到历史池后，结合<a class="xref" href="chapter-11.html">第 11 章</a> A 股制度，每日 <var>T</var> 收盘后构建可交易池（Tradable Universe）须过五道硬过滤：
+        </p>
+        <ol>
+          <li><strong>剔除次新股</strong>：上市满 60 或 120 个交易日后才纳入，避开新股前 5 日无涨跌幅限制与筹码剧烈换手期；</li>
+          <li><strong>剔除当日 ST／*ST 与退市整理期</strong>：按<strong>历史风险警示状态表</strong>查当日状态，严禁用今天的简称倒推三年前；</li>
+          <li><strong>停牌隔离但锁仓持仓股</strong>：当日停牌股不得新买，但已持有的停牌股必须在账本里锁死，等复牌首日才能卖出；</li>
+          <li><strong>涨跌停交由撮合层处理</strong>：<var>T+1</var> 开盘一字涨停阻止买入、一字跌停顺延卖出，绝不在 <var>T</var> 日提前剔除；</li>
+          <li><strong>退市股真实记账</strong>：持仓股若走到退市摘牌，必须按最后交易日真实收盘价扣加重滑点（压测时甚至按大幅折价或归零）强制平仓，绝不允许凭空蒸发。</li>
+        </ol>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">警惕“微缩未来函数”：别用明天的成交状态过滤今天的池子</span>
+          <p>
+            写股票池过滤时极易犯一个隐蔽错误：在 <var>T</var> 日选股前顺手加一句“剔除 <var>T+1</var> 日涨跌停或停牌的股票”。在 <var>T</var> 日收盘时你根本不知道明天哪只股会突然一字跌停——提前踢掉它，等于悄悄开了预知次日暴雷的作弊器！
+          </p>
+        </div>
+
+        <h2>3. 预测标签（Label）怎么定义才合理</h2>
+        <p>
+          因子研究与机器学习的成败，一半藏在特征 <var>X</var> 里，另一半藏在预测目标——<span class="term">标签（Label，<var>y</var>）</span>里。随手写一行 <code>close.pct_change(5).shift(-5)</code> 往往会从根上歪掉整套研究，合理构造标签必须敲定四个关键抉择：
+        </p>
+
+        <h3>3.1 超额收益 vs 绝对收益</h3>
+        <p>
+          如果直接拿每只股票未来 5 个交易日的<strong>绝对收益率</strong>当标签去训练横截面模型，碰上大盘普涨的那一周，全市场 5,000 只股票里 4,800 只都是正数；下周大盘急跌，4,700 只全变负数。用均方误差拟合绝对收益时，绝大部分梯度都被不可控的系统性大盘 Beta 牵着鼻子走，模型根本顾不上学习“同行业里谁比谁强”。因此横截面选股通常优先采用<strong>相对超额收益</strong>：减去当日基准指数收益 <code>r<sub>i</sub> − r<sub>bench</sub></code>，或更进一步减去同行业均值／中位数 <code>r<sub>i</sub> − r<sub>ind(i)</sub></code>，把全部表达力聚焦在纯粹的个股 Alpha 上（<a class="xref" href="chapter-15.html">第 15 章</a>、<a class="xref" href="chapter-20.html">第 20 章</a>）。
+        </p>
+
+        <h3>3.2 简单收益 vs 对数收益</h3>
+        <p>
+          呼应<a class="xref" href="chapter-13.html">第 13 章</a>的分工：回测账本按权重加权计算组合收益时，<strong>必须使用简单收益率</strong> <code>P<sub>end</sub> / P<sub>start</sub> − 1</code>，因为它满足横截面线性可加；但在构造长持有期（如 20 日、60 日）的回归训练标签时，<strong>对数收益率</strong> <code>ln(P<sub>end</sub> / P<sub>start</sub>)</code> 往往更稳健——简单收益向右无限伸展而向左封底于 −100%，严重右偏，而对数收益把翻倍（<code>+0.693</code>）与腰斩（<code>−0.693</code>）拉成对称尺度，能大幅削弱个别翻倍妖股对回归损失函数的暴力拉扯。
+        </p>
+
+        <h3>3.3 持有期 Horizon 与“致命的隔夜跳空陷阱”</h3>
+        <p>
+          这是标签设计中踩坑率最高的一条：你在 <strong><var>T</var> 日 15:00 收盘后</strong>拿到行情算出因子 <var>X</var><sub>T</sub>，最早只能在 <strong><var>T+1</var> 日早盘开盘（09:25）或开盘后 VWAP</strong> 买进，持有 <var>H</var> 个交易日后在 <strong><var>T+1+H</var> 日开盘或同口径 VWAP</strong> 卖出。看一组极易发生在财报季的数字：某股票 <var>T</var> 日收于 <strong>10.00 元</strong>，盘后突发超预期利好，<var>T+1</var> 日早盘直接跳空高开 <strong>10.60 元</strong>，持有 5 天后在 <var>T+6</var> 日开盘成交于 <strong>10.70 元</strong>（<var>T+5</var> 日收盘同为 10.70 元）。
+        </p>
+        <ul>
+          <li><strong>错误收盘标签</strong> <code>Close[T+5] / Close[T] − 1</code>：算出来足足 <code>10.70 / 10.00 − 1 = +7.00%</code>；</li>
+          <li><strong>真实可成交标签</strong> <code>Open[T+6] / Open[T+1] − 1</code>：真正能落袋的只有 <code>10.70 / 10.60 − 1 = +0.94%</code>！</li>
+        </ul>
+        <p>
+          整整 <strong>86% 的纸面利润</strong>都是你根本买不到的 <code>Close[T] → Open[T+1]</code> 隔夜跳空！对短周期反转和公告事件因子而言，用错收盘标签足以把真实 Rank IC 虚增两三倍。同时，持有期 <var>H</var> 必须与因子的衰减半衰期相匹配：高频量价因子半衰期仅 1～5 个交易日，标签取 <var>H</var> = 1～5 日；基本面估值与盈利质量因子信息释放慢，标签常取 <var>H</var> = 20 日（月频）或 60 日（季频）。
+        </p>
+
+        <div class="mathblock reveal">
+          <span style="color:#ff8fa3">✕ 偷吃隔夜跳空：</span>
+          <var>y</var><sub>i,T</sub> = <span class="frac"><span>Close<sub>i,T+5</sub></span><span>Close<sub>i,T</sub></span></span> − 1
+          &nbsp;&nbsp;&nbsp;&nbsp;
+          <span style="color:#8ef0d1">✓ 严格可成交标签：</span>
+          <var>y</var><sub>i,T</sub> = <span class="frac"><span>Open<sub>i,T+6</sub></span><span>Open<sub>i,T+1</sub></span></span> − 1
+          <span class="label">以 5 日持有期为例（T+1 开盘买 → T+6 开盘卖）；均用后复权价，实盘常用对应时段后复权 VWAP 替代 Open</span>
+        </div>
+
+        <h3>3.4 截面排序化（Rank）与分类标签</h3>
+        <p>
+          真实股票横截面收益率充斥着极端厚尾离群点，单只连续涨停的重组妖股产生的平方误差就能盖过几百只普通蓝筹。因此量化机器学习（<a class="xref" href="chapter-18.html">第 18 章</a>）很少直接硬拟合原始收益，而是对每日横截面标签做稳健变换：最常用的是映射为 <code>[0, 1]</code> <strong>截面百分位排序（Rank）</strong>或经逆正态映射为标准正态分位，直接与第 15 章的 Rank IC 优化目标对齐；若做分类或排序学习（Learning-to-Rank），则常取当日收益前 20% 标为正类 <code>1</code>、后 20% 标为负类 <code>0</code>，主动舍弃中间 60% 方向模糊的低信噪比样本。
+        </p>
+
+        <h2>4. 金融时间序列为何严禁随机 K-Fold 交叉验证</h2>
+        <p>
+          带着通用机器学习习惯跨界做量化，最危险的一步就是调用 <code>KFold(n_splits=5, shuffle=True)</code> 或随机 80/20 切分——<strong>在金融时间序列里，随机打乱是彻底的统计灾难</strong>，背后藏着两重致命泄漏：
+        </p>
+        <ol>
+          <li><strong>相邻交易日高度自相关</strong>：把周一和周三放进训练集、周二放进测试集，模型直接靠前后两天的宏观情绪、行业热度与均线状态“内插”猜出周二行情，而实盘里永远没有明天供你内插；</li>
+          <li><strong>多日预测标签大幅重叠（Overlapping Labels）</strong>：假设预测未来 <strong>20 个交易日</strong>收益（<var>H</var> = 20），第 <var>t</var> 日标签覆盖 <code>[t+1, t+21]</code>，第 <var>t+1</var> 日标签覆盖 <code>[t+2, t+22]</code>——<strong>两条样本竟共享 19 天（95%）完全相同的未来价格路径！</strong>随机打乱后，测试样本的训练集里塞满共享九成未来的“双胞胎邻居”，复杂模型几秒钟就能背出惊天假 IC，上实盘立刻归零。</li>
+        </ol>
+
+        <h3>三大正确的金融样本切分法</h3>
+        <ul>
+          <li><strong>扩张窗口 Walk-Forward</strong>：训练起点固定在历史最早日，逐年向右扩张（如 2015～2018 测 2019，2015～2019 测 2020），且训练末尾与测试开头留出至少 <var>H</var> 日标签间隙。优点是严格因果且样本越积越多；缺点是十年前的陈旧市场体制可能拖慢模型对新风格的适应。</li>
+          <li><strong>滚动窗口 Walk-Forward</strong>：保持固定训练窗长（如最近 3 年＝756 日）与测试窗同步右移，自动遗忘过时体制且贴合实盘定期重训节奏；缺点是训练样本偏少、早期历史从未当过测试集，且和扩张窗一样只有一条历史测试路径。</li>
+          <li><strong>带清洗与隔离带的交叉验证（Purged &amp; Embargoed K-Fold CV）</strong>：由 Marcos López de Prado 提出，先按<strong>连续时间块</strong>将全样本顺序切为 <var>K</var> 折（严禁打乱），轮流取第 <var>k</var> 块 <code>[t<sub>start</sub>, t<sub>end</sub>]</code> 作测试集，对剩余训练集左右两翼动两把手术刀：
+            <ul>
+              <li><strong>清洗（Purge）</strong>：凡与测试块 <code>[t<sub>start</sub>, t<sub>end</sub>]</code>（及其末日标签结算点 <code>t<sub>end</sub>+1+H</code>）存在信息或标签区间重叠的训练样本一律<strong>彻底删除</strong>——左侧剔除标签终点跨入 <code>t<sub>start</sub></code> 的样本，右侧先剔除落入测试块标签结算区间 <code>[t<sub>end</sub>+1, t<sub>end</sub>+1+H]</code> 的样本；</li>
+              <li><strong>隔离带（Embargo）</strong>：在测试块末日标签完全结算之后，因均线、波动率与财报等特征仍存在长程自相关，紧随其后的训练样本会反向暗示测试尾段状态；故在右侧清洗段之后再强制附加一段冷却隔离带 <var>e</var>（常取总样本 1%～5% 或覆盖主特征窗），带内样本同样剔除。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 404" role="img" aria-label="随机 K-Fold 泄漏、Walk-Forward 滚动切分与 Purged &amp; Embargoed K-Fold CV 三行时间轴结构对比图">
+              <defs>
+                <marker id="cv-arr-red" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L5,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+                <marker id="cv-arr-dim" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L5,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+              </defs>
+
+              <text x="20" y="26" fill="#eef4ff" font-size="14" font-weight="700">金融时间序列三大样本切分结构对比（以持有期 H = 20 日标签为例）</text>
+
+              <text x="20" y="80" fill="#ff8fa3" font-size="12.5" font-weight="700">随机 K-Fold</text>
+              <text x="20" y="98" fill="#8499bd" font-size="10.5">严禁用于金融数据</text>
+
+              <g>
+                <rect x="148" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="193" y="68" width="42" height="32" rx="5" fill="rgba(255,143,163,0.32)" stroke="#ff8fa3" stroke-width="1.4" />
+                <rect x="238" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="283" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="328" y="68" width="42" height="32" rx="5" fill="rgba(255,143,163,0.32)" stroke="#ff8fa3" stroke-width="1.4" />
+                <rect x="373" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="418" y="68" width="42" height="32" rx="5" fill="rgba(255,143,163,0.32)" stroke="#ff8fa3" stroke-width="1.4" />
+                <rect x="463" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="508" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+                <rect x="553" y="68" width="42" height="32" rx="5" fill="rgba(255,143,163,0.32)" stroke="#ff8fa3" stroke-width="1.4" />
+                <rect x="598" y="68" width="42" height="32" rx="5" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+              </g>
+              <g font-size="10" text-anchor="middle" font-weight="700">
+                <text x="169" y="88" fill="#eef4ff">Tr</text>
+                <text x="214" y="88" fill="#ffd2da">Te</text>
+                <text x="259" y="88" fill="#eef4ff">Tr</text>
+                <text x="304" y="88" fill="#eef4ff">Tr</text>
+                <text x="349" y="88" fill="#ffd2da">Te</text>
+                <text x="394" y="88" fill="#eef4ff">Tr</text>
+                <text x="439" y="88" fill="#ffd2da">Te</text>
+                <text x="484" y="88" fill="#eef4ff">Tr</text>
+                <text x="529" y="88" fill="#eef4ff">Tr</text>
+                <text x="574" y="88" fill="#ffd2da">Te</text>
+                <text x="619" y="88" fill="#eef4ff">Tr</text>
+              </g>
+              <path d="M 176 66 Q 195 48 210 66" fill="none" stroke="#ff8fa3" stroke-width="1.5" marker-end="url(#cv-arr-red)" />
+              <path d="M 252 66 Q 233 48 218 66" fill="none" stroke="#ff8fa3" stroke-width="1.5" marker-end="url(#cv-arr-red)" />
+              <path d="M 387 66 Q 368 48 353 66" fill="none" stroke="#ff8fa3" stroke-width="1.5" marker-end="url(#cv-arr-red)" />
+              <path d="M 477 66 Q 458 48 443 66" fill="none" stroke="#ff8fa3" stroke-width="1.5" marker-end="url(#cv-arr-red)" />
+              <text x="396" y="48" text-anchor="middle" fill="#ff8fa3" font-size="11">相邻交易日高度自相关 + 20 日标签 95% 重叠双向穿透</text>
+              <rect x="652" y="70" width="86" height="28" rx="8" fill="rgba(255,143,163,0.16)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="695" y="88" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">✕ 严重泄漏</text>
+
+              <line x1="20" y1="120" x2="740" y2="120" stroke="#223454" stroke-width="1" stroke-dasharray="4 4" />
+
+              <text x="20" y="168" fill="#6ac3ff" font-size="12.5" font-weight="700">Walk-Forward</text>
+              <text x="20" y="186" fill="#b6c5e1" font-size="10.5">前向滚动／扩张验证</text>
+              <text x="20" y="203" fill="#8499bd" font-size="10">严格遵守时间因果</text>
+
+              <text x="148" y="148" fill="#8499bd" font-size="10">折 1</text>
+              <rect x="176" y="134" width="166" height="22" rx="4" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="259" y="149" text-anchor="middle" fill="#eef4ff" font-size="10.5" font-weight="700">Train 1</text>
+              <rect x="344" y="134" width="26" height="22" rx="4" fill="rgba(240,201,106,0.26)" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="357" y="149" text-anchor="middle" fill="#f0c96a" font-size="9.5" font-weight="700">H</text>
+              <rect x="372" y="134" width="78" height="22" rx="4" fill="rgba(255,143,163,0.3)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="411" y="149" text-anchor="middle" fill="#ffd2da" font-size="10.5" font-weight="700">Test 1</text>
+
+              <text x="148" y="181" fill="#8499bd" font-size="10">折 2</text>
+              <rect x="234" y="167" width="186" height="22" rx="4" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="327" y="182" text-anchor="middle" fill="#eef4ff" font-size="10.5" font-weight="700">Train 2（滚动右移）</text>
+              <rect x="422" y="167" width="26" height="22" rx="4" fill="rgba(240,201,106,0.26)" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="435" y="182" text-anchor="middle" fill="#f0c96a" font-size="9.5" font-weight="700">H</text>
+              <rect x="450" y="167" width="78" height="22" rx="4" fill="rgba(255,143,163,0.3)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="489" y="182" text-anchor="middle" fill="#ffd2da" font-size="10.5" font-weight="700">Test 2</text>
+
+              <text x="148" y="214" fill="#8499bd" font-size="10">折 3</text>
+              <rect x="292" y="200" width="206" height="22" rx="4" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="395" y="215" text-anchor="middle" fill="#eef4ff" font-size="10.5" font-weight="700">Train 3（滚动右移）</text>
+              <rect x="500" y="200" width="26" height="22" rx="4" fill="rgba(240,201,106,0.26)" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="513" y="215" text-anchor="middle" fill="#f0c96a" font-size="9.5" font-weight="700">H</text>
+              <rect x="528" y="200" width="78" height="22" rx="4" fill="rgba(255,143,163,0.3)" stroke="#ff8fa3" stroke-width="1.3" />
+              <text x="567" y="215" text-anchor="middle" fill="#ffd2da" font-size="10.5" font-weight="700">Test 3</text>
+
+              <rect x="622" y="148" width="116" height="62" rx="8" fill="rgba(106,195,255,0.08)" stroke="rgba(106,195,255,0.32)" stroke-width="1" />
+              <text x="680" y="168" text-anchor="middle" fill="#6ac3ff" font-size="10.5" font-weight="700">左端锁死 = 扩张窗</text>
+              <text x="680" y="185" text-anchor="middle" fill="#b6c5e1" font-size="10">左端右移 = 滚动窗</text>
+              <text x="680" y="201" text-anchor="middle" fill="#f0c96a" font-size="10">中留 H 日防重叠</text>
+
+              <line x1="20" y1="242" x2="740" y2="242" stroke="#223454" stroke-width="1" stroke-dasharray="4 4" />
+
+              <text x="20" y="282" fill="#8ef0d1" font-size="12.5" font-weight="700">Purged &amp;</text>
+              <text x="20" y="299" fill="#8ef0d1" font-size="12.5" font-weight="700">Embargoed CV</text>
+              <text x="20" y="317" fill="#8499bd" font-size="10">清洗 + 隔离带交叉验证</text>
+
+              <rect x="148" y="274" width="134" height="36" rx="6" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="215" y="296" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">Train（前段）</text>
+
+              <rect x="285" y="274" width="60" height="36" rx="6" fill="rgba(240,201,106,0.26)" stroke="#f0c96a" stroke-width="1.6" stroke-dasharray="4 2" />
+              <text x="315" y="296" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">Purge</text>
+
+              <rect x="348" y="274" width="120" height="36" rx="6" fill="rgba(255,143,163,0.32)" stroke="#ff8fa3" stroke-width="1.6" />
+              <text x="408" y="296" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">Test（连续折 k）</text>
+
+              <rect x="471" y="274" width="56" height="36" rx="6" fill="rgba(240,201,106,0.26)" stroke="#f0c96a" stroke-width="1.6" stroke-dasharray="4 2" />
+              <text x="499" y="296" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">Purge</text>
+
+              <rect x="530" y="274" width="66" height="36" rx="6" fill="rgba(139,123,255,0.28)" stroke="#a99cff" stroke-width="1.6" stroke-dasharray="4 2" />
+              <text x="563" y="296" text-anchor="middle" fill="#d3ccff" font-size="10.5" font-weight="700">Embargo</text>
+
+              <rect x="599" y="274" width="139" height="36" rx="6" fill="rgba(106,195,255,0.28)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="668.5" y="296" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">Train（后段）</text>
+
+              <path d="M 285 316 L 285 324 L 345 324 L 345 316" fill="none" stroke="#f0c96a" stroke-width="1.3" />
+              <text x="315" y="340" text-anchor="middle" fill="#f0c96a" font-size="10.5">左侧清去重叠期</text>
+
+              <path d="M 471 316 L 471 324 L 596 324 L 596 316" fill="none" stroke="#a99cff" stroke-width="1.3" />
+              <text x="533.5" y="340" text-anchor="middle" fill="#a99cff" font-size="10.5">先清标签重叠 + 再留 e 日隔离</text>
+
+              <line x1="148" y1="364" x2="718" y2="364" stroke="#46587a" stroke-width="1.3" marker-end="url(#cv-arr-dim)" />
+              <text x="726" y="368" fill="#8499bd" font-size="10.5">时间</text>
+
+              <g font-size="10.5" fill="#b6c5e1">
+                <rect x="148" y="378" width="12" height="12" rx="3" fill="rgba(106,195,255,0.35)" stroke="#6ac3ff" />
+                <text x="166" y="388">Train 训练集</text>
+
+                <rect x="258" y="378" width="12" height="12" rx="3" fill="rgba(255,143,163,0.35)" stroke="#ff8fa3" />
+                <text x="276" y="388">Test 测试集</text>
+
+                <rect x="368" y="378" width="12" height="12" rx="3" fill="rgba(240,201,106,0.32)" stroke="#f0c96a" />
+                <text x="386" y="388">Purge 标签重叠清洗</text>
+
+                <rect x="524" y="378" width="12" height="12" rx="3" fill="rgba(139,123,255,0.35)" stroke="#a99cff" />
+                <text x="542" y="388">Embargo 自相关隔离带</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 16-2：金融时间序列样本切分三法对比。随机 K-Fold 因重叠标签双向穿透完全禁用；Walk-Forward 贴合实盘推进；Purged &amp; Embargoed CV 通过双向清洗标签重叠并在右侧追加冷却隔离带堵住泄漏。</p>
+        </div>
+
+        <p>
+          把下标落到具体数字，写代码时才不会差一天（Off-by-One）：设全样本有 1,000 个交易日，预测持有期 <var>H</var> = 20 日（第 <var>t</var> 日样本的可成交标签结算于 <code>t + 21</code> 日开盘），当前测试块为 <code>[500, 600]</code>，隔离带取 <var>e</var> = 10 日。那么左侧凡满足 <code>t + 21 &gt;= 500</code> 的训练样本——也就是下标 <strong><code>[479, 499]</code> 共 21 个交易日</strong>——都会因为标签终点跨入测试区而被 <strong>Purge</strong> 彻底剔除；右侧测试块末日样本（<code>t = 600</code>）的标签要到 <code>t = 621</code> 开盘才最终结算，因此必须先 <strong>Purge</strong> 清洗与测试集标签重叠的 <strong><code>[601, 621]</code> 共 21 个交易日</strong>，再在结算完成后附加 10 日 <strong>Embargo</strong> 冷却隔离带 <strong><code>[622, 631]</code></strong>。这样一来，前段训练集止步于 <code>478</code>、后段训练集从 <code>632</code> 重新开始，左右双向泄漏才算真正封死。
+        </p>
+        <p>
+          进阶的<strong>组合清洗交叉验证（CPCV）</strong>每次从 <var>K</var> 块中组合抽取多块做测试，可生成多条样本外分布以量化过拟合概率（见<a class="xref" href="chapter-17.html">第 17 章</a>）。无论选哪套交叉验证，实盘前都应把最近 1～2 年锁进<strong>终极样本外保险柜（Hold-out OOS）</strong>，整个调参期间绝不打开，只在最终定型时验收一次。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>切分方法</th>
+                <th>防泄漏能力</th>
+                <th>样本利用率</th>
+                <th>最佳适用场景</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-neg"><strong>随机 K-Fold</strong></td>
+                <td class="is-neg">极差（严重泄漏）</td>
+                <td>高，但结果无效</td>
+                <td><strong>金融时间序列严禁使用</strong></td>
+              </tr>
+              <tr>
+                <td><strong>扩张窗 Walk-Forward</strong></td>
+                <td class="is-pos">高（留 H 日间隙）</td>
+                <td>中（早期无测试）</td>
+                <td>低频稳健的基本面多因子、历史年限较短资产</td>
+              </tr>
+              <tr>
+                <td><strong>滚动窗 Walk-Forward</strong></td>
+                <td class="is-pos">高（留 H 日间隙）</td>
+                <td>中（早期无测试）</td>
+                <td>风格切换快的量价模型、模拟实盘定期重训（<a class="xref" href="chapter-18.html">第 18 章</a>）</td>
+              </tr>
+              <tr>
+                <td><strong>Purged &amp; Embargoed CV</strong></td>
+                <td class="is-pos">极高（双向斩断）</td>
+                <td class="is-pos">高（全段可测）</td>
+                <td>多日持有期标签调参、多路径稳健性评估</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 16-3：四种金融样本切分方案对照。</p>
+        </div>
+
+        <h2>5. 量化本地数仓最小规范与 PIT 对齐代码</h2>
+        <p>
+          个人和小团队无需重型集群，一块固态硬盘配合目录分层的 Parquet 文件（或本地 DuckDB／SQLite）即可达到准机构可靠性。最小数仓遵循三层严格单向流转：
+        </p>
+        <ol>
+          <li><strong>原始只读区（<code>data/raw/</code>）</strong>：按来源与抓取日原样落盘并设只读，记录 <code>ingest_ts</code> 永不覆写，确保清洗脚本修 Bug 后随时无损重放；</li>
+          <li><strong>清洗对齐区（<code>data/cleaned_pit/</code>）</strong>：统一证券代码后缀（如 <code>000001.SZ</code>）、交易日历、每日后复权因子、双时钟财报版本表、历史指数成分区间表与每日 ST／停牌状态表，每次全量更新固化版本号（如 <code>pit_v20261217</code>）；</li>
+          <li><strong>特征缓存区（<code>data/features/</code>）</strong>：由清洗区经确定性脚本生成因子宽表与 <code>Open[T+1] → Open[T+1+H]</code> 可成交标签表，顺手写入代码 Git Commit ID 与参数清单，保证历史回测 100% 可复现。</li>
+        </ol>
+        <p>
+          为什么要费力给清洗区和特征区同时打版本号？因为几乎所有量化团队都踩过同一个噩梦：“<strong>代码一行没改，为什么上个月跑出夏普 1.8，今天重跑变成 1.4？</strong>”排查一周往往发现，是上游数据商悄无声息地补回填了历史缺失值或覆写了某几家公司的重述财报！把原始区只读冻结、清洗区按快照编号、特征区绑定 Git Commit，就能把每一次实验彻底定格在时间胶囊里，任何时候都能一比特不差地复现与归因。
+        </p>
+
+        <h3>每日五项自动化质量巡检红线</h3>
+        <p>
+          每日盘前数据入库后、跑模型选股前，必须跑通五道自动断言，任一触红立刻熔断告警：
+        </p>
+        <ul>
+          <li><strong>股票覆盖率检查</strong>：当日在市有行情的股票数较昨日变动超 <code>±2%</code> 告警（拦截接口断流漏抓）；</li>
+          <li><strong>缺失率突变检查</strong>：核心行情与财务字段横截面缺失率相对近 20 日均值跳升超 3 个百分点告警；</li>
+          <li><strong>价格跳变检查</strong>：后复权单日涨跌幅绝对值超 <code>30%</code>（排除无涨跌幅新股与北交所特例）人工复核，专抓漏记除权除息或脏行情；</li>
+          <li><strong>复权因子连续性检查</strong>：无分红送配日后复权因子必须严格等于昨日值，除权日跳幅须与公告算式吻合（<a class="xref" href="chapter-12.html">第 12 章</a>）；</li>
+          <li><strong>公告日滞后与合法性检查</strong>：全库断言不存在 <code>announce_date &lt; report_date</code> 或 <code>effective_date &gt;= expire_date</code> 的非法记录，并监控财报季入库延迟。</li>
+        </ul>
+
+        <h3>可运行实现：零泄漏二分对齐 <code>align_pit_financials()</code></h3>
+        <p>
+          下面这段纯 Python 标准库函数用 <code>bisect_right</code> 在 <code>O(log M)</code> 内严格按 <code>announce_date &lt;= trade_date</code> 对齐最新可见财报，同时用预计算快照堵住了“6 月重述旧年报把 4 月新季报覆盖倒退”的隐蔽 Bug：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">pit_align.py · 零泄漏点时财报二分对齐（Python 标准库直接运行）</figcaption>
+          <pre class="code-walk__code"><code>from bisect import bisect_right
+
+def align_pit_financials(trade_dates, reports):
+    """按点时可见性(PIT)将单只股票的历史财报对齐到每个交易日。
+    reports 元素: (announce_date, report_date, version, roe)
+    约定: announce_date 已在 ETL 阶段对盘后公告顺延 1 个交易日，
+          表示该版财报最早可在开盘前可见并用于下单的交易日。
+    """
+    ordered = sorted(reports, key=lambda r: (r[0], r[1], r[2]))        <b class="cw-tag">1</b>
+    avail_dates = [r[0] for r in ordered]
+
+    snapshots = []
+    best = None  # (report_date, version, roe, announce_date)
+    for ann, rpt, ver, roe in ordered:
+        cand = (rpt, ver, roe, ann)
+        if best is None or (rpt, ver) &gt;= (best[0], best[1]):           <b class="cw-tag">2</b>
+            best = cand
+        snapshots.append(best)
+
+    aligned = {}
+    for dt in trade_dates:
+        idx = bisect_right(avail_dates, dt) - 1                        <b class="cw-tag">3</b>
+        aligned[dt] = None if idx &lt; 0 else snapshots[idx]              <b class="cw-tag">4</b>
+    return aligned
+
+
+if __name__ == "__main__":
+    reports = [
+        ("2024-04-01", "2023-12-31", 1, 0.142),  # 23年报(03-31盘后→04-01可见)
+        ("2024-04-29", "2024-03-31", 1, 0.168),  # 24Q1初版(04-28盘后→04-29可见)
+        ("2024-06-18", "2023-12-31", 2, 0.135),  # 23年报重述(旧期不得倒退覆盖)
+        ("2024-08-26", "2024-03-31", 2, 0.159),  # 24Q1重述(08-25盘后→08-26生效)
+    ]
+    dates = ["2024-03-29", "2024-04-15", "2024-04-28",
+             "2024-04-29", "2024-06-20", "2024-08-26"]
+    for d, snap in align_pit_financials(dates, reports).items():
+        print(d, "-&gt;", snap)                                           <b class="cw-tag">5</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>按 <code>(announce_date, report_date, version)</code> 升序排列确保二分前提成立；盘后公告（如 04-28 晚披露）已在 ETL 顺延为 <code>2024-04-29</code>，若直接传原始盘后日则改用 <code>bisect_left</code> 保证严格 <code>announce_date &lt; trade_date</code>。</li>
+            <li>维护单调推进的 <code>best</code> 快照：仅当新记录的 <code>(report_date, version)</code> 不旧于当前最优时才更新，于是 6 月 18 日的 23 年报重述不会把 4 月 29 日已生效的 24Q1 财报顶掉。</li>
+            <li><code>bisect_right(avail_dates, dt) - 1</code> 一步锁定所有满足 <code>announce_date &lt;= dt</code> 的最后一条落库下标，同日多份公告也能精准取终态。</li>
+            <li>若 <code>idx &lt; 0</code>（如 <code>2024-03-29</code> 尚无已公告财报）如实返回 <code>None</code>，绝不向未来借数。</li>
+            <li>运行实测：<code>04-15</code> 与 <code>04-28</code> 返回 23 年报 <code>0.142</code>；<code>04-29</code> 切至 24Q1 初版 <code>0.168</code>；<code>06-20</code> 保持 <code>0.168</code> 不受旧期重述倒退；<code>08-26</code> 生效 24Q1 重述版 <code>0.159</code>，全程零泄漏。</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">把六成工程时间花在数据上，是最划算的投入</span>
+          <p>
+            换一个炫酷的深度学习架构也许只把夏普从 1.4 提到 1.5，而漏掉一个公告日对齐 Bug 或幸存者偏差，足以让半年的研发成果全盘报废。干净可复现的 PIT 数据底座，是所有好策略的共同前提。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>金融数据具备<strong>报告期末日</strong>与<strong>公告入库日</strong>双时钟；量化数据工程第一铁律是<strong>点时可见性（PIT）</strong>，严禁按报告期回填或用重述覆写历史初版。</li>
+            <li>用今日名单回测历史会造成<strong>幸存者偏差</strong>（常虚增年化 3%～8%）；须用 <code>(effective_date, expire_date, index_code, stock_code, weight)</code> 半开区间表动态还原历史池，并做次新、历史 ST、停牌锁仓与退市真实平仓。</li>
+            <li>选股标签优先采用相对基准／行业<strong>超额收益</strong>与截面排序化，严格按 <strong>T+1 开盘／VWAP → T+1+H 开盘／VWAP</strong> 计算，杜绝偷吃隔夜跳空。</li>
+            <li>自相关加多日标签重叠使<strong>随机 K-Fold 彻底禁用</strong>；必须用留出间隙的 <strong>Walk-Forward</strong> 或 <strong>Purged &amp; Embargoed K-Fold CV</strong>，并锁住终极样本外保险柜。</li>
+            <li>本地数仓按 <strong>Raw → Cleaned PIT → Features</strong> 三层版本化运行，每日自动校验覆盖率、缺失率、30% 跳变、复权因子与公告日合法性。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某同事把财报表按 <code>report_date</code> 设为索引，再与日线交易日做 <code>reindex(trade_dates).ffill()</code>。若某股 2024 年半年报（06-30）实际在 08-29 晚披露，这段代码错在哪里？偷看了多少天未来？怎么改？</summary>
+            <div class="quiz__a">
+              <p>错在拿<strong>报告期末日 <code>06-30</code></strong> 当可见日向前填充，导致 7 月 1 日至 8 月 29 日收盘整整 <strong>60 个自然日</strong>（约 42 个交易日）提前偷看了未公告业绩。</p>
+              <p>正确改法：保留 <code>announce_date</code> 与版本号，把盘后公告 <code>08-29</code> 顺延至次交易日 <code>08-30</code>，用 <code>align_pit_financials()</code> 的二分逻辑严格按 <code>announce_date &lt;= trade_date</code> 对齐且不覆写重述。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：月频模型在交易日 T 收盘后生成打分，拟持有 20 个交易日。写出无泄漏标签的买卖时点与复权口径，并说明为何不能用 <code>Close[T+20] / Close[T] - 1</code>。</summary>
+            <div class="quiz__a">
+              <p>正确标签为 <strong>T+1 日开盘（或对应时段 VWAP）买、T+21 日开盘（或同口径 VWAP）卖</strong>，即 <code>Open_adj[T+21] / Open_adj[T+1] − 1</code> 再扣同期基准或行业超额，价格须用后复权口径计入分红送股。</p>
+              <p><code>Close[T+20] / Close[T] − 1</code> 错在假设 T 日 15:00 收盘后能瞬间按 <code>Close[T]</code> 成交，白白偷吃了 <code>Close[T] → Open[T+1]</code> 的不可成交隔夜跳空。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：预测未来 20 日收益时，为何随机打乱 5 折交叉验证会给出虚假高 IC？Purged &amp; Embargoed CV 的左右两刀各切什么？</summary>
+            <div class="quiz__a">
+              <p>20 日标签下，第 <var>t</var> 日覆盖 <code>[t+1, t+21]</code>，第 <var>t+1</var> 日覆盖 <code>[t+2, t+22]</code>，相邻两天重合度高达 <strong>19/20 = 95%</strong>。随机打乱后测试样本的紧邻交易日落入训练集，树模型背下邻居即直接偷看了九成未来收益。</p>
+              <p><strong>Purge</strong> 双向删去与测试块标签存在重叠的训练样本（左侧剔除标签终点跨入测试区的样本，右侧先剔除落入测试末日标签结算窗口内的样本）以斩断标签重叠；<strong>Embargo</strong> 在右侧清洗段之后再追加 <var>e</var> 日冷却隔离带，切断均线、波动率等长窗口特征的自相关泄漏。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：一只持仓股在次年进入退市整理期并摘牌。若回测（A）直接从历史行情删掉它，或（B）摘牌后永远按最后收盘价冻在账本里，各会造成什么扭曲？正确记账怎么做？</summary>
+            <div class="quiz__a">
+              <p>（A）是<strong>幸存者偏差</strong>，直接抹掉了本该亏损 70%～90% 的踩雷交易，虚增年化、低估回撤；（B）是<strong>僵尸持仓假账</strong>，既掩盖真实归零亏损，又把一笔永远拿不回的资金占死在仓位里。</p>
+              <p>正确做法：完整保留退市股至末日行情，在非跌停日按风控规则真实平仓；若连续跌停直至摘牌，则在最后交易日强制按真实末日价扣加重滑点（保守压测按大幅折价或归零）结算亏损。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          数据底座已经滴水不漏。下一章迎来全书最关键的核心章节——<a class="xref" href="chapter-17.html">第 17 章 · 回测引擎：撮合假设、成本与过拟合</a>，我们将逐行精讲仓库真实代码，亲眼看看“只改一行下标”如何把亏钱策略包装成年化 +43.9% 的假圣杯。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

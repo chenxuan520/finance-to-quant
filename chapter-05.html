@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 5 章 · 债券：确定性现金流与利率敏感度 | 从金融零基础到量化研究者</title>
+    <meta
+      name="description"
+      content="从标准化借条、全价与净价讲起，手算债券折现定价、麦考利久期、修正久期与二阶凸性，拆解可转债条款与债券四大风险。"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="从金融零基础到量化研究者" />
+    <meta property="og:title" content="第 5 章 · 债券：确定性现金流与利率敏感度" />
+    <meta
+      property="og:description"
+      content="从标准化借条、全价与净价讲起，手算债券折现定价、麦考利久期、修正久期与二阶凸性，拆解可转债条款与债券四大风险。"
+    />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="5">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 5 章 · 第二部分 · 核心资产：现金流、权利与定价</p>
+        <h1>债券：确定性现金流与利率敏感度</h1>
+
+        <p class="lead">
+          上一章我们看到，股票排在公司清偿瀑布的最末尾，现金流不确定且高度依赖增长叙事。把视角往瀑布上游挪一格，就轮到全球体量远超股市的巨无霸资产——<span class="term">债券</span>。它把每一期付息日、付息额和还本日期白纸黑字写进合同，但“现金流确定”绝不等于“价格不动”：利率轻微波动，就足以让一只零违约风险的超长期国债跌掉两成。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>债券作为标准化借条的四大要素，以及为什么二级市场报价必须拆成<strong>净价</strong>、<strong>应计利息</strong>与<strong>全价</strong>；</li>
+            <li>债券定价公式与“价格—收益率反向关系”的底层直觉，并能手算溢价、平价与折价债券的逐期折现表；</li>
+            <li><strong>麦考利久期</strong>（资金重心）与<strong>修正久期</strong>（一阶灵敏度）的推导，看懂 2 年债与 30 年债在加息 100bp 时的天壤之别；</li>
+            <li><strong>凸性</strong>如何通过二阶泰勒展开带来“涨得多、跌得少”的正偏离红利，以及提前赎回条款为何制造负凸性；</li>
+            <li>国债、政金债、城投债、产业债与<strong>可转债</strong>的全景差异，以及可转债“纯债底 + 看涨期权”拆解与三大博弈条款；</li>
+            <li>利率、信用违约、流动性与再投资四大风险，彻底破除“买债基或国债稳赚不赔”的幻觉。</li>
+          </ul>
+        </section>
+
+        <h2>1. 债券是一张标准化借条：四大要素与全价、净价</h2>
+        <p>
+          去掉金融机构的华丽包装，一张债券就是政府、银行或企业向社会公众打的一张<strong>可拆分、可流通的标准化借条</strong>。读懂任何一只债券，先抓牢合同上的四大核心要素：
+        </p>
+        <ul>
+          <li><strong>面值（Face Value / Par）</strong>：到期日发行人承诺归还的本金金额。中国境内债券的标准面值统一为 <strong>100 元</strong>（美国常规为 1,000 美元）。</li>
+          <li><strong>票面利率（Coupon Rate）</strong>：每年按面值支付利息的比例。面值 100 元、票面 5% 的债券，每年固定派息 5 元。</li>
+          <li><strong>付息频率（Frequency）</strong>：利息是每年付一次（国内多数信用债与中短期国债）、每半年付一次（美债及国内超长期国债），还是中途完全不付息。中途不派息、发行时打折卖给你、到期按 100 元面值兑付的品种叫<strong>零息债券（Zero-Coupon Bond）</strong>。</li>
+          <li><strong>到期日（Maturity Date）</strong>：借条终止、归还全部面值本金的日期。从今天到到期日的时长称为<strong>剩余期限</strong>。</li>
+        </ul>
+
+        <h3>全价（Dirty Price）与净价（Clean Price）：为什么要拆开报价？</h3>
+        <p>
+          债券在两个付息日之间每天都在二级市场转手。假设你持有一张面值 100 元、票面利率 6%（每年 1 月 1 日付息 6 元）的债券，到了 6 月 30 日（距上次付息已过 180 天，按全年 365 天计）决定卖给别人。按照规则，下一次付息日发行人会把整年的 6 元利息全打给当时的持有人（买家），但前 180 天明明是你垫的本金！为了公平，买家必须在买债当天把你已经赚到的那部分利息提前补偿给你，这笔钱叫做<strong><span class="term">应计利息（Accrued Interest）</span></strong>：
+        </p>
+        <div class="mathblock reveal">
+          应计利息 = 6 × <span class="frac"><span>180</span><span>365</span></span> ≈ 2.96 元
+          <span class="label">全价（Dirty Price） = 净价（Clean Price） + 应计利息</span>
+        </div>
+        <p>
+          如果行情软件直接显示包含应计利息的<strong>全价</strong>，会出现一个恼人的视觉污染：哪怕市场利率纹丝不动，债券价格也会像锯齿一样每天往上爬一点点，然后在付息日当天瞬间向下暴跌 6 元——交易员根本分不清价格跳水是因为利率飙升还是仅仅因为刚付完息！因此，全球债券市场约定俗成：<strong>屏幕报价一律显示剥离了应计利息的“净价”，而真正成交扣款结算时，买家支付的是“全价”</strong>。
+        </p>
+
+        <h2>2. 债券定价公式与“价格—收益率反向关系”</h2>
+        <p>
+          因为债券未来每一期的现金流都已在合同里锁死，给一只不含违约的普通附息债定价，本质上就是把<a class="xref" href="chapter-01.html">第 1 章</a>和<a class="xref" href="chapter-02.html">第 2 章</a>的折现公式精准套用一遍：
+        </p>
+        <div class="mathblock reveal">
+          <var>P</var> =
+          <span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>T</var></sup>
+          <span class="frac"><span><var>C</var></span><span>(1 + <var>y</var>)<sup><var>t</var></sup></span></span>
+          +
+          <span class="frac"><span><var>F</var></span><span>(1 + <var>y</var>)<sup><var>T</var></sup></span></span>
+          <span class="label"><var>C</var> 为每期固定票息，<var>F</var> 为到期面值，<var>T</var> 为剩余期数，<var>y</var> 为市场到期收益率（YTM）</span>
+        </div>
+        <p>
+          公式分母里的 <var>y</var> 是债券世界最核心的标尺——<strong><span class="term">到期收益率（YTM，Yield to Maturity）</span></strong>。你可以把它理解为：按当前市价 <var>P</var> 买进这张债、并一直拿到期满且每期票息按同样利率再投资，最终录得的综合年化内部收益率（IRR）。实务中要严格区分三个听起来很像的“利率”：<strong>票面利率</strong>印在合同上、终生不变，决定每年付给你几元票息；<strong>当期收益率（Current Yield）</strong>等于“年票息 ÷ 当前市价”，只算利息不管到期本金盈亏；只有<strong>到期收益率（YTM）</strong>同时把票息收益、折溢价买入带来的到期资本利得（或亏损）以及时间复利全部装进一个数字里，才是不同债券之间横向比价的唯一标准尺子。
+        </p>
+        <p>
+          初学者常问：<strong>为什么央行加息、市场利率上升时，我手里已经买好的旧债券价格反而会下跌？</strong>用一句大白话就能彻底悟透：假设你去年花 100 元买了张 3 年期、票面 5% 的老债（每年领 5 元利息）；今天市场利率涨到 7%，银行和国库新发行的同类债券每年给 7 元利息。如果你想在今天把老债转手卖给我，我凭什么花 100 元买你这张每年少给 2 元利息的旧借条？你唯一的办法就是<strong>主动打折降价</strong>，把未来三年每年少拿的 2 元（折现成今天约 5.25 元）一次性从售价里扣掉，只卖我 94.75 元——这样我花 94.75 元买进、每年收 5 元票息、到期拿回 100 元本金（多赚 5.25 元差价），算下来综合年化回报正好也是 7%！
+        </p>
+
+        <h3>手算全过程：3 年期 5% 债券在三种市场收益率下的定价</h3>
+        <p>
+          我们把一张<strong>面值 100 元、票面利率 5%、每年付息一次、剩余期限 3 年</strong>的债券，分别放进市场收益率 3%、5%、7% 三种环境里，逐期折现并加总：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>现金流期次</th>
+                <th>名义现金流（元）</th>
+                <th>YTM = 3% 现值（溢价）</th>
+                <th>YTM = 5% 现值（平价）</th>
+                <th>YTM = 7% 现值（折价）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>第 1 年末票息</td>
+                <td>5.00</td>
+                <td>5 ÷ 1.03¹ = 4.85</td>
+                <td>5 ÷ 1.05¹ = 4.76</td>
+                <td>5 ÷ 1.07¹ = 4.67</td>
+              </tr>
+              <tr>
+                <td>第 2 年末票息</td>
+                <td>5.00</td>
+                <td>5 ÷ 1.03² = 4.71</td>
+                <td>5 ÷ 1.05² = 4.54</td>
+                <td>5 ÷ 1.07² = 4.37</td>
+              </tr>
+              <tr>
+                <td>第 3 年末票息 + 本金</td>
+                <td>105.00</td>
+                <td>105 ÷ 1.03³ = 96.09</td>
+                <td>105 ÷ 1.05³ = 90.70</td>
+                <td>105 ÷ 1.07³ = 85.71</td>
+              </tr>
+              <tr>
+                <td><strong>债券今日定价 P</strong></td>
+                <td>名义总和 115.00</td>
+                <td class="is-pos">105.66 元（溢价）</td>
+                <td class="is-gold">100.00 元（平价）</td>
+                <td class="is-neg">94.75 元（折价）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 5-1：3 年期 5% 票息债券在不同市场收益率下的逐期折现表（各行按未舍入精度加总）。规律一目了然：YTM &lt; 票面率 → 溢价；YTM = 票面率 → 平价；YTM &gt; 票面率 → 折价。</p>
+        </div>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 365" role="img" aria-label="3 年期 5% 债券按 7% 市场收益率逐期折现柱状示意图">
+              <defs>
+                <marker id="ch5-disc" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="14.5" font-weight="700">3 年期 5% 债券按 YTM = 7% 逐期折现：为何绝大部分权重压在到期日</text>
+
+              <!-- 坐标轴（基线 y=282，纵轴 x=76，比例 1.8px = 1 元，105 元 = 189px） -->
+              <line x1="76" y1="62" x2="76" y2="282" stroke="#4e658d" stroke-width="1.5" />
+              <line x1="76" y1="282" x2="704" y2="282" stroke="#4e658d" stroke-width="1.5" />
+
+              <!-- 纵轴刻度 -->
+              <line x1="70" y1="282" x2="76" y2="282" stroke="#4e658d" stroke-width="1.2" />
+              <text x="64" y="286" text-anchor="end" fill="#8499bd" font-size="11">0</text>
+              <line x1="70" y1="192" x2="76" y2="192" stroke="#4e658d" stroke-width="1.2" />
+              <line x1="76" y1="192" x2="704" y2="192" stroke="#253654" stroke-width="1" stroke-dasharray="4 5" />
+              <text x="64" y="196" text-anchor="end" fill="#8499bd" font-size="11">50</text>
+              <line x1="70" y1="102" x2="76" y2="102" stroke="#4e658d" stroke-width="1.2" />
+              <line x1="76" y1="102" x2="704" y2="102" stroke="#253654" stroke-width="1" stroke-dasharray="4 5" />
+              <text x="64" y="106" text-anchor="end" fill="#8499bd" font-size="11">100</text>
+              <text x="54" y="56" text-anchor="middle" fill="#8499bd" font-size="11">金额（元）</text>
+
+              <!-- t=0 汇总堆叠柱（94.75元 = 170.6px -> y=111.4） -->
+              <rect x="116" y="135.1" width="68" height="146.9" rx="3" fill="#f0c96a" opacity="0.88" />
+              <rect x="116" y="127.7" width="68" height="7.4" fill="#8ef0d1" opacity="0.92" />
+              <rect x="116" y="119.8" width="68" height="7.9" fill="#6ac3ff" opacity="0.9" />
+              <rect x="116" y="111.4" width="68" height="8.4" rx="2" fill="#8b7bff" opacity="0.92" />
+              <text x="150" y="96" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">P = 94.75 元</text>
+              <text x="150" y="218" text-anchor="middle" fill="#08111f" font-size="11" font-weight="700">本金现值</text>
+              <text x="150" y="234" text-anchor="middle" fill="#08111f" font-size="11" font-weight="700">81.63 元</text>
+              <text x="150" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">t = 0（今日现值）</text>
+
+              <!-- t=1 现金流：名义 5元（9px），现值 4.67元（8.4px）-->
+              <rect x="276" y="273.0" width="56" height="9.0" rx="2" fill="none" stroke="#8499bd" stroke-width="1.3" stroke-dasharray="3 2" />
+              <rect x="276" y="273.6" width="56" height="8.4" rx="2" fill="#8b7bff" opacity="0.92" />
+              <text x="304" y="250" text-anchor="middle" fill="#b6c5e1" font-size="11.5">名义 5.00 元</text>
+              <text x="304" y="266" text-anchor="middle" fill="#c7bfff" font-size="11.5" font-weight="700">PV₁ = 4.67（4.9%）</text>
+              <text x="304" y="302" text-anchor="middle" fill="#b6c5e1" font-size="12">第 1 年末</text>
+
+              <!-- t=2 现金流：名义 5元，现值 4.37元 -->
+              <rect x="432" y="273.0" width="56" height="9.0" rx="2" fill="none" stroke="#8499bd" stroke-width="1.3" stroke-dasharray="3 2" />
+              <rect x="432" y="274.1" width="56" height="7.9" rx="2" fill="#6ac3ff" opacity="0.9" />
+              <text x="460" y="250" text-anchor="middle" fill="#b6c5e1" font-size="11.5">名义 5.00 元</text>
+              <text x="460" y="266" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">PV₂ = 4.37（4.6%）</text>
+              <text x="460" y="302" text-anchor="middle" fill="#b6c5e1" font-size="12">第 2 年末</text>
+
+              <!-- t=3 现金流：名义 105元（189px -> y=93），现值 85.71元（154.3px -> y=127.7；其中本金PV 81.63=146.9px，票息PV 4.08=7.4px） -->
+              <rect x="588" y="93.0" width="76" height="189.0" rx="4" fill="none" stroke="#8499bd" stroke-width="1.4" stroke-dasharray="5 4" />
+              <rect x="588" y="135.1" width="76" height="146.9" rx="3" fill="#f0c96a" opacity="0.88" />
+              <rect x="588" y="127.7" width="76" height="7.4" fill="#8ef0d1" opacity="0.92" />
+              <text x="626" y="70" text-anchor="middle" fill="#b6c5e1" font-size="11.5">名义 105.00 元</text>
+              <text x="626" y="86" text-anchor="middle" fill="#f0c96a" font-size="11.5" font-weight="700">PV₃ = 85.71（占 90.5%）</text>
+              <text x="626" y="107" text-anchor="middle" fill="#8499bd" font-size="10">折现折损</text>
+              <text x="626" y="121" text-anchor="middle" fill="#8499bd" font-size="10">19.29 元</text>
+              <text x="626" y="218" text-anchor="middle" fill="#08111f" font-size="11" font-weight="700">第 3 年本金</text>
+              <text x="626" y="234" text-anchor="middle" fill="#08111f" font-size="11" font-weight="700">折现现值</text>
+              <text x="626" y="302" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">第 3 年末（到期）</text>
+
+              <!-- 折现箭头 -->
+              <path d="M 290 236 Q 238 190 192 146" fill="none" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#ch5-disc)" opacity="0.8" />
+              <text x="242" y="180" text-anchor="middle" fill="#8499bd" font-size="10.5">÷ 1.07¹</text>
+
+              <path d="M 450 236 Q 340 162 194 128" fill="none" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#ch5-disc)" opacity="0.8" />
+              <text x="358" y="168" text-anchor="middle" fill="#8499bd" font-size="10.5">÷ 1.07²</text>
+
+              <path d="M 582 144 Q 400 72 196 112" fill="none" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ch5-disc)" opacity="0.9" />
+              <text x="394" y="88" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">÷ 1.07³（最大一笔现金流折现最狠）</text>
+
+              <!-- 底部图例 -->
+              <rect x="132" y="330" width="14" height="12" rx="2" fill="none" stroke="#8499bd" stroke-width="1.3" stroke-dasharray="3 2" />
+              <text x="152" y="340" fill="#b6c5e1" font-size="11">虚线外框：名义现金流</text>
+              <rect x="306" y="330" width="14" height="12" rx="2" fill="#8ef0d1" />
+              <text x="326" y="340" fill="#b6c5e1" font-size="11">彩色段：各期票息现值</text>
+              <rect x="492" y="330" width="14" height="12" rx="2" fill="#f0c96a" />
+              <text x="512" y="340" fill="#b6c5e1" font-size="11">琥珀金：到期本金现值（占主导）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 5-1：三期现金流折回今天拼成 94.75 元市价。由于 90.5% 的价值压在第 3 年末，这只债的“资金平均回收时间”非常贴近 3 年——这正是下一节“久期”的几何直觉。</p>
+        </div>
+
+        <h2>3. 久期（Duration）：利率动 1%，债券价格跌多少？</h2>
+        <p>
+          现在把问题从“给一张债定一个价”升级为交易员每天最关心的风险问题：<strong>如果明天市场利率上升 1%，我手里的债券会跌掉百分之多少？</strong>
+        </p>
+        <p>
+          千万别直接拿“剩余期限”去猜。两张同样 10 年到期的债券：一张是中途分文不发的零息债，你必须苦等整整 10 年才能见到钱；另一张每年派发 8% 高额票息，前几年就已经源源不断收回大笔现金。显然，后者的资金实际回收时间短得多，对利率波动的敏感度也低得多。1938 年经济学家弗雷德里克·麦考利提出了刻画“资金加权平均回收时间”的指标——<strong><span class="term">麦考利久期（Macaulay Duration）</span></strong>：
+        </p>
+        <div class="mathblock reveal">
+          <var>D</var><sub>Mac</sub> =
+          <span class="frac">
+            <span><span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>T</var></sup> <var>t</var> · <var>PV</var>(<var>CF</var><sub><var>t</var></sub>)</span>
+            <span><var>P</var></span>
+          </span>
+          = <span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>T</var></sup> <var>t</var> · <var>w</var><sub><var>t</var></sub>
+          <span class="label">以每期现金流的现值占比 <var>w</var><sub><var>t</var></sub> = <var>PV</var>(<var>CF</var><sub><var>t</var></sub>)/<var>P</var> 为权重，对收款时间 <var>t</var> 求加权平均（物理意义上的杠杆重心）</span>
+        </div>
+        <p>
+          马上拿上一节那张 3 年期、票面 5% 债券在 <code>YTM = 5%</code>（平价 100 元）时手算一遍：第 1 年现值 4.76 元（占比 4.76%），第 2 年现值 4.54 元（占比 4.54%），第 3 年现值 90.70 元（占比 90.70%）。于是麦考利久期：<code>D<sub>Mac</sub> = 1 × 0.0476 + 2 × 0.0454 + 3 × 0.9070 = 2.86 年</code>。由此立得三条直觉铁律：① 零息债全部现金流压在到期日，故 <code>D<sub>Mac</sub> = T</code>；② 附息债因中途提前回血，恒有 <code>D<sub>Mac</sub> &lt; T</code>；③ 票面利率越高、或到期收益率越高，早期现金流权重越重，久期越短。
+        </p>
+
+        <h3>从麦考利久期到修正久期：对利率求一阶导数</h3>
+        <p>
+          学过微积分的读者只需把定价公式 <var>P</var>(<var>y</var>) 对 <var>y</var> 求一次导数，神奇的事情就发生了：
+        </p>
+        <div class="mathblock reveal">
+          <span class="frac"><span>d<var>P</var></span><span>d<var>y</var></span></span>
+          = − <span class="frac"><span>1</span><span>1 + <var>y</var></span></span> ·
+          <span style="font-style:normal">∑</span><sub><var>t</var>=1</sub><sup><var>T</var></sup> <var>t</var> · <var>PV</var>(<var>CF</var><sub><var>t</var></sub>)
+          = − <var>P</var> · <span class="frac"><span><var>D</var><sub>Mac</sub></span><span>1 + <var>y</var></span></span>
+          <span class="label">两边同除以 <var>P</var>，把 <var>D</var><sub>Mod</sub> = <var>D</var><sub>Mac</sub> / (1 + <var>y</var>) 定义为修正久期（若每年付息 <var>m</var> 次则除以 1 + <var>y</var>/<var>m</var>）</span>
+        </div>
+        <p>
+          于是我们拿到了债券交易台每天使用频次最高的一阶价格变化近似公式：
+        </p>
+        <div class="mathblock reveal">
+          <span class="frac"><span>Δ<var>P</var></span><span><var>P</var></span></span>
+          ≈ − <var>D</var><sub>Mod</sub> · Δ<var>y</var>
+          <span class="label">修正久期就是债券价格对利率的“负弹性”：利率每变动 1 个百分点（100bp），价格大约反向变动 <var>D</var><sub>Mod</sub>%</span>
+        </div>
+        <p>
+          上例 3 年期 5% 债券的修正久期为 <code>2.8594 ÷ 1.05 = 2.72</code>，意味着收益率每上涨 100bp（+1%），它的价格大约下跌 2.72%。在专业固收交易台上，交易员还会进一步算出 <strong>DV01（基点价值）</strong>= <code>P × D<sub>Mod</sub> × 0.0001</code>，即利率变动 1 个基点（0.01%）时每张债券盈亏多少元，用来精确对冲整个组合的利率敞口。
+        </p>
+
+        <h3>2 年期 vs 30 年期国债：加息 100bp 的震撼对比</h3>
+        <p>
+          同样是“零信用违约风险”的国债（假设均按年付息、票面 3%、初始平价 100 元、初始 YTM = 3%），一旦央行紧缩导致收益率飙升 <strong>100bp（从 3% 升到 4%）</strong>或宽松下降 <strong>100bp（从 3% 降到 2%）</strong>，不同期限的命运天差地别：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>国债期限</th>
+                <th>麦考利久期</th>
+                <th>修正久期</th>
+                <th>凸性 C</th>
+                <th>利率 +100bp（久期估算 / 真实跌幅）</th>
+                <th>利率 −100bp（久期估算 / 真实涨幅）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2 年期国债</td>
+                <td>1.97 年</td>
+                <td>1.91</td>
+                <td>5.55</td>
+                <td>−1.91% / <span class="is-neg">−1.89%</span>（98.11 元）</td>
+                <td>+1.91% / <span class="is-pos">+1.94%</span>（101.94 元）</td>
+              </tr>
+              <tr>
+                <td>10 年期国债</td>
+                <td>8.79 年</td>
+                <td>8.53</td>
+                <td>87.07</td>
+                <td>−8.53% / <span class="is-neg">−8.11%</span>（91.89 元）</td>
+                <td>+8.53% / <span class="is-pos">+8.98%</span>（108.98 元）</td>
+              </tr>
+              <tr>
+                <td><strong>30 年期超长国债</strong></td>
+                <td><strong>20.19 年</strong></td>
+                <td><strong class="is-gold">19.60</strong></td>
+                <td><strong class="is-pos">506.72</strong></td>
+                <td>−19.60% / <span class="is-neg">−17.29%</span>（82.71 元）</td>
+                <td>+19.60% / <span class="is-pos">+22.40%</span>（122.40 元）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 5-2：2 年、10 年、30 年期 3% 票息国债在利率 ±100bp 冲击下的灵敏度对比。30 年超长债加息 1% 直接亏掉 17.29%，波动毫不逊于股票！</p>
+        </div>
+
+        <p>
+          仔细盯住 30 年期国债那一行，一个耐人寻味的“误差”跃然纸上：修正久期预测加息 100bp 会跌 −19.60%，真实只跌了 <strong>−17.29%（少亏 2.31%）</strong>；预测降息 100bp 会涨 +19.60%，真实竟然涨了 <strong>+22.40%（多赚 2.80%）</strong>！为什么无论涨跌，真实结果总是比久期直线预测更好？答案就是下面要登场的二阶主角——<strong>凸性</strong>。
+        </p>
+
+        <h2>4. 凸性（Convexity）：为什么债券价格曲线是“向上弯的笑脸”？</h2>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">写给理工读者的直觉：久期是一阶切线，凸性是二阶弯曲</span>
+          <p>
+            价格函数 <var>P</var>(<var>y</var>) 本质是一条平滑弯曲的曲线。修正久期只是在当前切点（<var>y</var><sub>0</sub>，<var>P</var><sub>0</sub>）画了一条<strong>一阶切线</strong>——在微小的 ±5bp 变动里切线几乎贴合曲线，可一旦利率大幅跳动 ±100bp，弯曲的真实曲线就会明显甩开笔直的切线，始终向上翘起。
+          </p>
+        </div>
+
+        <p>
+          把价格函数 <var>P</var>(<var>y</var>) 展开到<strong>二阶泰勒级数</strong>，除以 <var>P</var> 就得到了精确得多的二阶近似公式：
+        </p>
+        <div class="mathblock reveal">
+          <span class="frac"><span>Δ<var>P</var></span><span><var>P</var></span></span>
+          ≈ − <var>D</var><sub>Mod</sub> · Δ<var>y</var> + <span class="frac"><span>1</span><span>2</span></span> · <var>C</var> · (Δ<var>y</var>)<sup>2</sup>
+          <span class="label">其中凸性 <var>C</var> = (1/<var>P</var>)·(d²<var>P</var>/d<var>y</var>²) = [ 1 / (<var>P</var>·(1+<var>y</var>)²) ] · ∑ <var>t</var>(<var>t</var>+1)·<var>PV</var>(<var>CF</var><sub><var>t</var></sub>)</span>
+        </div>
+        <p>
+          仔细看二阶修正项 <code>+ (1/2) · C · (Δy)²</code>：对普通不含权的债券而言，每一笔现金流都是正的，所以二阶导数 <var>C</var> 恒大于 0；同时平方项 <code>(Δy)²</code> 不论 Δ<var>y</var> 是正是负也<strong>恒大于 0</strong>！这意味着：
+        </p>
+        <ul>
+          <li><strong>利率大跌时（Δy &lt; 0）</strong>：真实涨幅 = 久期收益 + 正凸性加分 → <strong>涨得比切线预测更多</strong>；</li>
+          <li><strong>利率大涨时（Δy &gt; 0）</strong>：真实跌幅 = 久期亏损 + 正凸性缓冲 → <strong>跌得比切线预测更少</strong>！</li>
+        </ul>
+        <p>
+          拿表 5-2 里的 30 年国债（<code>D<sub>Mod</sub> = 19.60</code>，<code>C = 506.72</code>）立刻验算：利率 +100bp（<code>Δy = +0.01</code>）时，二阶项 <code>+0.5 × 506.72 × 0.01² = +2.53%</code>，把预测跌幅从 −19.60% 精准拉回到 <strong>−17.07%</strong>，距真实跌幅 −17.29% 仅差 0.22 个百分点！同一久期下，凸性越高的债券越像一张“大波动时天然占便宜”的期权，专业机构愿意为高凸性支付额外溢价——这就是<strong>凸性红利</strong>。
+        </p>
+        <p>
+          不过并非所有债券都笑口常开。带有<strong>发行人提前赎回条款的债券（Callable Bond）</strong>或美国<strong>住房抵押贷款支持证券（MBS）</strong>会出现令人头疼的<strong><span class="term">负凸性（Negative Convexity）</span></strong>：当市场利率大幅下跌、债券本该暴涨时，发行人（或房贷借款人）会趁低利率重新借新还旧，按约定的赎回价或面值把你手里的高息老债提前收走，直接给上涨空间封上天花板！曲线在左侧由向上弯变成向下塌，仿佛一个倒扣的碗。对投资者而言，买入含赎回权债券相当于“买了一张普通债，同时卖给发行人一份债券看涨期权（等价于利率看跌期权），以此换取更高的初始票面利率补偿”——吃不到利率暴跌时的超额上涨红利，却在利率大涨时照单全收下跌亏损，因此市场上含权债的初始票面利率必须显著高于同期限、同评级的普通不含权债，多出来的那截利差正是对负凸性风险的定价补偿。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 400" role="img" aria-label="30 年期 3% 国债价格—收益率凸形曲线与修正久期切线几何对比图">
+              <defs>
+                <marker id="ch5-gap" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+                  <path d="M0,0 L5,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="14.5" font-weight="700">30 年期 3% 国债：真实凸形价格曲线 vs 修正久期切线（精确按比例绘制）</text>
+
+              <!-- 网格线与坐标轴：x ∈ [84, 684]（1%..6%），y ∈ [58, 322]（160..40 元） -->
+              <g stroke="#243552" stroke-width="1" stroke-dasharray="4 5">
+                <line x1="84" y1="80" x2="684" y2="80" />
+                <line x1="84" y1="146" x2="684" y2="146" />
+                <line x1="84" y1="190" x2="684" y2="190" />
+                <line x1="84" y1="256" x2="684" y2="256" />
+                <line x1="204" y1="58" x2="204" y2="322" />
+                <line x1="324" y1="58" x2="324" y2="322" />
+                <line x1="444" y1="58" x2="444" y2="322" />
+                <line x1="564" y1="58" x2="564" y2="322" />
+              </g>
+
+              <line x1="84" y1="54" x2="84" y2="322" stroke="#577099" stroke-width="1.6" />
+              <line x1="84" y1="322" x2="696" y2="322" stroke="#577099" stroke-width="1.6" />
+
+              <!-- 纵轴标签 -->
+              <text x="74" y="84" text-anchor="end" fill="#8499bd" font-size="11">150</text>
+              <text x="74" y="150" text-anchor="end" fill="#8499bd" font-size="11">120</text>
+              <text x="74" y="194" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">100</text>
+              <text x="74" y="260" text-anchor="end" fill="#8499bd" font-size="11">70</text>
+              <text x="74" y="325" text-anchor="end" fill="#8499bd" font-size="11">40</text>
+              <text x="58" y="48" text-anchor="middle" fill="#8499bd" font-size="11">价格（元）</text>
+
+              <!-- 横轴标签 -->
+              <text x="84" y="342" text-anchor="middle" fill="#8499bd" font-size="11">1%</text>
+              <text x="204" y="342" text-anchor="middle" fill="#8499bd" font-size="11">2%</text>
+              <text x="324" y="342" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">3%（切点）</text>
+              <text x="444" y="342" text-anchor="middle" fill="#8499bd" font-size="11">4%</text>
+              <text x="564" y="342" text-anchor="middle" fill="#8499bd" font-size="11">5%</text>
+              <text x="684" y="342" text-anchor="middle" fill="#8499bd" font-size="11">6%</text>
+              <text x="698" y="342" text-anchor="start" fill="#b6c5e1" font-size="11">YTM</text>
+
+              <!-- 修正久期切线（y=1% 处 139.20 -> (84,103.8), y=6% 处 41.20 -> (684,319.4)） -->
+              <line x1="84" y1="103.8" x2="684" y2="319.4" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="7 5" />
+
+              <!-- 精确真实凸形曲线（51 点采样） -->
+              <polyline
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3"
+                stroke-linecap="round"
+                points="84.0,76.4 96.0,83.7 108.0,90.7 120.0,97.6 132.0,104.3 144.0,110.7 156.0,117.1 168.0,123.2 180.0,129.2 192.0,135.0 204.0,140.7 216.0,146.3 228.0,151.6 240.0,156.9 252.0,162.0 264.0,167.0 276.0,171.8 288.0,176.5 300.0,181.1 312.0,185.6 324.0,190.0 336.0,194.3 348.0,198.4 360.0,202.4 372.0,206.4 384.0,210.2 396.0,214.0 408.0,217.6 420.0,221.2 432.0,224.7 444.0,228.0 456.0,231.3 468.0,234.6 480.0,237.7 492.0,240.8 504.0,243.8 516.0,246.7 528.0,249.5 540.0,252.3 552.0,255.0 564.0,257.6 576.0,260.2 588.0,262.7 600.0,265.2 612.0,267.6 624.0,269.9 636.0,272.2 648.0,274.5 660.0,276.6 672.0,278.8 684.0,280.8"
+              />
+
+              <!-- 左侧正偏离标注：y=1.5% (144, 125.3 -> 110.7, gap +6.62 元) 与 y=2% (204, 146.9 -> 140.7) -->
+              <line x1="144" y1="125.3" x2="144" y2="112.5" stroke="#8ef0d1" stroke-width="2.4" marker-end="url(#ch5-gap)" />
+              <circle cx="144" cy="110.7" r="4.5" fill="#8ef0d1" />
+              <rect x="158" y="64" width="186" height="44" rx="8" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="251" y="82" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">利率大跌：涨得比切线多！</text>
+              <text x="251" y="99" text-anchor="middle" fill="#b6c5e1" font-size="10.5">y=1.5% 时多赚 +6.62 元</text>
+
+              <!-- 切点 (3%, 100) -->
+              <circle cx="324" cy="190" r="6.5" fill="#f0c96a" stroke="#08111f" stroke-width="2" />
+              <line x1="318" y1="196" x2="294" y2="220" stroke="#f0c96a" stroke-width="1.2" stroke-dasharray="3 3" />
+              <text x="290" y="232" text-anchor="end" fill="#f0c96a" font-size="11.5" font-weight="700">切点（3%，100 元）</text>
+              <text x="290" y="248" text-anchor="end" fill="#8499bd" font-size="10.5">切线斜率 = −D<tspan dy="3" font-size="8">Mod</tspan><tspan dy="-3"> · P = −19.6</tspan></text>
+
+              <!-- 右侧正偏离标注：y=5% (564, 276.2 -> 257.6, gap +8.46 元) -->
+              <line x1="564" y1="276.2" x2="564" y2="260.0" stroke="#8ef0d1" stroke-width="2.4" marker-end="url(#ch5-gap)" />
+              <circle cx="564" cy="257.6" r="4.5" fill="#8ef0d1" />
+              <line x1="564" y1="252" x2="564" y2="230" stroke="#8ef0d1" stroke-width="1.2" stroke-dasharray="3 3" />
+              <rect x="462" y="182" width="212" height="46" rx="8" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="568" y="201" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">利率大涨：跌得比切线少！</text>
+              <text x="568" y="218" text-anchor="middle" fill="#b6c5e1" font-size="10.5">y=5.0% 时少亏 +8.46 元（凸性护垫）</text>
+
+              <!-- 图例 -->
+              <line x1="140" y1="376" x2="174" y2="376" stroke="#6ac3ff" stroke-width="3" />
+              <text x="182" y="380" fill="#b6c5e1" font-size="11">真实价格曲线 P(y)</text>
+              <line x1="322" y1="376" x2="356" y2="376" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="6 4" />
+              <text x="364" y="380" fill="#b6c5e1" font-size="11">修正久期一阶切线</text>
+              <line x1="504" y1="376" x2="534" y2="376" stroke="#8ef0d1" stroke-width="2.4" />
+              <text x="542" y="380" fill="#b6c5e1" font-size="11">凸性带来的额外正偏离</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 5-2：因为普通债券的价格曲线始终位于任意切线的上方，无论市场利率往左大跌还是往右大涨，真实曲线都比久期切线高出一截——这就是“向上弯的笑脸”。</p>
+        </div>
+
+        <p>
+          下面用不到 30 行 Python 把债券定价、麦考利久期、修正久期与凸性全部写成可复用函数，直接验证刚才 30 年期国债在 ±100bp 利率冲击下的表现：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">bond_analytics.py · 债券定价、久期与凸性计算</figcaption>
+          <pre class="code-walk__code"><code>def bond_price(face, coupon_rate, years, ytm):                 <b class="cw-tag">1</b>
+    c = face * coupon_rate
+    pv_coupons = sum(c / (1 + ytm) ** t for t in range(1, years + 1))
+    return pv_coupons + face / (1 + ytm) ** years
+
+def macaulay_duration(face, coupon_rate, years, ytm):          <b class="cw-tag">2</b>
+    c = face * coupon_rate
+    p = bond_price(face, coupon_rate, years, ytm)
+    weighted = sum(t * c / (1 + ytm) ** t for t in range(1, years + 1))
+    weighted += years * face / (1 + ytm) ** years
+    return weighted / p
+
+def convexity(face, coupon_rate, years, ytm):                  <b class="cw-tag">3</b>
+    c = face * coupon_rate
+    p = bond_price(face, coupon_rate, years, ytm)
+    s = sum(t * (t + 1) * c / (1 + ytm) ** t for t in range(1, years + 1))
+    s += years * (years + 1) * face / (1 + ytm) ** years
+    return s / (p * (1 + ytm) ** 2)
+
+# 验证 30 年期 3% 国债在 YTM=3% 上跳 +100bp 时的近似精度
+d_mod = macaulay_duration(100, 0.03, 30, 0.03) / 1.03          <b class="cw-tag">4</b>
+conv = convexity(100, 0.03, 30, 0.03)
+dy = 0.01
+exact = bond_price(100, 0.03, 30, 0.04) / 100.0 - 1.0
+est_1 = -d_mod * dy
+est_2 = -d_mod * dy + 0.5 * conv * (dy ** 2)
+print(f"真实={exact:.2%} | 仅久期={est_1:.2%} | 久期+凸性={est_2:.2%}")</code></pre>
+          <ol class="code-walk__notes">
+            <li>按年付息现金流折现公式精确计算债券全价；半年付息时只需将期数翻倍、每期票息和 <code>ytm</code> 减半。</li>
+            <li>将每期现金流现值乘以收款时间 <code>t</code> 后求总和，再除以当前总价 <code>p</code>，即得到以“年”为单位的麦考利久期。</li>
+            <li>对折现因子 <code>(1+y)<sup>−t</sup></code> 求二阶导会产生系数 <code>t(t+1)/(1+y)²</code>，求和除以 <code>p</code> 即为凸性 <code>C</code>。</li>
+            <li>输出结果为：<code>真实=-17.29% | 仅久期=-19.60% | 久期+凸性=-17.07%</code>，加上二阶项后误差从 2.31% 缩小到 0.22%。</li>
+          </ol>
+        </figure>
+
+        <div class="figure reveal">
+          <div data-lab="bond-pricing"></div>
+          <p class="figure__cap">动手玩：拖动票面利率、剩余期限与市场收益率 YTM，观察凸形的价格—收益率曲线与修正久期切线的偏离——这就是凸性的几何直观。</p>
+        </div>
+
+        <h2>5. 债券家族全景与可转债拆解</h2>
+        <p>
+          真实债券市场并非铁板一块，而是沿着<a class="xref" href="chapter-02.html">第 2 章</a>的信用利差阶梯排开的庞大家族：一端是几乎无违约风险的国家信用，中间是政策性银行与地方政府平台，往右是靠经营吃饭的产业信用债，最外侧则是跨界混血的<strong>可转债</strong>。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>债券品种</th>
+                <th>发行主体</th>
+                <th>信用与税收特征</th>
+                <th>核心交易逻辑与关注点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>国债</strong></td>
+                <td>中央政府（财政部）</td>
+                <td>本币主权信用（近似零违约），利息免征企业与个人所得税</td>
+                <td>全市场无风险定价锚；主要交易宏观利率与收益率曲线久期</td>
+              </tr>
+              <tr>
+                <td><strong>政策性金融债</strong></td>
+                <td>国开行、农发行、进出口行</td>
+                <td>准主权信用，流动性极佳；利息不免税故收益率略高于同期限国债</td>
+                <td>国内债市交易最活跃的利率债主力（尤以 10 年国开债为标杆）</td>
+              </tr>
+              <tr>
+                <td><strong>城投债</strong></td>
+                <td>地方政府融资平台</td>
+                <td>名义为企业债，定价长期锚定地方财政财力与隐性信用背书</td>
+                <td>重点跟踪地方债务率、化债政策与区域利差分化</td>
+              </tr>
+              <tr>
+                <td><strong>产业信用债</strong></td>
+                <td>实体国企与民营企业</td>
+                <td>纯粹依赖企业自身经营现金流与抵押资产，信用利差分层显著</td>
+                <td>看资产负债率、利息保障倍数与违约回收率，警惕民企流动性危机</td>
+              </tr>
+              <tr>
+                <td><strong>可转债</strong></td>
+                <td>上市公司</td>
+                <td>纯债 + 正股看涨期权混血品种；通常在交易所场内 T+0 交易</td>
+                <td>同时受正股走势、利率、信用资质与强赎/下修博弈条款驱动</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 5-3：中国债券市场五大主要品种全景对比。国债与政金债合称“利率债”，其余多归入“信用债”或混合品种。</p>
+        </div>
+
+        <h3>解剖可转债：纯债底 + 看涨期权</h3>
+        <p>
+          <span class="term">可转换公司债券（Convertible Bond）</span>在散户和量化机构中都极受欢迎，原因在于它把两种资产焊在了一起：
+        </p>
+        <div class="mathblock reveal">
+          可转债价值 ≈ <strong>纯债价值（债底）</strong> + <strong>正股看涨期权价值</strong>
+          <span class="label">正股大涨时转换成股票吃弹性，正股大跌时拿着当债券到期收本息（详见<a class="xref" href="chapter-08.html">第 8 章</a>期权定价）</span>
+        </div>
+        <p>
+          上手可转债，必须能一口气手算出四个核心指标。假设某面值 100 元的可转债当前市价 <strong>118 元</strong>，按同等级信用债折现算出的纯债价值为 <strong>92 元</strong>，合同约定的<strong>转股价</strong>为 <strong>20 元</strong>，对应上市公司正股现价为 <strong>22 元</strong>：
+        </p>
+        <ul>
+          <li><strong>转股数量</strong> = <code>100 ÷ 20 = 5 股</code>（每张面值 100 元的债可换成 5 股正股）；</li>
+          <li><strong>转股价值（平价）</strong> = <code>(100 ÷ 转股价) × 正股价 = 5 × 22 = 110.00 元</code>；</li>
+          <li><strong>转股溢价率</strong> = <code>(转债市价 − 转股价值) ÷ 转股价值 = (118 − 110) ÷ 110 = +7.27%</code>（代表你比直接买正股多付出的期权保护费；溢价率越低，股性越强、跟涨越紧）；</li>
+          <li><strong>纯债溢价率</strong> = <code>(转债市价 − 纯债价值) ÷ 纯债价值 = (118 − 92) ÷ 92 = +28.26%</code>（衡量向下跌到债底的理论回撤空间）。</li>
+        </ul>
+        <p>
+          除此之外，中国可转债的精髓藏在三条极具特色的<strong>博弈条款</strong>里：第一是<strong>强制赎回条款（强赎）</strong>，例如正股连续 30 个交易日有 15 天收盘价 ≥ 转股价的 <strong>130%</strong>，发行人有权按面值加微薄当期利息（约 100.5 元）强行收走转债——目的就是逼持有人转股，如果散户花 150 元买入却忘了卖出或转股，触发强赎后会一夜惨亏超三成！第二是<strong>转股价下修条款</strong>，当正股暴跌长期低于转股价 <strong>85%</strong> 时，公司董事会可提议下调转股价，相当于直接多送你转股数量，是低价转债起死回生的“二次生命”。第三是<strong>回售条款</strong>，通常在最后两年正股跌破转股价 <strong>70%</strong> 时，持有人有权按面值加利息把债卖回给公司，反过来倒逼缺钱的公司主动选择下修。
+        </p>
+        <p>
+          正因可转债同时拥有价格底线与条款期权，国内量化私募衍生出著名的<strong>“双低策略”</strong>（即横截面筛选“转债市价低 + 转股溢价率低”的一篮子品种定期轮动）：在信用资质过关的前提下，低价格压缩了向下跌向债底的回撤空间，低溢价率保留了正股反弹时的向上弹性，本质上是把可转债当作一组批量的、高性价比的非对称看涨期权组合来交易。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">别神话“下有保底”：信用违约时，债底也会彻底击穿！</span>
+          <p>
+            可转债之所以被称作“下有债底保护”，隐含了一个绝对前提：<strong>发行人到期时还得出这 100 元本金。</strong>如果一家上市公司经营崩塌、濒临面值退市或财务造假，信用利差瞬间飙升，所谓的“纯债底”可以从 92 元一路塌到 40 元甚至清零。2024 年 A 股出现多只问题正股拖累对应可转债暴跌至 50 ~ 70 元甚至退市违约的真实案例，正是给迷信“低价转债闭眼抄底”的投资者敲响的警钟。
+          </p>
+        </div>
+
+        <h2>6. 债券的四大风险：破除“买债稳赚不赔”的幻觉</h2>
+        <p>
+          把前三节的数学和市场机制合起来，债券世界真正潜伏着四头猛兽，它们曾多次把抱着“稳稳幸福”心态买债基和理财的投资者打得措手不及：
+        </p>
+        <ol>
+          <li><strong>利率风险（久期风险）</strong>：利率上升直接压低所有存量债券市价，久期越长杀伤力越惨烈。2022 年美联储在一年内将基准利率从接近 0% 暴力加息至 4.25% ~ 4.50%，10 年期美债收益率从约 1.5% 飙至 4% 以上，导致向来被视为“避风港”的美国中长期国债指数全年暴跌超 <strong>15%</strong>，20 年期以上超长美债 ETF（TLT）更是全年狂泻超 <strong>30%</strong>，创下美国百年债市罕见惨案。</li>
+          <li><strong>信用违约风险</strong>：发行人现金流断裂，无力按期兑付利息或本金。和股票不同，普通信用债的收益曲线极度“负偏态”——顺风顺水时每年顶多稳赚 4% ~ 6% 的票息，一旦踩中违约雷区，债券价格在正式违约前往往就已腰斩甚至跌到面值的二三折，而且国内信用债普遍缺乏高额抵押物，破产重整周期动辄数年、回收率极低。这也是为什么机构做信用债研究时，第一铁律从来不是“找谁涨得多”，而是“逐一排除可能违约的炸弹”。</li>
+          <li><strong>流动性风险与赎回踩踏</strong>：绝大多数债券在银行间或场外询价成交，买一卖一盘口远不如股票连续厚实（详见<a class="xref" href="chapter-10.html">第 10 章</a>微结构）。<strong>2022 年 11—12 月国内银行理财与债基赎回潮</strong>是最经典的教材：防疫与地产政策转向引发债市利率快速上行 → 净值型银行理财出现回撤 → 习惯“零亏损”的个人客户集中恐慌赎回 → 理财与债基被迫不计价格抛售信用债和银行二永债筹集现金 → 债价踩踏暴跌、净值进一步恶化 → 诱发更大规模赎回。流动性平时像空气，危机来临时却是救命的氧气。</li>
+          <li><strong>再投资风险（Reinvestment Risk）</strong>：市场利率大幅下行时，手里老债虽然账面涨价了，但每年领到的票息以及债券到期收回的本金，只能按更低的市场利率重新买入新债，长期复利回报被迫滑坡。有趣的是，再投资风险与利率价格风险的方向恰好完全相反——当你的目标持有期恰好等于组合的<strong>麦考利久期</strong>时，小幅利率波动引起的“债券跌价”与“票息再投资多赚”正好互相抵消，这正是养老金与保险机构做<strong>久期免疫（Immunization）</strong>的核心原理。</li>
+        </ol>
+
+        <h2>7. 债券在量化研究与多资产配置中的角色</h2>
+        <p>
+          即便你未来主打股票量化，也绝不能对债券市场视而不见。首先，国债到期收益率是全市场所有资产的<strong>无风险定价锚</strong>——上一章<a class="xref" href="chapter-04.html">第 4 章</a>里 DCF 折现率 <var>r</var> 的底色就是它，长端国债收益率的剧烈拐点往往直接主导股票市场“成长 vs 价值”的风格切换（详见<a class="xref" href="chapter-09.html">第 9 章</a>）。
+        </p>
+        <p>
+          其次，在量化固收与多资产策略中，债券收益可以干净地拆成三块可建模的因子：<strong>Carry（票息收入 + 收益率曲线向上倾斜带来的“骑乘收益”，即债券随剩余期限缩短沿曲线自动滑向更低收益率而涨价）</strong>、<strong>Duration（宏观利率趋势方向，常通过国债期货执行，见<a class="xref" href="chapter-07.html">第 7 章</a>与<a class="xref" href="chapter-22.html">第 22 章</a>）</strong>以及 <strong>Credit Spread（信用利差均值回归）</strong>。最后，在组合层面，由于国债与股票在经济衰退期常常呈负相关，把低波动的利率债与高波动的股票按风险贡献配平（<strong>风险平价策略</strong>），能大幅拉高整套组合的夏普比率（我们将在<a class="xref" href="chapter-19.html">第 19 章</a>定量推演）。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">一句话打通第 4 章与第 5 章的定价统一性</span>
+          <p>
+            其实股票和债券在数学上用的是<strong>同一条公式</strong>——未来现金流折现求和。只不过债券把分子（现金流）写死了，博弈焦点全在分母（利率与信用利差）；股票连分子带分母一起剧烈摆动，高成长股甚至相当于一只“分子靠猜、久期超长的超级零息债”。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>债券是约定好面值、票面利率、付息频率与到期日的标准化借条；二级市场屏幕报<strong>净价</strong>以剥离锯齿噪声，成交结算付<strong>全价 = 净价 + 应计利息</strong>。</li>
+            <li>债券价格与到期收益率（YTM）严格反向：YTM 低于票面率则溢价，等于则平价，高于则折价——加息时旧债必须打折才能把买家的综合回报拉齐到新发市场水平。</li>
+            <li><strong>麦考利久期</strong>是现金流现值加权平均回收时间（资金重心）；<strong>修正久期</strong> <code>D<sub>Mod</sub> = D<sub>Mac</sub> / (1 + y)</code> 衡量一阶利率敏感度，<code>ΔP/P ≈ −D<sub>Mod</sub> · Δy</code>。加息 100bp 时 2 年国债只跌 1.89%，30 年超长国债却暴跌 17.29%。</li>
+            <li>普通不含权债券具有<strong>正凸性</strong>，二阶项 <code>+(1/2)·C·(Δy)²</code> 恒为正，带来“涨得比切线多、跌得比切线少”的红利；提前赎回条款则会削掉上涨天花板，制造负凸性。</li>
+            <li>可转债可拆解为“纯债底 + 正股看涨期权”，实战中须盯紧转股溢价率以及强赎、下修、回售三大条款，并牢记信用违约时债底同样会击穿。</li>
+            <li>利率、信用违约、流动性踩踏与再投资构成了债券四大风险，2022 年美债大跌与国内理财赎回潮反复印证：债券绝非稳赚不赔。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：一只面值 100 元、票面利率 4% 的 5 年期国债，当前二级市场成交净价为 95.80 元（刚付完息，应计利息为 0）。请不按计算器直接判断：它当前的到期收益率 YTM 大于、等于还是小于 4%？为什么？</summary>
+            <div class="quiz__a">
+              <p><strong>必然大于 4%。</strong>因为该债券处于<strong>折价交易</strong>（95.80 元 &lt; 100 元面值），意味着新买进的投资者除了每年领到 4 元票息之外，持有到期还能额外赚回 <code>100 − 95.80 = 4.20 元</code>的资本利得，综合年化收益率 YTM 一定高于 4%（精确计算约为 4.97%）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某只 30 年期国债当前全价 100 元，麦考利久期为 20.60 年，当前 YTM = 3.0%（年付息）。若市场利率突然上升 50bp（+0.50%），请用修正久期估算其价格大致跌到多少元？真实跌幅会比这个估算值更大还是更小？</summary>
+            <div class="quiz__a">
+              <p>先算修正久期：<code>D<sub>Mod</sub> = 20.60 ÷ (1 + 0.03) = 20.00</code>。再代入一阶近似公式：<code>ΔP / P ≈ −20.00 × (+0.005) = −10.00%</code>，估算价格跌至约 <strong>90.00 元</strong>。</p>
+              <p>由于普通国债具有<strong>正凸性</strong>（价格曲线向上弯曲），利率上升时的真实跌幅会<strong>略小于</strong>久期切线估算的 10.00%（实际大约跌 9.4%，即跌得比估算更少）。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：某面值 100 元的可转债当前市价 132 元，转股价为 16 元，对应正股当前市价 20 元。求它的转股价值和转股溢价率。</summary>
+            <div class="quiz__a">
+              <p>每张可转债可转换的股数 = <code>100 ÷ 16 = 6.25 股</code>；转股价值 = <code>6.25 × 20 = 125.00 元</code>。</p>
+              <p>转股溢价率 = <code>(132 − 125) ÷ 125 = 7 ÷ 125 = +5.60%</code>。这个溢价率偏低，说明该转债股性较强，价格会紧密跟随正股波动，同时也要留意正股是否快触及 <code>16 × 130% = 20.80 元</code>的强赎警戒线。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：某面值 100 元、票面利率 4.5%（每年付息一次）的债券，今天二级市场净价报价为 101.20 元，距离上一次付息日恰好过去了 146 天（按 365 天/年计）。如果你今天买进 1 张，账户实际要扣多少钱？为什么不直接按 101.20 元扣款？</summary>
+            <div class="quiz__a">
+              <p>应计利息 = <code>4.50 × (146 ÷ 365) = 4.50 × 0.40 = 1.80 元</code>；实际扣款金额为<strong>全价</strong> = <code>101.20 + 1.80 = 103.00 元</code>。</p>
+              <p>因为下一次付息日发行人会把整年的 4.50 元利息一次性发给买家，但前 146 天是卖家持有并出借了资金，买家必须在成交时把这 1.80 元应计利息先垫付给卖家；屏幕只报净价 101.20 元，是为了剥离利息逐日累积造成的锯齿波动，方便市场纯粹观察利率变化。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此，我们把资本市场最核心的两大基础砖块——股票与债券——拆得清清楚楚。现实里大多数普通投资者和机构，并不会只买单一一只股票或债券，而是把一篮子资产打包进同一只容器里交易。下一章<a class="xref" href="chapter-06.html">第 6 章</a>，我们走进基金、指数与 ETF 的套利机器。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

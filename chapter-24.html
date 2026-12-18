@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 24 章 · 实战一：从零写完指数增强回测引擎 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="从零拆解并跑通零依赖指数增强回测引擎：标准量化仓库骨架、6 条交易硬边界、common.py 合成行情、ex02_index_enhance.py 开盘先卖后买账本、test_index_enhance.py 金融会计单元测试、成本与换手敏感性实验，以及补齐真实 A 股约束的工程路线。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="24">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 24 章 · 第六部分 · 从零代码实战</p>
+        <h1>实战一：从零写完指数增强回测引擎</h1>
+
+        <p class="lead">
+          前五部分已经把因子研究（<a class="xref" href="chapter-15.html">第 15 章</a>）、量化数据工程（<a class="xref" href="chapter-16.html">第 16 章</a>）、回测防过拟合（<a class="xref" href="chapter-17.html">第 17 章</a>）和指数增强策略（<a class="xref" href="chapter-20.html">第 20 章</a>）拆解清楚。本章正式进入代码实战，打开仓库里零第三方依赖、纯 Python 标准库可运行的真实源码——<code>examples/common.py</code>、<code>examples/ex02_index_enhance.py</code> 与 <code>examples/test_index_enhance.py</code>，逐行把金融规则与会计底线对上号，亲手做完成本与调仓周期敏感性实验，再列出迈向真实 A 股还缺的最后四块拼图。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>可复现的量化研究仓库该怎么排目录，以及本实战项目的 <strong>6 条硬边界</strong>分别锁死了哪类风险；</li>
+            <li><code>examples/common.py</code> 如何生成带真实规律与独立开盘价的合成股票池，切到真实 A 股只需替换哪个入口；</li>
+            <li>逐行读懂 <code>examples/ex02_index_enhance.py</code> 的每日撮合账本：按股数持仓、先卖后买、<code>scale</code> 现金守恒与防隔夜泄漏；</li>
+            <li>如何用 <code>examples/test_index_enhance.py</code> 把金融会计底线写成可手算的单元测试；</li>
+            <li>实跑基准对照与四档费率、三档调仓频率实验，并明确当前教学版尚未模拟的 <strong>4 项真实 A 股约束</strong>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 工程骨架与边界声明：先立规矩，再写代码</h2>
+        <p>
+          量化初学者最常踩的工程坑，是把拉行情、算因子、画图和改费率全揉进一个乱序执行的笔记本文件里。几天后回头复盘，既复现不出当初那条漂亮的净值曲线，也说不清某次年化收益跳升，究竟是因为因子改对了，还是顺手改掉了哪一行手续费或调仓日期。
+        </p>
+        <p>
+          成熟量化团队会把研究代码当成<strong>严肃的账务软件</strong>来管理：数据读取、因子计算、撮合账本、单元测试和结果报告必须物理分层、单向依赖，并且每次只变动一个变量。哪怕是个人研究者，也建议从第一天起按标准五层骨架排目录：
+        </p>
+        <ul>
+          <li><code>data/raw/</code> 与 <code>data/processed/</code>：只读原始行情归档与清洗后的点时快照（<a class="xref" href="chapter-16.html">第 16 章</a>），脚本严禁原地覆写原始表，确保任何异常都能回溯到最初的输入文件；</li>
+          <li><code>src/factors/</code>：纯函数式因子定义与横截面标准化，输入严格限定在截至 <code>T</code> 日的可见切片，绝不触碰未来行情；</li>
+          <li><code>src/backtest/</code>：撮合引擎、成本模型与现金/股数总账，只消费上游信号与行情，不关心信号来自线性打分还是<a class="xref" href="chapter-18.html">第 18 章</a>的机器学习模型；</li>
+          <li><code>tests/</code>：用极简可手算行情锁死会计底线的自动化回归测试，每次改完主循环先跑一遍全绿再谈绩效；</li>
+          <li><code>reports/</code>：把每次实验的参数配置、代码提交哈希、固定随机种子与指标表一并落盘，做到一年后也能原样重算。</li>
+        </ul>
+        <p>
+          本书配套的 <code>examples/</code> 教学仓库正是这套生产骨架的浓缩版——零第三方依赖、纯 Python 3 标准库离线秒跑，但模块边界丝毫不糊弄：<code>common.py</code> 管数据底座、指标与扣费，<code>ex01_factors.py</code> 管四因子打分，<code>ex02_index_enhance.py</code> 管指数增强撮合账本，<code>test_index_enhance.py</code> 守住会计单元测试闭环。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 360" role="img" aria-label="标准量化仓库目录骨架与 examples 教学代码依赖及单元测试闭环架构图">
+              <defs>
+                <marker id="ch24-arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6ac3ff" />
+                </marker>
+                <marker id="ch24-arr-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch24-arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <rect x="18" y="20" width="212" height="320" rx="14" fill="rgba(18, 29, 49, 0.72)" stroke="#2a3f66" stroke-width="1.4" />
+              <text x="124" y="46" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">生产级量化仓库目录</text>
+              <line x1="34" y1="58" x2="214" y2="58" stroke="#223454" stroke-width="1" />
+
+              <rect x="34" y="72" width="180" height="42" rx="9" fill="rgba(106, 195, 255, 0.10)" stroke="rgba(106, 195, 255, 0.35)" stroke-width="1.2" />
+              <text x="48" y="90" fill="#eef4ff" font-size="12" font-weight="700">data/raw &amp; processed</text>
+              <text x="48" y="106" fill="#8499bd" font-size="10.5">只读行情 / 成分 / 复权快照</text>
+
+              <rect x="34" y="126" width="180" height="42" rx="9" fill="rgba(169, 156, 255, 0.10)" stroke="rgba(169, 156, 255, 0.35)" stroke-width="1.2" />
+              <text x="48" y="144" fill="#eef4ff" font-size="12" font-weight="700">src/factors/</text>
+              <text x="48" y="160" fill="#8499bd" font-size="10.5">横截面打分与标准化模块</text>
+
+              <rect x="34" y="180" width="180" height="42" rx="9" fill="rgba(240, 201, 106, 0.10)" stroke="rgba(240, 201, 106, 0.4)" stroke-width="1.2" />
+              <text x="48" y="198" fill="#eef4ff" font-size="12" font-weight="700">src/backtest/</text>
+              <text x="48" y="214" fill="#8499bd" font-size="10.5">撮合账本 / 成本 / 仓位引擎</text>
+
+              <rect x="34" y="234" width="180" height="42" rx="9" fill="rgba(142, 240, 209, 0.10)" stroke="rgba(142, 240, 209, 0.4)" stroke-width="1.2" />
+              <text x="48" y="252" fill="#eef4ff" font-size="12" font-weight="700">tests/</text>
+              <text x="48" y="268" fill="#8499bd" font-size="10.5">手算会计断言与防未来回归</text>
+
+              <rect x="34" y="288" width="180" height="38" rx="9" fill="rgba(255, 255, 255, 0.04)" stroke="#2a3f66" stroke-width="1.2" />
+              <text x="48" y="306" fill="#eef4ff" font-size="12" font-weight="700">reports/</text>
+              <text x="48" y="320" fill="#8499bd" font-size="10.5">净值曲线 / 敏感性对照表</text>
+
+              <line x1="230" y1="180" x2="262" y2="180" stroke="#46587a" stroke-width="1.4" stroke-dasharray="4 4" />
+              <text x="246" y="170" text-anchor="middle" fill="#8499bd" font-size="10">精简</text>
+              <text x="246" y="196" text-anchor="middle" fill="#8499bd" font-size="10">对应</text>
+
+              <rect x="266" y="20" width="476" height="320" rx="14" fill="rgba(10, 20, 34, 0.85)" stroke="#2a3f66" stroke-width="1.4" />
+              <text x="504" y="46" text-anchor="middle" fill="#6ac3ff" font-size="13" font-weight="700">本书教学仓库 examples/ 模块依赖与测试闭环</text>
+              <line x1="284" y1="58" x2="724" y2="58" stroke="#223454" stroke-width="1" />
+
+              <rect x="288" y="76" width="188" height="92" rx="11" fill="rgba(106, 195, 255, 0.12)" stroke="#6ac3ff" stroke-width="1.5" />
+              <text x="382" y="99" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">common.py</text>
+              <text x="382" y="119" text-anchor="middle" fill="#b6c5e1" font-size="11">load_universe() 数据底座</text>
+              <text x="382" y="137" text-anchor="middle" fill="#b6c5e1" font-size="11">apply_cost() 万 13 扣费</text>
+              <text x="382" y="155" text-anchor="middle" fill="#8499bd" font-size="10.5">report() 统一 252 日口径</text>
+
+              <rect x="530" y="76" width="192" height="92" rx="11" fill="rgba(169, 156, 255, 0.12)" stroke="#a99cff" stroke-width="1.5" />
+              <text x="626" y="99" text-anchor="middle" fill="#eef4ff" font-size="13" font-weight="700">ex01_factors.py</text>
+              <text x="626" y="119" text-anchor="middle" fill="#b6c5e1" font-size="11">factors_at(stocks, t)</text>
+              <text x="626" y="137" text-anchor="middle" fill="#b6c5e1" font-size="11">价值 / 动量 / 低波 / 质量</text>
+              <text x="626" y="155" text-anchor="middle" fill="#8499bd" font-size="10.5">仅读 [0, t] → zscore 等权</text>
+
+              <line x1="476" y1="116" x2="524" y2="116" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#ch24-arr-blue)" />
+              <text x="503" y="108" text-anchor="middle" fill="#6ac3ff" font-size="10">行情</text>
+
+              <rect x="288" y="218" width="214" height="98" rx="11" fill="rgba(240, 201, 106, 0.13)" stroke="#f0c96a" stroke-width="1.7" />
+              <text x="395" y="241" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">ex02_index_enhance.py</text>
+              <text x="395" y="261" text-anchor="middle" fill="#eef4ff" font-size="11">backtest() 现金+股数账本</text>
+              <text x="395" y="279" text-anchor="middle" fill="#b6c5e1" font-size="11">T 收盘信号 → T+1 开盘撮合</text>
+              <text x="395" y="297" text-anchor="middle" fill="#8499bd" font-size="10.5">先卖后买 · scale 缩放 · 月频 30 股</text>
+
+              <line x1="364" y1="168" x2="364" y2="212" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#ch24-arr-blue)" />
+              <text x="328" y="196" text-anchor="middle" fill="#6ac3ff" font-size="10">行情+费率</text>
+
+              <path d="M 604 168 L 604 192 L 438 192 L 438 212" fill="none" stroke="#f0c96a" stroke-width="1.8" marker-end="url(#ch24-arr-gold)" />
+              <text x="530" y="186" text-anchor="middle" fill="#f0c96a" font-size="10.5">综合因子分 score</text>
+
+              <rect x="540" y="218" width="182" height="98" rx="11" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="631" y="241" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">test_index_enhance.py</text>
+              <text x="631" y="261" text-anchor="middle" fill="#eef4ff" font-size="11">7 项可手算回归测试</text>
+              <text x="631" y="279" text-anchor="middle" fill="#b6c5e1" font-size="10.5">mock.patch 隔离因子与费率</text>
+              <text x="631" y="297" text-anchor="middle" fill="#8499bd" font-size="10.5">锁死隔夜归属 / 费率 / 现金</text>
+
+              <line x1="540" y1="268" x2="508" y2="268" stroke="#8ef0d1" stroke-width="1.8" marker-end="url(#ch24-arr-mint)" />
+              <text x="521" y="258" text-anchor="middle" fill="#8ef0d1" font-size="10">校验</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 24-1：标准量化仓库的分层目录与本书 <code>examples/</code> 教学模块的精确映射——单向依赖、测试闭环，替换数据源不影响下游账本。</p>
+        </div>
+
+        <h3>本实战项目的 6 条硬边界</h3>
+        <p>
+          写第一行回测循环前，先把交易契约钉死。任何没有边界声明的回测数字都无法对账：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>边界</th>
+                <th>精确口径</th>
+                <th>锁死的风险</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 基准</strong></td>
+                <td>全池 120 只股票的等权指数（初始 1000 点，对照时归一到 1.0）</td>
+                <td>杜绝只晒绝对收益、不看超额的幻觉</td>
+              </tr>
+              <tr>
+                <td><strong>2. 动态池</strong></td>
+                <td>每期从全池 120 只里选综合因子分最高的 <code>HOLD_NUM = 30</code> 只等权持有</td>
+                <td>明确集中度与主动偏离来源</td>
+              </tr>
+              <tr>
+                <td><strong>3. 调仓频率</strong></td>
+                <td>每 <code>REBALANCE_EVERY = 20</code> 个交易日（近似月频）调仓，前 <code>WARMUP = 70</code> 天不交易</td>
+                <td>保证 60 日动量与波动率窗口完整</td>
+              </tr>
+              <tr>
+                <td><strong>4. 成交时点</strong></td>
+                <td><code>T</code> 日收盘后仅用 <code>[0, T]</code> 数据出 <code>pending</code>，<code>T+1</code> 日开盘价 <code>opens[t]</code> 成交</td>
+                <td>物理斩断未来函数与隔夜偷跑（<a class="xref" href="chapter-17.html">第 17 章</a>）</td>
+              </tr>
+              <tr>
+                <td><strong>5. 现金守恒</strong></td>
+                <td>先卖旧股回笼现金并扣费，再用 <code>scale</code> 同比缩放买单，账户现金永不为负</td>
+                <td>杜绝隐式透支与白嫖免费杠杆</td>
+              </tr>
+              <tr>
+                <td><strong>6. 交易扣费</strong></td>
+                <td>买卖每边按实际成交额扣<strong>万 13</strong>（<code>cost_bps = 13</code>），完整换仓约扣净值万 26</td>
+                <td>覆盖佣金、税费与教学级滑点，实时从现金扣除</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 24-1：实战项目一（指数增强回测引擎）的 6 条硬边界契约。</p>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">机构里的“口径说明书”习惯</span>
+          <p>
+            在成熟量化团队里，研究员把策略交给交易工程前，第一份文档从来不是调参心得，而是上面这样一张边界表。基准、成交价或费率口径但凡错一项，两套系统跑出的年化收益就可能差出好几个百分点。
+          </p>
+        </div>
+
+        <h2>2. 逐行精讲数据底座：<code>examples/common.py</code> 的合成世界</h2>
+        <p>
+          打开 <code>examples/common.py</code>，很多读者的第一疑问是：为什么教学框架不直接联网拉取真实沪深 300 或中证 500 历史行情，反而自己用随机过程造一套合成股票池？背后有三条清醒的工程考量：
+        </p>
+        <ol>
+          <li><strong>零依赖、绝对可复现</strong>：不依赖外网、不注册接口、不怕免费数据源突然改字段或限流；固定随机种子 <code>seed = 42</code>，在任何机器上跑出的每一个小数位都分毫不差；</li>
+          <li><strong>拥有“上帝视角”真值可以验错</strong>：真实市场里没人知道某只股票的真实长期漂移究竟是多少。在合成世界里，每只股票都埋有一条已知的真实质地 <code>quality</code>（年化底子漂移从约 −18% 到 +22% 拉开梯度），却被年化约 16% 波动的大盘共同项 <code>market</code> 和年化超 30% 波动的个股随机噪声严密掩埋——这样就能严格检验因子与回测究竟有没有把真规律从厚噪声里挖出来；</li>
+          <li><strong>数据与策略彻底解耦</strong>：全书所有策略脚本都只认 <code>load_universe()</code> 返回的 <code>(stocks, bench)</code>。等学完这套代码骨架、准备切换到本地真实 A 股数据时，<strong>只需要替换 <code>load_universe()</code> 这一个数据入口函数</strong>（下一章<a class="xref" href="chapter-25.html">第 25 章</a>第 4 节会直接写出完整的本地 CSV / Parquet 数据适配器）。</li>
+        </ol>
+        <p>
+          下面逐行精读 <code>Stock</code>、<code>load_universe()</code> 与 <code>apply_cost()</code>（同文件里的年化收益、波动率、最大回撤与夏普函数已在<a class="xref" href="chapter-13.html">第 13 章</a>完整拆解，这里聚焦数据与成本底座）。
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/common.py · Stock 定义、合成股票池 load_universe() 与 apply_cost()</figcaption>
+          <pre class="code-walk__code"><code>class Stock:
+    def __init__(self, code, quality, drift, base_vol, price0=20.0):
+        self.code = code
+        self.quality = quality        # 真实质地: 越高,长期漂移越大(选股因子的“答案”)
+        self.drift = drift            # 每日真实期望收益
+        self.base_vol = base_vol      # 日波动率
+        self.prices = [price0]
+        self.opens = [price0]                                                  <b class="cw-tag">1</b>
+
+
+def load_universe(n_stocks=120, n_days=760, seed=42):
+    rng = random.Random(seed)
+    opening_rng = random.Random(seed + 1)          # 独立开盘噪声,不改变原有收盘序列  <b class="cw-tag">2</b>
+    stocks = []
+    for i in range(n_stocks):
+        quality = rng.uniform(-1.0, 1.0)
+        drift = quality * 0.0008                    # 底子的年化斜率差(教学用的明显差异)
+        base_vol = 0.020 - quality * 0.004          # 好公司噪声略小
+        stocks.append(Stock(f"S{i:04d}", quality, drift, max(0.010, base_vol))) <b class="cw-tag">3</b>
+
+    market = 1.0
+    for t in range(1, n_days + 1):
+        market *= 1 + rng.gauss(0.0002, 0.010)      # 大盘共同涨落(年化约 +5%)
+        for s in stocks:
+            fundamental = s.prices[0] * math.exp(s.drift * t)
+            s.opens.append(fundamental * market * math.exp(opening_rng.gauss(0, s.base_vol)))
+            noise = rng.gauss(0, s.base_vol)
+            s.prices.append(fundamental * market * math.exp(noise))             <b class="cw-tag">4</b>
+
+    # 基准指数 = 全池等权平均,归一到 1000 点
+    bench = [1000.0]
+    for t in range(1, n_days + 1):
+        day_ret = sum(s.prices[t] / s.prices[t - 1] - 1 for s in stocks) / n_stocks
+        bench.append(bench[-1] * (1 + day_ret))                                 <b class="cw-tag">5</b>
+    return stocks, bench
+
+
+def apply_cost(turnover_value, cost_bps=13):
+    return turnover_value * cost_bps / 10000                                    <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>独立拆分 <code>opens</code> 与 <code>prices</code></strong>：只有把开盘价和收盘价物理分开，回测才能真实区分“昨收到今开的隔夜跳空”与“今开到今收的日内收益”。</li>
+            <li><strong>单开 <code>opening_rng</code> 随机流</strong>：若共用 <code>rng</code> 生成开盘价，会改变后续所有收盘价序列；用 <code>seed + 1</code> 独立采样，既造出了真实隔夜跳空，又不扰动全书其他只读 <code>prices</code> 的示例结果。</li>
+            <li><strong>埋入真实选股规律</strong>：120 只股票、760 个交易日（约 3 年）。<code>quality ∈ [-1, 1]</code> 同时决定基本面斜率 <code>drift</code> 与日波动 <code>base_vol</code>（好公司长期漂移高、日常噪声略低）。</li>
+            <li><strong>三项乘积定价</strong>：<code>价格 = 基本面底子 × 大盘共同项 × 个股噪声</code>。噪声让价格反复偏离底子又回归底子，使 <code>ex01_factors.py</code> 里的价值、动量、低波、质量四条因子都有真实信号来源，又都被年化约 16% 的大盘波动与个股噪声严密遮掩。</li>
+            <li><strong>等权基准指数</strong>：每天对 120 只股票简单收益率取算术平均并连乘，归一到 1000 点，作为衡量超额与跟踪误差的统一标尺。</li>
+            <li><strong>严禁重复乘 2 的费率口径</strong>：<code>apply_cost()</code> 按单边成交额乘 <code>13 / 10000</code>。回测中卖旧股调一次、买新股调一次，1 元满仓换股合计成交 2 元，自然扣掉净值万 26；若在函数里再乘 2，就会把费率算成四倍。</li>
+          </ol>
+        </figure>
+
+        <p>
+          顺带交代上游信号入口 <code>factors_at(stocks, t)</code>（位于 <code>examples/ex01_factors.py</code>，我们在<a class="xref" href="chapter-15.html">第 15 章</a>做过它的五组分层与 Spearman RankIC 检验）：给定日期 <code>t</code>，它严格只读取 <code>[0, t]</code> 区间内可见的历史价格，依次计算四类经典因子——价值（<code>book_like / s.prices[t]</code>，便宜即高分）、60 日动量（<code>s.prices[t] / s.prices[t - 60] - 1</code>）、60 日低波（<code>range(t - 59, t + 1)</code> 日收益标准差取负）和质量（真实项目取财报 ROE 与现金流质量，此处用合成真值），对每个因子分别做横截面 <code>zscore</code> 标准化后再等权平均，输出字典 <code>{股票代码: 综合得分}</code> 交给回测引擎。
+        </p>
+
+        <h2>3. 核心代码逐行解剖：<code>examples/ex02_index_enhance.py</code></h2>
+        <p>
+          回测引擎最致命的错误往往不在公式，而在<strong>时间顺序</strong>。一轮调仓横跨两个交易日、四个切片：<code>T−1</code> 盘后出信号、<code>T</code> 开盘先卖后买成交、<code>T</code> 收盘按实际股数记账、<code>T</code> 盘后再判断是否触发下一次调仓。先看下面这张时序图，再逐行对照两块核心代码：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 408" role="img" aria-label="ex02_index_enhance.py 每日循环精确时序图与防未来边界">
+              <defs>
+                <marker id="ch24-t-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6ac3ff" />
+                </marker>
+                <marker id="ch24-t-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#f0c96a" />
+                </marker>
+                <marker id="ch24-t-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <text x="724" y="20" text-anchor="end" fill="#8499bd" font-size="11.5">真实交易时间流动 →</text>
+              <line x1="36" y1="72" x2="724" y2="72" stroke="#46587a" stroke-width="2" marker-end="url(#ch24-t-blue)" />
+
+              <circle cx="105" cy="72" r="7" fill="#08111f" stroke="#a99cff" stroke-width="2.5" />
+              <text x="105" y="52" text-anchor="middle" fill="#a99cff" font-size="12" font-weight="700">T−1 日收盘后</text>
+
+              <circle cx="310" cy="72" r="7" fill="#08111f" stroke="#f0c96a" stroke-width="2.5" />
+              <text x="310" y="52" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">T 日开盘（opens[t]）</text>
+
+              <circle cx="515" cy="72" r="7" fill="#08111f" stroke="#8ef0d1" stroke-width="2.5" />
+              <text x="515" y="52" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">T 日收盘（prices[t]）</text>
+
+              <circle cx="670" cy="72" r="7" fill="#08111f" stroke="#6ac3ff" stroke-width="2.5" />
+              <text x="670" y="52" text-anchor="middle" fill="#6ac3ff" font-size="12" font-weight="700">T 日盘后</text>
+
+              <line x1="205" y1="86" x2="205" y2="356" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="6 5" />
+              <rect x="148" y="360" width="114" height="24" rx="6" fill="rgba(255, 143, 163, 0.14)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="205" y="376" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">隔夜边界（禁跨未来）</text>
+
+              <line x1="418" y1="86" x2="418" y2="356" stroke="#ff8fa3" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.7" />
+              <rect x="354" y="360" width="128" height="24" rx="6" fill="rgba(255, 143, 163, 0.10)" stroke="rgba(255, 143, 163, 0.65)" stroke-width="1" />
+              <text x="418" y="376" text-anchor="middle" fill="#ff8fa3" font-size="10.5">日内边界（禁偷收盘）</text>
+
+              <rect x="26" y="106" width="158" height="200" rx="12" fill="rgba(169, 156, 255, 0.10)" stroke="#a99cff" stroke-width="1.4" />
+              <text x="105" y="130" text-anchor="middle" fill="#eef4ff" font-size="12.5" font-weight="700">① 生成目标单</text>
+              <line x1="40" y1="142" x2="170" y2="142" stroke="#2a3f66" stroke-width="1" />
+              <text x="105" y="164" text-anchor="middle" fill="#b6c5e1" font-size="11">仅可见 [0, T−1] 数据</text>
+              <text x="105" y="186" text-anchor="middle" fill="#b6c5e1" font-size="11">调用 factors_at()</text>
+              <text x="105" y="208" text-anchor="middle" fill="#b6c5e1" font-size="11">选综合分前 30 只</text>
+              <text x="105" y="230" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">写入 pending 权重</text>
+              <rect x="40" y="248" width="130" height="42" rx="8" fill="rgba(8, 17, 31, 0.65)" stroke="#2a3f66" stroke-width="1" />
+              <text x="105" y="266" text-anchor="middle" fill="#8499bd" font-size="10.5">此时零成交、零扣费</text>
+              <text x="105" y="282" text-anchor="middle" fill="#8499bd" font-size="10.5">旧股持仓继续过夜</text>
+
+              <line x1="184" y1="206" x2="220" y2="206" stroke="#f0c96a" stroke-width="2" marker-end="url(#ch24-t-gold)" />
+
+              <rect x="226" y="106" width="172" height="232" rx="12" fill="rgba(240, 201, 106, 0.11)" stroke="#f0c96a" stroke-width="1.6" />
+              <text x="312" y="130" text-anchor="middle" fill="#f0c96a" font-size="12.5" font-weight="700">② 开盘撮合账本</text>
+              <line x1="240" y1="142" x2="384" y2="142" stroke="#2a3f66" stroke-width="1" />
+              <text x="242" y="164" fill="#eef4ff" font-size="11">1. 旧股按 opens[t] 估值</text>
+              <text x="242" y="184" fill="#8499bd" font-size="10.2">   → 旧股吃满昨收→今开跳空</text>
+              <text x="242" y="206" fill="#eef4ff" font-size="11">2. 先卖旧股回笼现金</text>
+              <text x="242" y="226" fill="#8499bd" font-size="10.2">   → 扣单边卖费万 13</text>
+              <text x="242" y="248" fill="#eef4ff" font-size="11">3. 算 scale 缩单系数</text>
+              <text x="242" y="268" fill="#8499bd" font-size="10.2">   → 保证 cash 永不为负</text>
+              <text x="242" y="290" fill="#eef4ff" font-size="11">4. 买新股入 holdings</text>
+              <text x="242" y="310" fill="#8499bd" font-size="10.2">   → 扣买费万 13，清空 pending</text>
+
+              <line x1="398" y1="206" x2="432" y2="206" stroke="#8ef0d1" stroke-width="2" marker-end="url(#ch24-t-mint)" />
+
+              <rect x="438" y="106" width="154" height="200" rx="12" fill="rgba(142, 240, 209, 0.10)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="515" y="130" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">③ 收盘净值结算</text>
+              <line x1="452" y1="142" x2="578" y2="142" stroke="#2a3f66" stroke-width="1" />
+              <text x="515" y="166" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">strat_nav = cash</text>
+              <text x="515" y="186" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">+ ∑ qty × prices[t]</text>
+              <rect x="445" y="206" width="140" height="84" rx="8" fill="rgba(8, 17, 31, 0.65)" stroke="#2a3f66" stroke-width="1" />
+              <text x="515" y="226" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">会计隔离自动生效</text>
+              <text x="515" y="246" text-anchor="middle" fill="#b6c5e1" font-size="10">新买股按 opens[t] 入账</text>
+              <text x="515" y="264" text-anchor="middle" fill="#b6c5e1" font-size="9.6">只赚 opens[t]→prices[t]</text>
+              <text x="515" y="282" text-anchor="middle" fill="#ff8fa3" font-size="10">绝不偷吃隔夜跳空！</text>
+
+              <line x1="592" y1="206" x2="612" y2="206" stroke="#6ac3ff" stroke-width="2" marker-end="url(#ch24-t-blue)" />
+
+              <rect x="618" y="106" width="122" height="200" rx="12" fill="rgba(106, 195, 255, 0.10)" stroke="#6ac3ff" stroke-width="1.4" />
+              <text x="679" y="130" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">④ 盘后巡检</text>
+              <line x1="630" y1="142" x2="728" y2="142" stroke="#2a3f66" stroke-width="1" />
+              <text x="679" y="166" text-anchor="middle" fill="#b6c5e1" font-size="10.8">t &gt; WARMUP</text>
+              <text x="679" y="186" text-anchor="middle" fill="#b6c5e1" font-size="10.8">t % 20 == 0</text>
+              <text x="679" y="206" text-anchor="middle" fill="#b6c5e1" font-size="10.8">t &lt; n_days</text>
+              <text x="679" y="236" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">满足则出新</text>
+              <text x="679" y="254" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">pending</text>
+              <text x="679" y="282" text-anchor="middle" fill="#8499bd" font-size="10">留待 T+1 开盘</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 24-2：<code>ex02_index_enhance.py</code> 每日主循环的精确时序图。红色虚线把历史可见区间与尚未发生的开/收盘价严格隔开。</p>
+        </div>
+
+        <h3>3.1 开盘撮合账本：估旧股、先卖后买与现金守恒</h3>
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex02_index_enhance.py · ① 初始化与 T 日开盘撮合账本</figcaption>
+          <pre class="code-walk__code"><code>REBALANCE_EVERY = 20       # 近似月频
+HOLD_NUM = 30              # 每期持有综合分最高的 30 只
+WARMUP = 70                # 前 70 天凑不齐 60 日动量窗口,不交易
+
+
+def backtest(stocks, bench):
+    n_days = len(bench) - 1
+    by_code = {s.code: s for s in stocks}
+    holdings = {}                       # code -&gt; 实际持股数,调仓之间不变       <b class="cw-tag">1</b>
+    cash = 1.0
+    pending = None                      # 前一日收盘后生成的目标权重
+    strat_nav = [1.0]
+    total_turnover = 0.0
+
+    for t in range(1, n_days + 1):
+        # ---- T 日开盘:旧股先按开盘价估值,再执行 T-1 日的信号 ----
+        if pending is not None:
+            values = {c: qty * by_code[c].opens[t] for c, qty in holdings.items()}
+            open_nav = cash + sum(values.values())                              <b class="cw-tag">2</b>
+            orders = {c: pending.get(c, 0) * open_nav - values.get(c, 0)
+                      for c in by_code if c in pending or c in holdings}        <b class="cw-tag">3</b>
+            traded = 0.0
+
+            # 先卖再买;费用从现金支付,不足以覆盖买入和费用时同比缩单。
+            for c, amount in orders.items():
+                if amount &lt; 0:
+                    holdings[c] += amount / by_code[c].opens[t]
+                    cash += -amount - apply_cost(-amount)
+                    traded += -amount                                           <b class="cw-tag">4</b>
+            buy_total = sum(max(amount, 0) for amount in orders.values())
+            scale = min(1.0, cash / (buy_total + apply_cost(buy_total))) if buy_total else 0  <b class="cw-tag">5</b>
+            for c, amount in orders.items():
+                if amount &gt; 0:
+                    amount *= scale
+                    holdings[c] = holdings.get(c, 0) + amount / by_code[c].opens[t]
+                    cash -= amount + apply_cost(amount)
+                    traded += amount                                            <b class="cw-tag">6</b>
+            total_turnover += traded / open_nav
+            pending = None</code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>存股数不存权重</strong>：<code>holdings</code> 记每只股票的实际股数。非调仓日里，各股市值占比随涨跌自然漂移，绝不偷偷免费每日再平衡。</li>
+            <li><strong>旧股先按 <code>opens[t]</code> 估值</strong>：算出开盘真实净值 <code>open_nav</code>，让旧持仓完整承担昨收到今开的隔夜跳空。</li>
+            <li><strong>差额净下单</strong>：<code>orders</code> 覆盖新旧持仓并集，按 <code>目标市值 − 当前市值</code> 只交易差额。连任前 30 的重合股只微调零头，避免全卖全买白交手续费。</li>
+            <li><strong>先卖后买回笼现金</strong>：所有 <code>amount &lt; 0</code> 卖单先执行，卖出款实时扣除单边卖费 <code>apply_cost(-amount)</code> 后入账，并累计卖出额到 <code>traded</code>。</li>
+            <li><strong>锁死现金守恒的 <code>scale</code></strong>：以 1 元全仓换股为例，卖旧股扣万 13 后到账仅 <code>0.9987</code> 元，而买满 1 元新股连买费需 <code>1.0013</code> 元。没有 <code>scale</code> 同比缩单，<code>cash</code> 会瞬间透支成 <code>-0.0026</code> 元；乘上 <code>scale</code> 后总支出严格不超过可用现金，账户永不透支。</li>
+            <li><strong>买入入账与换手统计</strong>：买单按 <code>scale</code> 缩放后折算成股数入账并扣买费；<code>traded / open_nav</code> 累加买卖双边成交额占开盘净值的比例，最后清空 <code>pending</code> 防止次日重复下单。</li>
+          </ol>
+        </figure>
+
+        <p>
+          不妨拿笔手算一遍 <code>scale</code> 缩单的精确小数，彻底消除疑虑：假设某调仓日开盘账户满仓旧股、<code>open_nav = 1.000000</code> 元、初始 <code>cash = 0</code>，本期要求全部换成新股（单边费率万 13）。第一步先卖旧股 <code>1.000000</code> 元，扣卖费 <code>0.001300</code> 元后，实际回笼现金 <code>cash = 0.998700</code> 元；第二步汇总拟买额 <code>buy_total = 1.000000</code> 元，连同买费共需 <code>1.001300</code> 元；第三步算出缩单系数 <code>scale = 0.998700 / 1.001300 ≈ 0.997403</code>；第四步实际买入新股 <code>0.997403</code> 元，同步支付买费 <code>0.997403 × 0.0013 ≈ 0.001297</code> 元，两项相加恰好等于 <code>0.998700</code> 元——账户余额精准归零、绝不透支一分钱，双边总损耗 <code>0.001300 + 0.001297 = 0.002597</code> 元，与“净值约万 26”的直觉分毫不差！
+        </p>
+
+        <h3>3.2 收盘估值、收盘后信号与防御断言</h3>
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex02_index_enhance.py · ② 收盘记账、收盘后出信号与 main() 断言</figcaption>
+          <pre class="code-walk__code"><code>        # ---- T 日收盘:现金 + 实际股数 × 收盘价,新股只赚成交后的涨跌 ----
+        strat_nav.append(cash + sum(qty * by_code[c].prices[t]
+                                    for c, qty in holdings.items()))            <b class="cw-tag">1</b>
+
+        # ---- T 日收盘后:出信号(T 日晚上能做的事) ----
+        if t &gt; WARMUP and t % REBALANCE_EVERY == 0 and t &lt; n_days:              <b class="cw-tag">2</b>
+            score = factors_at(stocks, t)           # 只用 [0, t] 的可见数据     <b class="cw-tag">3</b>
+            ranked = sorted(stocks, key=lambda s: score[s.code], reverse=True)
+            selected = ranked[:HOLD_NUM]
+            pending = {s.code: 1.0 / len(selected) for s in selected}
+
+    years = n_days / 252
+    return strat_nav, total_turnover / years                                    <b class="cw-tag">4</b>
+
+
+def main():
+    stocks, bench_nav = load_universe()
+    bench_rel = [v / bench_nav[0] for v in bench_nav]
+    strat_nav, turnover = backtest(stocks, bench_nav)
+    ...
+    assert all(math.isfinite(v) and v &gt; 0 for v in strat_nav), "净值必须有限且为正,不要求盈利"
+    assert turnover &gt; 0, "换手必须为正,否则成本逻辑没生效"                       <b class="cw-tag">5</b></code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>股数估值自动杜绝隔夜泄漏</strong>：新股按 <code>opens[t]</code> 买入得到 <code>qty = amount / opens[t]</code>，收盘按 <code>qty * prices[t]</code> 结算，市值恰好等于 <code>amount * (prices[t] / opens[t])</code>——只赚日内涨跌，一分钱隔夜收益都偷不到。</li>
+            <li><strong>三重调仓门禁</strong>：<code>t &gt; 70</code> 让首次选股落在第 80 天、第 81 天开盘建仓；<code>t % 20 == 0</code> 控月频；<code>t &lt; n_days</code> 避免末日生成无法成交的空挂单。</li>
+            <li><strong>盘后出信号</strong>：放在收盘估值之后，严格对应“晚上复盘算目标权重、次早开盘撮合”的真实流程。</li>
+            <li><strong>年化双边换手</strong>：累计换手除以 <code>n_days / 252</code>，与全书 252 个交易日口径对齐。</li>
+            <li><strong>工程正确性与盈亏解耦</strong>：断言只校验“净值有限为正、换手大于零”，绝不写 <code>assert annual_return &gt; 0</code>——好引擎在烂因子上必须诚实亏钱。</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">别拿“权重 × 收盘日收益”冒充真实撮合账本</span>
+          <p>
+            一行 <code>sum(w[c] * close_ret[c])</code> 暗含每天免费再平衡、新股白吃隔夜跳空和事后估扣费三大漏洞。改成“现金 + 持股数”账本只多写二十多行，却能从源头消灭最隐蔽的回测幻觉。
+          </p>
+        </div>
+
+        <h2>4. 把金融正确性写成单元测试：精讲 <code>examples/test_index_enhance.py</code></h2>
+        <p>
+          写完撮合循环之后，怎样确信里面没有藏着多乘一次 2、少减一次卖费、或者买单早算了一天的暗 bug？在 120 只股票、760 个交易日的随机行情里，哪怕漏扣了一边手续费或者偷吃了一天隔夜收益，单靠肉眼盯净值曲线根本察觉不到。
+        </p>
+        <p>
+          量化工程唯一靠谱的验错纪律，是<strong>构造 1 到 2 只股票、3 到 5 个交易日、人类拿心算就能算出精确小数答案的极简行情</strong>，用自动化回归测试把三条金融会计底线彻底锁死：① 隔夜跳空归老股东所有、新股绝不偷吃；② 费率按实际买卖成交额分别扣除、绝不重复乘 2；③ 账户现金永不为负、且非调仓日持股数纹丝不动。下面逐行精读 <code>examples/test_index_enhance.py</code>：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/test_index_enhance.py · 7 个可手算回归测试（核心源码）</figcaption>
+          <pre class="code-walk__code"><code>def stock(code, closes, opens):
+    return SimpleNamespace(code=code, prices=closes, opens=opens)
+
+
+class IndexEnhanceTest(unittest.TestCase):
+    def run_backtest(self, stocks, scores=None, cost=0, every=1, hold_num=1):
+        if scores is None:
+            scores = lambda stocks, t: {s.code: 1 for s in stocks}
+        with patch.multiple(example, WARMUP=0, REBALANCE_EVERY=every,
+                            HOLD_NUM=hold_num), \
+                patch.object(example, "factors_at", side_effect=scores), \
+                patch.object(example, "apply_cost", side_effect=lambda amount: amount * cost):
+            return example.backtest(stocks, [1.0] * len(stocks[0].prices))      <b class="cw-tag">1</b>
+
+    def test_new_position_does_not_earn_overnight_gap(self):
+        s = stock("A", [100, 100, 110], [100, 100, 110])
+        nav, _ = self.run_backtest([s])
+        self.assertEqual(nav, [1.0, 1.0, 1.0])                                  <b class="cw-tag">2</b>
+
+    def test_new_position_earns_only_open_to_close_return(self):
+        s = stock("A", [100, 100, 121], [100, 100, 110])
+        nav, _ = self.run_backtest([s])
+        self.assertAlmostEqual(nav[-1], 1.1)                                    <b class="cw-tag">3</b>
+
+    def test_old_position_keeps_gap_until_next_open_sale(self):
+        a = stock("A", [100, 100, 100, 120], [100, 100, 100, 120])
+        b = stock("B", [100, 100, 100, 220], [100, 100, 100, 200])
+        scores = lambda stocks, t: {"A": int(t == 1), "B": int(t != 1)}
+        nav, _ = self.run_backtest([a, b], scores)
+        # A 在卖出前赚 20%,B 从 200 买入后赚 10%。
+        self.assertAlmostEqual(nav[-1], 1.2 * 1.1)                              <b class="cw-tag">4</b>
+
+    def test_pending_order_has_no_fee_until_fill(self):
+        s = stock("A", [100, 100], [100, 100])
+        nav, turnover = self.run_backtest([s], cost=0.01)
+        self.assertEqual(nav, [1.0, 1.0])
+        self.assertEqual(turnover, 0)                                           <b class="cw-tag">5</b>
+
+    def test_buy_fee_fits_cash_and_turnover_counts_filled_amount(self):
+        s = stock("A", [100, 100, 100], [100, 100, 100])
+        nav, turnover = self.run_backtest([s], cost=0.01)
+        # 1 元现金 = 买入金额 × (1 + 1% 费用)。
+        self.assertEqual(nav[1], 1.0)
+        self.assertAlmostEqual(nav[-1], 1 / 1.01)
+        self.assertAlmostEqual(turnover, (1 / 1.01) * 252 / 2)                  <b class="cw-tag">6</b>
+
+    def test_full_switch_charges_both_sell_and_buy(self):
+        a = stock("A", [100] * 4, [100] * 4)
+        b = stock("B", [100] * 4, [100] * 4)
+        scores = lambda stocks, t: {"A": int(t == 1), "B": int(t != 1)}
+        nav, turnover = self.run_backtest([a, b], scores, cost=0.01)
+        self.assertAlmostEqual(nav[-1], (1 / 1.01) * 0.99 / 1.01)
+        self.assertAlmostEqual(turnover, (1 / 1.01 + 1 + 0.99 / 1.01) * 252 / 3)
+
+    def test_shares_do_not_rebalance_between_scheduled_trades(self):
+        a = stock("A", [100, 100, 100, 200, 100], [100] * 5)
+        b = stock("B", [100] * 5, [100] * 5)
+        nav, turnover = self.run_backtest([a, b], every=2, hold_num=2)
+        self.assertAlmostEqual(nav[3], 1.5)
+        self.assertAlmostEqual(nav[4], 1.0)
+        self.assertAlmostEqual(turnover, 252 / 4)                               <b class="cw-tag">7</b></code></pre>
+          <ol class="code-walk__notes">
+            <li><strong>隔离依赖</strong>：用 <code>unittest.mock.patch</code> 接管 <code>WARMUP</code>、<code>factors_at</code> 和 <code>apply_cost</code>，保证测试只检验记账引擎，不受因子和随机种子干扰。</li>
+            <li><strong>隔夜跳空不可偷吃</strong>：A 第 1 天收 100 后出买单，第 2 天跳空高开 110 并平收 110。开盘买进后日内没涨，净值必须死死等于 <code>[1.0, 1.0, 1.0]</code>。</li>
+            <li><strong>只赚日内收益</strong>：第 2 天开盘 110 买入、收盘 121，净值精确等于 <code>1.1</code>，绝不是偷吃隔夜后的 <code>1.21</code>。</li>
+            <li><strong>新旧交接精准衔接</strong>：A 持有到第 3 天开盘 120 卖出赚 20% 隔夜，换买开盘 200、收盘 220 的 B 再赚 10% 日内，终值严格等于 <code>1.2 × 1.1 = 1.32</code>。</li>
+            <li><strong>未成交挂单零费率</strong>：尚未到次日开盘成交的 <code>pending</code> 不得产生任何换手或扣费。</li>
+            <li><strong>现金守恒与双边扣费不重不漏</strong>：单边费率设为好口算的 1%。1 元现金买 A 时，<code>scale</code> 把买入额压成 <code>1 / 1.01</code>（现金恰好归 0 不为负）；满仓换股到 B 时，卖 A 扣 1% 得 <code>(1 / 1.01) × 0.99</code>，买 B 再按 <code>1 / 1.01</code> 缩单，终值精确等于 <code>(1 / 1.01) × 0.99 / 1.01</code>——漏扣卖费或错乘 2 都会当场飘红。</li>
+            <li><strong>非调仓日股数不变</strong>：A 先翻倍到 200 再跌回 100，因中途未调仓，净值由 1.5 原样回落到 1.0（每日免费等权再平衡的假引擎则会虚高成 1.125）。</li>
+          </ol>
+        </figure>
+
+        <p>
+          在仓库根目录执行以下命令，几毫秒即可跑完包括 <code>test_index_enhance.py</code> 全部 7 项在内的回归测试：
+        </p>
+
+        <div class="code-block reveal">
+          <pre><code>python3 -m unittest discover -s examples -p 'test_*.py' -v</code></pre>
+        </div>
+
+        <p>
+          上述命令会一并运行 <code>test_index_enhance.py</code>（7 项测试耗时仅约 <code>0.002s</code>）和覆盖其余示例的 <code>test_examples.py</code>；如果想一键跑通全部 6 个教学脚本并触发各自内置断言，也可以执行 <code>python3 examples/run_all.py</code>。请养成肌肉记忆：以后每当你给回测引擎新增一条规则——无论是 100 股取整、涨跌停拒单还是冲击滑点——先补一条可手算的单元测试再动主循环，任何回归破坏都会在 2 毫秒内亮红灯报警。
+        </p>
+
+        <h2>5. 运行结果解读、敏感性实验与真实 A 股落差</h2>
+        <p>
+          单元测试全绿后，直接运行 <code>python3 examples/ex02_index_enhance.py</code>，查看 760 个交易日的真实运行报告：
+        </p>
+
+        <div class="code-block reveal">
+          <pre><code>$ python3 examples/ex02_index_enhance.py
+指数增强(教学版) vs 等权基准,共 760 个交易日
+
+等权基准           年化 +16.1%  波动 15.9%  最大回撤 -15.5%  夏普  0.82
+指数增强组合         年化 +21.1%  波动 15.9%  最大回撤 -10.8%  夏普  1.14  超额 +5.0%  跟踪误差 8.5%  IR 0.59  年均换手  5.6 倍</code></pre>
+        </div>
+
+        <h3>5.1 读懂这份成绩单</h3>
+        <p>
+          对照<a class="xref" href="chapter-13.html">第 13 章</a>与<a class="xref" href="chapter-20.html">第 20 章</a>的标尺，重点盯住四处：
+        </p>
+        <ul>
+          <li><strong>波动率不变（同为 15.9%）</strong>：指数增强是满仓股票多头，天然背着大盘方向风险；降波动要靠<a class="xref" href="chapter-25.html">第 25 章</a>的期货对冲；</li>
+          <li><strong>三件套一起看</strong>：扣完双边万 13 后实现 <strong>+5.0%</strong> 年化超额，最大回撤由 −15.5% 收窄至 −10.8%，夏普由 0.82 升至 1.14；</li>
+          <li><strong>跟踪误差偏高（8.5%）</strong>：真实公募指增常把 TE 压在 3%–5%，本教学版因为只持 30 只且未加<a class="xref" href="chapter-19.html">第 19 章</a>的行业/市值中性优化器，主动偏离更大，导致 IR 仅 <strong>0.59</strong>；</li>
+          <li><strong>年均双边换手 5.6 倍</strong>：约等于每年完整换血 2.8 轮（月调约 12.6 次，每次仅替换约 22% 仓位）。</li>
+        </ul>
+
+        <h3>5.2 动手实验一：四档单边成本敏感性</h3>
+        <p>
+          保持月频 <code>REBALANCE_EVERY = 20</code>，把 <code>cost_bps</code> 依次改为 <strong>0 / 万 13 / 万 26 / 万 50</strong> 实跑引擎，得到精确对照表：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>单边费率</th>
+                <th>年化收益</th>
+                <th>年化波动</th>
+                <th>最大回撤</th>
+                <th>夏普比率</th>
+                <th>年化超额</th>
+                <th>跟踪误差</th>
+                <th>信息比率 IR</th>
+                <th>年均换手</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0 bps</code>（无摩擦）</td>
+                <td class="is-pos">+22.0%</td>
+                <td>15.9%</td>
+                <td>−10.6%</td>
+                <td class="is-pos">1.19</td>
+                <td class="is-pos">+5.9%</td>
+                <td>8.5%</td>
+                <td class="is-pos">0.69</td>
+                <td>5.6 倍</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><code>万 13</code>（教学默认）</td>
+                <td class="is-gold">+21.1%</td>
+                <td>15.9%</td>
+                <td>−10.8%</td>
+                <td class="is-gold">1.14</td>
+                <td class="is-gold">+5.0%</td>
+                <td>8.5%</td>
+                <td class="is-gold">0.59</td>
+                <td>5.6 倍</td>
+              </tr>
+              <tr>
+                <td><code>万 26</code>（2 倍压力）</td>
+                <td>+20.2%</td>
+                <td>15.9%</td>
+                <td>−11.0%</td>
+                <td>1.08</td>
+                <td>+4.1%</td>
+                <td>8.5%</td>
+                <td>0.49</td>
+                <td>5.5 倍</td>
+              </tr>
+              <tr>
+                <td class="is-neg"><code>万 50</code>（极端冲击）</td>
+                <td class="is-neg">+18.7%</td>
+                <td>16.0%</td>
+                <td class="is-neg">−11.2%</td>
+                <td class="is-neg">0.98</td>
+                <td class="is-neg">+2.5%</td>
+                <td>8.5%</td>
+                <td class="is-neg">0.30</td>
+                <td>5.5 倍</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 24-2：<code>ex02_index_enhance.py</code> 四档单边成本敏感性实跑结果（等权基准年化 +16.1%、波动 15.9%、回撤 −15.5%、夏普 0.82）。</p>
+        </div>
+
+        <p>
+          按 5.6 倍双边换手心算：单边费率每涨万 13，年化直接被吃掉约 0.87 个百分点（+22.0% → +21.1% → +20.2%）；升至万 50 时，复利少赚 3.3 个百分点，超额被砍掉一半以上（+5.9% → +2.5%），IR 跌至 0.30。高费率下换手从 5.6 倍微降至 5.5 倍，也印证了 <code>scale</code> 缩单机制正在忠实扣减可买现金。
+        </p>
+
+        <h3>5.3 动手实验二：三档调仓频率敏感性</h3>
+        <p>
+          固定单边成本万 13，把 <code>REBALANCE_EVERY</code> 分别改成 <strong>5 / 20 / 60 天</strong>，并在末列附上万 26 压力测试下的超额：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>调仓周期</th>
+                <th>年化收益</th>
+                <th>年化波动</th>
+                <th>最大回撤</th>
+                <th>夏普比率</th>
+                <th>年化超额</th>
+                <th>跟踪误差</th>
+                <th>信息比率 IR</th>
+                <th>年均换手</th>
+                <th>万 26 压力超额</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-neg"><code>5 天</code>（周频）</td>
+                <td class="is-neg">+19.3%</td>
+                <td>15.9%</td>
+                <td class="is-neg">−11.5%</td>
+                <td class="is-neg">1.03</td>
+                <td class="is-neg">+3.1%</td>
+                <td>8.3%</td>
+                <td class="is-neg">0.38</td>
+                <td class="is-neg">19.8 倍</td>
+                <td class="is-neg">+0.1%（IR 0.01）</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><code>20 天</code>（月频）</td>
+                <td class="is-gold">+21.1%</td>
+                <td>15.9%</td>
+                <td>−10.8%</td>
+                <td class="is-gold">1.14</td>
+                <td class="is-gold">+5.0%</td>
+                <td>8.5%</td>
+                <td class="is-gold">0.59</td>
+                <td>5.6 倍</td>
+                <td>+4.1%（IR 0.49）</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><code>60 天</code>（季频）</td>
+                <td class="is-pos">+23.8%</td>
+                <td>15.6%</td>
+                <td class="is-pos">−10.5%</td>
+                <td class="is-pos">1.33</td>
+                <td class="is-pos">+7.6%</td>
+                <td>8.9%</td>
+                <td class="is-pos">0.86</td>
+                <td class="is-pos">2.6 倍</td>
+                <td class="is-pos">+7.2%（IR 0.81）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 24-3：<code>ex02_index_enhance.py</code> 三档调仓周期敏感性实跑结果（主表费率万 13，末列对照万 26）。</p>
+        </div>
+
+        <p>
+          把三组数字放进同一面镜子里对照，就能读懂高频换手在真实摩擦面前的致命脆弱性：
+        </p>
+        <ul>
+          <li><strong>周频 19.8 倍换手把超额彻底磨干</strong>：把月频拉快成 5 天周频，年均换手瞬间从 5.6 倍暴涨近四倍到 <strong>19.8 倍</strong>。就算在 0 成本温室里，周频年化也不过 +22.4%（频繁按带随机噪声的 <code>opens[t]</code> 换仓，本身就会反复挨开盘噪声的耳光）；开启默认万 13 后年化立刻掉 3.1 个百分点落到 +19.3%；一旦真实盘口滑点升到万 26，周频超额直接塌缩成 <strong>+0.1%（IR = 0.01）</strong>，忙活一整年全在给券商和交易所打工！</li>
+          <li><strong>切忌看表后“事后挑最高分”过拟合</strong>：60 天季频在这份合成数据里跑出 +23.8% 和 0.86 的高 IR（即便万 26 压力下也稳保 +7.2% 超额），根源在于 <code>common.py</code> 的核心规律是缓慢稳定的长期基本面漂移，拉长持有期既把换手压低到 2.6 倍，也让慢因子有足够时间兑现。但在真实股市里，千万别因为 60 天在某段历史样本上分数最高就直接钉死参数——调仓周期必须先匹配<a class="xref" href="chapter-15.html">第 15 章</a>测出的因子 IC 衰减半衰期，再经样本外滚动验证确认稳健（<a class="xref" href="chapter-17.html">第 17 章</a>）。</li>
+        </ul>
+
+        <h3>5.4 诚实清单：尚未模拟的 4 项真实 A 股约束</h3>
+        <p>
+          跑出敏感性对照表后，最危险的错觉是以为把真实股票 CSV 塞进 <code>ex02_index_enhance.py</code> 就能立刻上真钱。我们在脚本开头就诚实声明了边界：当前教学版允许碎股，默认开盘可全额成交。要把这台 90 行的教学引擎一步步升级为可信的 A 股回测系统，必须逐项补齐以下 4 道真实市场微结构关卡：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>缺失约束</th>
+                <th>真实 A 股制度（<a class="xref" href="chapter-11.html">第 11 章</a>）</th>
+                <th>忽略造成的失真</th>
+                <th>工程补齐方法</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 100 股取整</strong></td>
+                <td>买入须为 100 股整数倍（科创板 200 股起）；零股须一次卖清</td>
+                <td>掩盖小资金买不起高价股的困境，虚高资金利用率</td>
+                <td>引入真实本金（如 100 万）与不复权价，买入按 <code>int(amt / px // 100) * 100</code> 向下取整，余款留现金</td>
+              </tr>
+              <tr>
+                <td><strong>2. 停牌限制</strong></td>
+                <td>停牌日全天零成交，无法买卖</td>
+                <td>回测假装顺利卖掉暴雷停牌股，躲过复牌连续跌停</td>
+                <td>行情加 <code>is_suspended</code> 标记；停牌卖单跳过锁仓，买单跳过并将预算留作现金或顺延下一候选股</td>
+              </tr>
+              <tr>
+                <td><strong>3. 涨跌停拒单</strong></td>
+                <td>主板 ±10%、双创 ±20%、ST ±5%；一字涨停买不到、跌停卖不出</td>
+                <td>高动量因子常把根本买不到的连板利润算进净值</td>
+                <td>补充 <code>hit_limit_up</code> / <code>hit_limit_down</code>；涨停拒买，跌停卖单顺延至首个开板日</td>
+              </tr>
+              <tr>
+                <td><strong>4. 成交量上限</strong></td>
+                <td>单股委托额一般不超过当日成交额的 5%–10%（<a class="xref" href="chapter-10.html">第 10 章</a>）</td>
+                <td>大资金在小微盘股里根本吃不下目标仓位，强买冲击极大</td>
+                <td>每笔委托截断在 <code>min(order_val, max_pov * bar_amount)</code>，余量拆单次日续做或放弃</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 24-4：教学版 <code>ex02_index_enhance.py</code> 尚未模拟的 4 项真实 A 股约束与补齐方案。</p>
+        </div>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">优雅升级：抽出撮合插件，不动主循环</span>
+          <p>
+            不要把上述 4 条规则堆进 <code>backtest()</code> 里写成层层嵌套。把撮合逻辑抽成独立的 <code>ExecutionModel.fill(orders, market_bar)</code>：教学版对应“零约束全成交”，真实版对应“100 股取整 + 停牌/涨跌停拒单 + 参与率上限”，主循环一行不改就能一键对照真实摩擦代价。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>规范的量化仓库须把<strong>数据、因子、撮合账本、单测与报告</strong>物理分层；开写回测前先钉死基准、股票池、调仓频次、成交时点、现金守恒与扣费 6 条硬边界。</li>
+            <li><code>examples/common.py</code> 用已知质地叠加市场项与噪声造出可复现的合成池，并单开 <code>opening_rng</code> 生成独立开盘价；接入真实 A 股只需替换数据加载入口。</li>
+            <li><code>examples/ex02_index_enhance.py</code> 按<strong>持股数 + 现金</strong>记账，开盘估旧股 → 先卖扣费 → <code>scale</code> 缩单防透支 → 买新股 → 收盘按股数结算，天然杜绝隔夜收益泄漏。</li>
+            <li><code>examples/test_index_enhance.py</code> 用 7 个手算场景锁死隔夜归属、双边扣费不重不漏与现金守恒，绝不拿策略赚钱当验收标准。</li>
+            <li>成本与频率实验表明，周频 19.8 倍换手在万 26 下超额几乎归零；迈向真实 A 股前，还需逐项补齐 <strong>100 股取整、停牌、涨跌停与成交量上限</strong>四道执行关卡。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：为什么 <code>ex02_index_enhance.py</code> 开盘撮合必须“先卖后买”，且要多写一行 <code>scale = min(1.0, cash / (buy_total + apply_cost(buy_total)))</code>？</summary>
+            <div class="quiz__a">
+              <p>满仓换股时手头几乎没有多余现金，若先买后卖，账户会瞬间透支成巨额负数，相当于隐式借入盘中免费杠杆。</p>
+              <p>即便先卖后买，由于目标买单是按扣费前的 <code>open_nav</code> 算出的，卖旧股扣了卖费、买新股还要付买费，“拟买额 + 买费”必然略大于可用现金。删掉 <code>scale</code> 后每次换仓都会凭空透支约万 26 负现金，且会立即触发 <code>test_buy_fee_fits_cash_and_turnover_counts_filled_amount</code> 失败。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：如果删掉 <code>WARMUP = 70</code>（或改成 0），Python 会抛 <code>IndexError</code> 崩溃吗？真正会发生什么 bug？</summary>
+            <div class="quiz__a">
+              <p><strong>不会报错！</strong>当 <code>t = 20</code> 调用 <code>factors_at(stocks, 20)</code> 时，60 日动量会读取 <code>s.prices[20 - 60] = s.prices[-40]</code>。Python 负索引完全合法，会静默倒卷读到数组末尾 <strong>3 年后的未来价格</strong>；波动率循环在 <code>k = 0</code> 时甚至拿第 0 天除以最后一天 <code>s.prices[0] / s.prices[-1] - 1</code>，彻底污染前 3 期打分。实跑 <code>WARMUP = 0</code> 年化会悄无声息掉到 <strong>+17.6%</strong>、回撤扩至 <strong>−16.4%</strong>。最佳实践是在 <code>factors_at()</code> 入口再加硬断言 <code>assert t &gt;= 60</code>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：给 <code>ex02_index_enhance.py</code> 补上“100 股向下取整”和“开盘涨停拒买”，需要新增哪些输入字段、改哪几行？</summary>
+            <div class="quiz__a">
+              <p><strong>新增输入</strong>：真实初始资金（如 <code>initial_cash = 1_000_000.0</code>），以及个股每日不复权开盘价 <code>raw_opens[t]</code> 与涨停标记 <code>hit_limit_up[t]</code>。</p>
+              <p><strong>改动逻辑</strong>：① 汇总 <code>buy_total</code> 前，将 <code>amount &gt; 0 and hit_limit_up[t]</code> 的买单清零（拒单，现金保留或重分给剩余候选股）；② 买入循环内先按 <code>shares = int((amount * scale) / px // 100) * 100</code> 取整，再按真实成交额 <code>filled = shares * px</code> 更新 <code>holdings</code>、<code>cash</code> 和 <code>traded</code>，碎股余款自动留在 <code>cash</code> 中。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：同事的回测原本年化 +28%，接入规范引擎后突然缩水到 +6%。请给出一份 4 步优先级排查清单。</summary>
+            <div class="quiz__a">
+              <p><strong>① 查未来函数与成交时点</strong>：是否把 <code>T</code> 日收盘信号直接按 <code>T</code> 日收盘价成交、错用财报报告期末日替代公告日（<a class="xref" href="chapter-12.html">第 12 章</a>），或存在负索引越界；</p>
+              <p><strong>② 查成本与换手口径</strong>：是否漏扣印花税和滑点，或把高换手双边成本错按单边估算；</p>
+              <p><strong>③ 查数据偏差</strong>：是否拉了静态前复权、用了当下指数成分股回测历史（幸存者偏差，<a class="xref" href="chapter-16.html">第 16 章</a>），或把涨停/停牌股算成可成交；</p>
+              <p><strong>④ 拿 3 日玩具行情逐日对账</strong>：把 <code>test_index_enhance.py</code> 的极简样本喂给两套引擎，逐天核对股数、现金与净值，定位第一处分叉。</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          我们写完并验透了防未来、守现金、有单测护航的指数增强引擎，但它的年化波动仍高达 15.9%。如何用股指期货剥离大盘方向风险、把策略放进“真实流动的时间”跑满模拟盘，并用统一数据适配器无缝接入真实 A 股？下一章继续实战——<a class="xref" href="chapter-25.html">第 25 章 · 实战二：市场中性模拟盘与对冲账本</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+  </body>
+</html>

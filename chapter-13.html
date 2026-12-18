@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 13 章 · 收益、风险、组合分散与凯利公式 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="全书数学基石：推导波动率拖累与 CAGR、拆解 √252 年化波动率、最大回撤与 CVaR、对比四大风险调整收益标尺、手算马科维茨分散化与有效前沿，并从零推导凯利公式与半凯利仓位边界。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="13">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 13 章 · 第三部分 · 市场机器：交易制度与数据</p>
+        <h1>收益、风险、组合分散与凯利公式</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-12.html">第 12 章</a>拿到干净的复权行情与财报账本后，下一步要直面量化研究最核心的四个数学问题：为什么算术平均每年赚正数的策略，长期复利反而亏钱？怎么把一条起伏不定的净值曲线翻译成客观的风险与性价比标尺？为什么把两只同样颠簸的资产装进同一个篮子，收益纹丝不动、风险却能凭空砍掉三成甚至一半？以及，哪怕你真的挖出一条稳赚不赔的正期望信号，究竟该押几成仓位才不会在黎明前爆仓？这一章是全书的数学心脏，所有推导与算例从零展开，让你在迈入因子研究前先握紧四把硬尺子。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>算术平均收益为何会说谎，<strong>波动率拖累</strong>近似公式 <var>g</var> ≈ <var>μ</var> − ½<var>σ</var><sup>2</sup> 的完整推导、简单收益与对数收益的分工，以及复利年化收益率 CAGR 的精确算式；</li>
+            <li>日波动率为何按 √252 年化（独立随机变量方差线性相加的证明），金融收益“尖峰厚尾”为何逼出下行波动率、<strong>最大回撤</strong>、亏损修复不对称、VaR 与 CVaR；</li>
+            <li><strong>夏普、索提诺、卡玛、信息比率</strong>四大黄金标尺的完整手算对比，看穿“高胜率、低赔率”的爆仓陷阱，并逐行拆解 <code>examples/common.py</code> 真实代码；</li>
+            <li><strong>马科维茨现代组合理论</strong>的核心公式与手算验算——亲眼看到相关系数 <var>ρ</var> 从 +1 降到 0 再降到 −0.5 如何让风险塌缩，看清 <var>N</var> 只股票的分散极限、有效前沿与切点组合；</li>
+            <li>从零微积分推导<strong>凯利公式</strong>最优仓位 <var>f</var>* = (<var>pb</var> − <var>q</var>) / <var>b</var>，明白超过 <var>f</var>* 复利反降、超过 2<var>f</var>* 长期必归零，以及实战为何普遍采用<strong>半凯利</strong>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 算术平均 vs 几何年化：波动率拖累的数学真相</h2>
+        <p>
+          先做一道让无数初学者吃惊的口算题：假设某只高弹性股票今天暴涨 <strong>+50%</strong>，明天暴跌 <strong>−50%</strong>。按算术平均算，这两天的平均日收益率是 <code>(+50% − 50%) ÷ 2 = 0%</code>，听起来好像不赚不赔、回到原点。可掏出钱包一算，本金 1.00 元第一天变成 <code>1.00 × 1.50 = 1.50 元</code>，第二天跌掉一半只剩 <code>1.50 × 0.50 = 0.75 元</code>——<strong>整整亏掉了 25%！</strong>哪怕把顺序反过来先跌 50% 再涨 50%，因为乘法满足交换律，结局分毫不差。
+        </p>
+        <p>
+          把幅度换成任意对称涨跌 ±<var>x</var>，两天后的净值永远等于 <code>(1 + x)(1 − x) = 1 − x²</code>：涨跌 10% 净亏 1%，涨跌 20% 净亏 4%，涨跌 50% 净亏 25%！原因无比朴素：金融世界里的财富增长不是加法，而是<strong>连乘复利</strong>。只要波动存在，下跌是在更大的基数上砍一刀，上涨却是在缩水后的小基数上慢慢爬坡。这种由起伏直接吃掉长期复利的现象，称为<span class="term">波动率拖累（Volatility Drag）</span>，行内也叫“方差税”。
+        </p>
+
+        <h3>三行泰勒展开，推导波动率拖累公式</h3>
+        <p>
+          让我们把这条直觉写成严谨的数学关系。设每期简单收益率为随机变量 <var>r</var>，算术期望 <var>E</var>[<var>r</var>] = <var>μ</var>，方差 Var(<var>r</var>) = <var>σ</var><sup>2</sup>。连投 <var>N</var> 期后终值 <var>V</var><sub>N</sub> = <var>V</var><sub>0</sub> · (1 + <var>r</var><sub>1</sub>)(1 + <var>r</var><sub>2</sub>)…(1 + <var>r</var><sub>N</sub>)。为了把连乘变成方便求平均的连加，两边取自然对数：
+        </p>
+        <div class="mathblock reveal">
+          <span class="frac"><span>1</span><span><var>N</var></span></span> ln<span class="frac"><span><var>V</var><sub>N</sub></span><span><var>V</var><sub>0</sub></span></span>
+          = <span class="frac"><span>1</span><span><var>N</var></span></span> ∑<sub>t=1</sub><sup>N</sup> ln(1 + <var>r</var><sub>t</sub>)
+          &nbsp;&nbsp;→&nbsp;&nbsp;
+          <var>g</var> = <var>E</var>[ln(1 + <var>r</var>)]
+          <span class="label">由大数定律，长期复利对数增长率 g 收敛于单期对数收益率的期望</span>
+        </div>
+        <p>
+          接着对 ln(1 + <var>r</var>) 在 <var>r</var> = 0 处做二阶泰勒展开，得到 <code>ln(1 + r) ≈ r − ½ r²</code>。两边取期望，利用方差展开式 <code>E[r²] = Var(r) + (E[r])² = σ² + μ²</code>（常规周期下 <var>μ</var><sup>2</sup> 为高阶小量可略），即推出金融数学里最核心的近似式：
+        </p>
+        <div class="mathblock reveal">
+          <var>g</var> ≈ <var>μ</var> − <span class="frac"><span>1</span><span>2</span></span><var>σ</var><sup>2</sup>
+          <span class="label">长期复利增长率 ≈ 算术平均收益率 − 方差的一半。波动率是平方项，翻倍会让拖累暴涨 4 倍！</span>
+        </div>
+        <p>
+          代入三只算术平均年化完全相同（<strong><var>μ</var> = 10%</strong>）、仅波动率不同的策略，冲击立现：
+        </p>
+        <ul>
+          <li><strong>策略 A（低波，σ = 10%）</strong>：波动拖累 ½ × 0.10<sup>2</sup> = 0.5%，真实长期复利 <var>g</var> ≈ <strong>+9.5%</strong>；</li>
+          <li><strong>策略 B（高波，σ = 40%）</strong>：波动拖累 ½ × 0.40<sup>2</sup> = 8.0%，真实长期复利骤降至 <var>g</var> ≈ <strong>+2.0%</strong>，八成利润被波动活活吃掉；</li>
+          <li><strong>策略 C（极高波，σ = 50%）</strong>：波动拖累 ½ × 0.50<sup>2</sup> = 12.5%，真实长期复利竟跌成 <var>g</var> ≈ <strong>−2.5%</strong>——算术平均年赚 10%，拿久了反而越拿越亏！</li>
+        </ul>
+        <p>
+          顺带厘清一个量化代码里极易混用的口径：<strong>简单收益率 <code>r = P<sub>t</sub> / P<sub>t−1</sub> − 1</code> 具备横截面可加性</strong>（同一天把几只股票按权重加权求和算组合收益，必须用简单收益率）；<strong>对数收益率 <code>ln(P<sub>t</sub> / P<sub>t−1</sub>)</code> 具备时间序列可加性</strong>（把一只股票连续多天收益直接相加得累计对数收益，常用在统计建模与衍生品定价里）。在常规年化波动 10%–35% 时二阶展开 <code>μ − ½σ²</code> 极为精准；若单期涨跌极端剧烈（如前文 ±50%），高阶负项会让真实拖累更狠——精确单期对数增长率为 <code>ln(√0.75) = −14.38%</code>（对应几何单期收益 −13.40%），比二阶近似 −12.5% 还要更痛。
+        </p>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">机构控波动，不只是为了晚上睡得好</span>
+          <p>
+            连乘世界里算术均值永远大于等于几何均值（AM–GM 不等式），裂口正是 <strong>½<var>σ</var><sup>2</sup></strong>。同样赚 10% 期望收益，把波动从 30% 压到 10%，每年就凭空多拿 <code>0.5 × (0.09 − 0.01) = +4.0%</code> 的纯复利！这就是<a class="xref" href="chapter-19.html">第 19 章</a>组合优化把控方差摆在和预测收益同等高度的根本原因。
+          </p>
+        </div>
+
+        <h3>复利年化收益率（CAGR）</h3>
+        <p>
+          为了把不同运行长度的策略放到同一把尺子上比较，量化报告一律按一年 <strong>252 个交易日</strong>计算<span class="term">复利年化收益率（CAGR）</span>，绝不把累计收益粗暴除以年数：
+        </p>
+        <div class="mathblock reveal">
+          CAGR = (<span class="frac"><span><var>V</var><sub>T</sub></span><span><var>V</var><sub>0</sub></span></span>)<sup>252 / <var>N</var></sup> − 1
+          <span class="label">V<sub>0</sub> 为起始净值，V<sub>T</sub> 为期末净值，N 为交易日数（即净值点个数减 1）</span>
+        </div>
+        <p>
+          验算：净值从 1.00 在 <var>N</var> = 504 个交易日（恰好 2.0 年）涨到 1.44，累计涨 44%，绝不是除以 2 的“年化 22%”，而是 <code>1.44<sup>252/504</sup> − 1 = 1.44<sup>0.5</sup> − 1 = +20.0%</code>——第一年赚的 20% 在第二年继续滚出 4% 利息，两年合起来恰好是 44%。
+        </p>
+
+        <h2>2. 风险怎么度量：波动率、最大回撤与尾部损失</h2>
+        <p>
+          金融里的“风险”从来不是模糊的情绪词，而是从三个不同侧面切出来的硬指标：日常颠簸程度（<strong>波动率</strong>）、从历史山顶摔下来的最深坑（<strong>最大回撤</strong>），以及极端黑天鹅降临时究竟会赔多惨（<strong>VaR 与 CVaR</strong>）。之所以需要三把尺子同时测，是因为真实金融市场的日收益分布并不是教科书里温顺的正态分布，而是典型的<strong>尖峰厚尾（Fat Tails）</strong>——按正态分布推算，超过 5 倍标准差的单日崩盘几千年才该发生一次，可真实市场从 1987 年黑色星期一、2008 年雷曼倒闭到 2015 年 A 股千股跌停、2020 年美股连续熔断，每隔几年就会重演一回。
+        </p>
+
+        <h3>2.1 日收益标准差与为何按 √252 年化</h3>
+        <p>
+          给定 <var>N</var> 个交易日的日收益率序列 <var>r</var><sub>1</sub>, <var>r</var><sub>2</sub>, …, <var>r</var><sub>N</sub>，先算样本均值 <var>r̄</var> 和日方差 <var>s</var><sub>d</sub><sup>2</sup>（分母取 <var>N</var> − 1 做贝塞尔无偏修正），开根号即得日波动率 <var>σ</var><sub>d</sub>。折算成年度口径时，为什么偏偏要乘 <strong>√252 ≈ 15.87</strong>，而不是直接乘 252？
+        </p>
+        <p>
+          推导只有三步：假设每日对数收益率 <var>r</var><sub>1</sub>, …, <var>r</var><sub>252</sub> 近似<strong>独立同分布（i.i.d.）</strong>，每天方差都是 <var>σ</var><sub>d</sub><sup>2</sup>，全年累计收益 <var>R</var><sub>年</sub> = <var>r</var><sub>1</sub> + … + <var>r</var><sub>252</sub>。由概率论基本定理，<strong>互相独立的随机变量相加，它们的方差直接线性相加</strong>（任意两天的协方差均为 0）：
+        </p>
+        <div class="mathblock reveal">
+          Var(<var>R</var><sub>年</sub>) = Var(<var>r</var><sub>1</sub>) + … + Var(<var>r</var><sub>252</sub>) = 252 · <var>σ</var><sub>d</sub><sup>2</sup>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>σ</var><sub>年</sub> = √(252 · <var>σ</var><sub>d</sub><sup>2</sup>) = <var>σ</var><sub>d</sub> · √252
+          <span class="label">方差与时间 T 成正比，故标准差（波动率）与 √T 成正比；极好用的心算口诀：“年化 16% 波动 ≈ 每天波动 1%”</span>
+        </div>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">√252 年化有前提：小心自相关带来的“低波幻觉”</span>
+          <p>
+            上述推导的命门在于<strong>每日收益互相独立</strong>。如果某产品存在显著正自相关（今天跌明天继续阴跌，例如低流动性非标债、按周平滑估值的私募或部分趋势市场），跨日协方差为正，真实全年方差会远大于 252 · <var>σ</var><sub>d</sub><sup>2</sup>，机械套用 √252 会严重低估真实风险，人为把夏普比率吹大一两倍！
+          </p>
+        </div>
+
+        <p>
+          普通标准差还有一个显眼的缺陷：它把“向上暴涨”和“向下暴跌”一视同仁地当成偏离均值的风险惩罚。若一只策略平时稳如泰山、偶尔向上猛拉 8%，普通标准差反而变大。为此金融学专门定义了<span class="term">下行波动率（Downside Deviation）</span>，只惩罚跌破目标收益 <var>r</var><sub>target</sub>（常取 0 或无风险利率）的坏波动：
+        </p>
+        <div class="mathblock reveal">
+          <var>σ</var><sub>down</sub> = √(<span class="frac"><span>1</span><span><var>N</var></span></span> ∑<sub>t=1</sub><sup>N</sup> [min(<var>r</var><sub>t</sub> − <var>r</var><sub>target</sub>, 0)]<sup>2</sup>) × √252
+          <span class="label">分母必须用全样本天数 N 而非仅用下跌天数，这样跌得越稀少，下行波动率才越低</span>
+        </div>
+
+        <h3>2.2 最大回撤（Max Drawdown）与亏损修复不对称</h3>
+        <p>
+          对于真正掏钱的持有人和盯盘经理而言，最刺痛神经的往往不是年化波动率，而是<span class="term">最大回撤（MDD）</span>——它在问一个极度残酷的问题：“如果我在历史上最倒霉的最高点买进，一路死扛到随后最绝望的谷底，账面最多缩水多少？”令截至时刻 <var>t</var> 的历史最高水位为 <var>Peak</var><sub>t</sub> = max<sub>0 ≤ s ≤ t</sub> <var>V</var><sub>s</sub>，当日水下回撤 <var>DD</var><sub>t</sub> = <var>V</var><sub>t</sub> / <var>Peak</var><sub>t</sub> − 1（恒 ≤ 0），整段最大回撤即 <code>MDD = min<sub>t</sub> DD<sub>t</sub></code>。
+        </p>
+        <p>
+          除了“最深跌多少”，实盘风控还会紧盯<strong>最长水下期（Max Underwater Duration）</strong>——同样跌 20%，三个月爬回来和在水下趴足整整三年，对客户赎回与策略信心的摧毁完全不在一个量级。更凶险的是亏损与回本之间的<strong>非线性不对称</strong>：跌去比例 <var>d</var> 后净值只剩 1 − <var>d</var>，重回前高需要上涨 <code>d / (1 − d)</code>。一旦回撤超过 50%，爬坑难度瞬间指数级爆炸：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>最大回撤深度 <var>d</var></th>
+                <th>跌完后剩余净值</th>
+                <th>重回前高所需涨幅</th>
+                <th>按年化 15% 需爬坑几年</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>−10%</td>
+                <td>0.90</td>
+                <td>+11.1%</td>
+                <td>0.8 年</td>
+              </tr>
+              <tr>
+                <td>−20%</td>
+                <td>0.80</td>
+                <td>+25.0%</td>
+                <td>1.6 年</td>
+              </tr>
+              <tr>
+                <td>−30%</td>
+                <td>0.70</td>
+                <td>+42.9%</td>
+                <td>2.6 年</td>
+              </tr>
+              <tr>
+                <td class="is-gold">−50%</td>
+                <td>0.50</td>
+                <td class="is-gold">+100.0%（翻一倍）</td>
+                <td>5.0 年</td>
+              </tr>
+              <tr>
+                <td>−70%</td>
+                <td>0.30</td>
+                <td>+233.3%</td>
+                <td>8.6 年</td>
+              </tr>
+              <tr>
+                <td class="is-neg">−80%</td>
+                <td>0.20</td>
+                <td class="is-neg">+400.0%（翻四倍）</td>
+                <td>11.5 年</td>
+              </tr>
+              <tr>
+                <td class="is-neg">−90%</td>
+                <td>0.10</td>
+                <td class="is-neg">+900.0%（十倍归来）</td>
+                <td>16.5 年</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 13-1：亏损修复不对称对照表。跌 50% 要涨 100% 回本，跌 80% 要涨 400%！</p>
+        </div>
+
+        <p>
+          图 13-1 把净值曲线、历史最高水位线与同步水下回撤图（Underwater Plot）上下对齐，一眼看清回撤深度（从 1.32 跌到 0.99，深达 −25.0%）以及随后的修复煎熬（谷底必须连续涨 +33.3% 才刚刚浮出水面）：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 720 415" role="img" aria-label="策略净值曲线与同步水下回撤阴影双联坐标图">
+              <defs>
+                <marker id="mdd-down" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+                <marker id="rec-right" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <text x="74" y="28" fill="#eef4ff" font-size="13.5" font-weight="700">净值曲线 V(t) 与历史最高水位线 Peak(t)</text>
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="74" y1="62.5" x2="676" y2="62.5" />
+                <line x1="74" y1="103.9" x2="676" y2="103.9" />
+                <line x1="74" y1="131.5" x2="676" y2="131.5" />
+                <line x1="74" y1="177.5" x2="676" y2="177.5" />
+              </g>
+              <line x1="74" y1="212" x2="678" y2="212" stroke="#46587a" stroke-width="1.5" />
+              <line x1="74" y1="42" x2="74" y2="212" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11.5" text-anchor="end">
+                <text x="64" y="66">1.50</text>
+                <text x="64" y="108">1.32</text>
+                <text x="64" y="135">1.20</text>
+                <text x="64" y="181">1.00</text>
+              </g>
+
+              <g stroke="#3a4f73" stroke-width="1.2" stroke-dasharray="4 4">
+                <line x1="242" y1="104" x2="242" y2="368" />
+                <line x1="368" y1="104" x2="368" y2="368" />
+                <line x1="536" y1="104" x2="536" y2="368" />
+              </g>
+
+              <polyline
+                points="74,177.5 116,159.1 158,136.1 200,136.1 242,103.9 284,103.9 326,103.9 368,103.9 410,103.9 452,103.9 494,103.9 536,103.9 578,87.8 620,87.8 662,67.1"
+                fill="none"
+                stroke="#f0c96a"
+                stroke-width="1.8"
+                stroke-dasharray="6 4"
+              />
+              <polyline
+                points="74,177.5 116,159.1 158,136.1 200,145.3 242,103.9 284,126.9 326,154.5 368,179.8 410,161.4 452,143.0 494,124.6 536,103.9 578,87.8 620,97.0 662,67.1"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+
+              <circle cx="242" cy="103.9" r="5.5" fill="#f0c96a" />
+              <text x="242" y="88" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">前高 1.32</text>
+
+              <circle cx="368" cy="179.8" r="5.5" fill="#ff8fa3" />
+              <text x="368" y="200" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">谷底 0.99</text>
+
+              <circle cx="536" cy="103.9" r="5.5" fill="#8ef0d1" />
+              <text x="536" y="88" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">重回前高 1.32</text>
+
+              <circle cx="662" cy="67.1" r="5" fill="#6ac3ff" />
+              <text x="662" y="54" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">1.48</text>
+
+              <line x1="368" y1="109" x2="368" y2="171" stroke="#ff8fa3" stroke-width="2.2" marker-end="url(#mdd-down)" />
+              <text x="378" y="144" fill="#ff8fa3" font-size="12" font-weight="700">−25.0%</text>
+
+              <line x1="376" y1="74" x2="528" y2="74" stroke="#8ef0d1" stroke-width="1.6" marker-end="url(#rec-right)" />
+              <text x="452" y="65" text-anchor="middle" fill="#8ef0d1" font-size="11">修复期（谷底需涨 +33.3%）</text>
+
+              <text x="74" y="246" fill="#eef4ff" font-size="13.5" font-weight="700">水下回撤图 DD(t) = V(t) / Peak(t) − 1</text>
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="74" y1="297" x2="676" y2="297" />
+                <line x1="74" y1="332" x2="676" y2="332" />
+                <line x1="74" y1="367" x2="676" y2="367" />
+              </g>
+              <line x1="74" y1="262" x2="678" y2="262" stroke="#46587a" stroke-width="1.5" />
+              <line x1="74" y1="262" x2="74" y2="372" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="11.5" text-anchor="end">
+                <text x="64" y="266">0%</text>
+                <text x="64" y="301">−10%</text>
+                <text x="64" y="336">−20%</text>
+                <text x="64" y="371">−30%</text>
+              </g>
+
+              <polygon
+                points="74,262 158,262 200,273.9 242,262 284,288.5 326,320.3 368,349.5 410,328.3 452,307.1 494,285.9 536,262 578,262 620,272.1 662,262"
+                fill="rgba(255,143,163,0.22)"
+              />
+              <polyline
+                points="74,262 158,262 200,273.9 242,262 284,288.5 326,320.3 368,349.5 410,328.3 452,307.1 494,285.9 536,262 578,262 620,272.1 662,262"
+                fill="none"
+                stroke="#ff8fa3"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+              />
+              <circle cx="368" cy="349.5" r="5.5" fill="#ff8fa3" />
+              <rect x="424" y="332" width="166" height="28" rx="8" fill="rgba(255,143,163,0.12)" stroke="#ff8fa3" stroke-width="1" />
+              <text x="507" y="350" text-anchor="middle" fill="#ff8fa3" font-size="12" font-weight="700">最大回撤 MDD = −25.0%</text>
+              <line x1="375" y1="349.5" x2="424" y2="346" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="3 3" />
+
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="74" y="396">t0</text>
+                <text x="242" y="396">t4（前高）</text>
+                <text x="368" y="396">t7（最深谷底）</text>
+                <text x="536" y="396">t11（完成修复）</text>
+                <text x="662" y="396">t14</text>
+              </g>
+            </svg>
+          </div>
+          <p class="figure__cap">图 13-1：净值曲线与水下回撤双联同步图。净值低于历史前高即处于“水下”；从 1.32 跌至 0.99 回撤 −25.0%，须上涨 +33.3% 才能重新浮出水面。</p>
+        </div>
+
+        <h3>2.3 尾部风险：VaR 与 CVaR（尾部期望损失）</h3>
+        <p>
+          为了看清极端左尾，银行与对冲基金用两把联手工作的尺子：
+        </p>
+        <ul>
+          <li><strong>VaR（在险价值）</strong>：给定置信度（如 95% 或 99%）与持有期（如 1 天），损失大概率<strong>不会超过</strong>的红线。假设某组合过去 100 个交易日里，最差的 5 天收益率分别是 <strong>−2.0%、−2.3%、−3.1%、−4.6%、−8.0%</strong>，那么历史模拟法算出的 95% 日 VaR 就是第 5 差的那道门槛——<strong>2.0%</strong>。但 VaR 有致命盲区：它完全不管跌破 2.0% 之后跟着的是 −2.1% 还是直接爆仓的 −40%！</li>
+          <li><strong>CVaR（条件在险价值 / Expected Shortfall）</strong>：补上这个盲区，专门回答“<strong>一旦落入最惨的那 5% 尾部，平均到底亏多少？</strong>”，即 <code>CVaR<sub>α</sub> = E[−r | −r ≥ VaR<sub>α</sub>]</code>。代入上面最差的 5 天取均值：<code>(2.0% + 2.3% + 3.1% + 4.6% + 8.0%) ÷ 5 = 4.0%</code>，足足是 VaR 的两倍！2008 年危机后，巴塞尔协议 III 已正式将银行业市场风险计量核心从 VaR 升级为 CVaR。</li>
+        </ul>
+
+        <h2>3. 风险调整后收益的四大黄金标尺</h2>
+        <p>
+          脱离风险谈年化收益毫无意义——给年化 10%、波动 15% 的普通指数加 3 倍杠杆，你也能造出年化 30% 的宣传图，但波动同步拉到 45%、一次大熊市就爆仓出局。真正衡量策略本事的，是<strong>每承担 1 单位风险换回了多少超额收益</strong>：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>指标名称</th>
+                <th>数学公式</th>
+                <th>核心含义</th>
+                <th>适用场景</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>夏普比率（Sharpe）</strong></td>
+                <td><code>(R<sub>p</sub> − R<sub>f</sub>) ÷ σ<sub>p</sub></code></td>
+                <td>每承担 1% 总波动，比无风险利率 <var>R</var><sub>f</sub> 多赚多少超额</td>
+                <td>最通用的绝对收益尺；股票多头长期 &gt; 0.8 已佳，市场中性（<a class="xref" href="chapter-21.html">第 21 章</a>）常看 &gt; 1.5</td>
+              </tr>
+              <tr>
+                <td><strong>索提诺比率（Sortino）</strong></td>
+                <td><code>(R<sub>p</sub> − R<sub>f</sub>) ÷ σ<sub>down</sub></code></td>
+                <td>只惩罚下跌波动，每单位下行风险换来多少超额</td>
+                <td>收益右偏、常有向上爆发的策略（CTA 趋势、买期权）</td>
+              </tr>
+              <tr>
+                <td><strong>卡玛比率（Calmar）</strong></td>
+                <td><code>CAGR ÷ |MDD|</code></td>
+                <td>年化复利收益是历史最深回撤的几倍</td>
+                <td>实盘资金与私募风控极其看重，&gt; 1.0 约一年赚回最深坑</td>
+              </tr>
+              <tr>
+                <td><strong>信息比率（IR）</strong></td>
+                <td><code>(R<sub>p</sub> − R<sub>b</sub>) ÷ TE</code></td>
+                <td>相对基准每偏离 1% 跟踪误差，赚到多少稳定年化超额</td>
+                <td><strong>指数增强</strong>（<a class="xref" href="chapter-20.html">第 20 章</a>）核心考评尺；实盘持续 &gt; 1.5 属顶尖</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 13-2：四大风险调整后收益标尺对比（本书无风险利率 <var>R</var><sub>f</sub> 统一取 3%，跟踪误差 TE = std(r<sub>p</sub> − r<sub>b</sub>) × √252）。</p>
+        </div>
+
+        <p>
+          拿一只实盘风格的指数增强策略做一遍完整手算：设策略年化复利 <strong>CAGR = 15%</strong>、无风险利率 <strong>3%</strong>、年化波动率 <strong>12%</strong>、下行波动率 <strong>8%</strong>、最大回撤 <strong>−10%</strong>；同期沪深 300 基准年化 <strong>7%</strong>，相对基准的年化跟踪误差 <strong>TE = 5%</strong>。四把尺子一口气全部算清：夏普 = <code>(15% − 3%) / 12% = 1.00</code>；索提诺 = <code>(15% − 3%) / 8% = 1.50</code>（大于夏普，说明向上波动多于向下波动）；卡玛 = <code>15% / 10% = 1.50</code>；信息比率 IR = <code>(15% − 7%) / 5% = 1.60</code>（极强的稳定超额能力）。
+        </p>
+
+        <h3>警惕“高胜率、低赔率”的爆仓陷阱</h3>
+        <p>
+          即便有了夏普比率，只盯着短短一两年的平滑曲线依然极易踩雷——最经典的悲剧叫<strong>“在压路机前捡硬币”</strong>（裸卖深度虚值期权、高杠杆外汇套息、马丁格尔加倍扛单都长这副模样）。对比两个策略：
+        </p>
+        <ul>
+          <li><strong>策略 X（高胜率、极低赔率）</strong>：95% 的月份风平浪静，每月稳赚 <strong>+1.0%</strong>；5% 概率遇黑天鹅单月暴跌 <strong>−25.0%</strong>。真实月期望 = <code>0.95×1.0% + 0.05×(−25.0%) = −0.30%/月</code>（彻头彻尾的负期望！）。可在连续 18 个月没撞黑天鹅前，它“胜率 100%、月月收红、波动近零、历史夏普超 10”！一旦第 19 个月撞尾，18 个月辛苦复利攒下的 <code>+19.6%</code> 连同本金瞬间砸成 <code>1.196 × 0.75 = 0.897</code>，一夜净亏 −10.3%、最大回撤瞬间 −25%！</li>
+          <li><strong>策略 Y（低胜率、高赔率，如严格止损的趋势跟踪）</strong>：胜率仅 <strong>40%</strong>，但赢时顺着大趋势平均赚 <strong>+4.5%</strong>、错时严守止损只亏 <strong>−1.5%</strong>（盈亏比 3:1）。单次期望 = <code>0.40×4.5% + 0.60×(−1.5%) = +0.90%</code>——胜率不及 X 一半，却是真正能穿越牛熊的印钞机。</li>
+        </ul>
+        <p>
+          此外别忘了统计显著性：用 <var>T</var> 年日线估算夏普比率时，估计值的标准误近似为 <code>1 / √T</code>。只跑了 1 年回测，标准误就高达 ±1.0——一个真实夏普只有 0.5 的平庸策略，纯靠运气跑出 1.5 的样本内夏普毫不稀奇（关于过拟合检验，见<a class="xref" href="chapter-17.html">第 17 章</a>）。
+        </p>
+
+        <h3>对照源码逐行拆解 <code>examples/common.py</code></h3>
+        <p>
+          全书实战共用的 <code>examples/common.py</code> 用不到 30 行纯 Python 标准库实现了核心指标，后续<a class="xref" href="chapter-15.html">第 15 章</a>到<a class="xref" href="chapter-25.html">第 25 章</a>全部脚本都会调用它，我们逐行核对：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/common.py · 收益、波动、最大回撤与夏普比率</figcaption>
+          <pre class="code-walk__code"><code>import math
+
+TRADING_DAYS = 252  # 一年按 252 个交易日年化,与全书口径一致
+
+def daily_returns(nav):
+    return [nav[t] / nav[t - 1] - 1 for t in range(1, len(nav))]
+
+def annual_return(nav):
+    years = (len(nav) - 1) / TRADING_DAYS                       <b class="cw-tag">1</b>
+    return (nav[-1] / nav[0]) ** (1 / years) - 1 if years &gt; 0 else 0.0
+
+def annual_vol(nav):
+    rets = daily_returns(nav)
+    if len(rets) &lt; 2:
+        return 0.0
+    mu = sum(rets) / len(rets)
+    var = sum((r - mu) ** 2 for r in rets) / (len(rets) - 1)    <b class="cw-tag">2</b>
+    return math.sqrt(var) * math.sqrt(TRADING_DAYS)             <b class="cw-tag">3</b>
+
+def max_drawdown(nav):
+    peak, mdd = nav[0], 0.0
+    for v in nav:
+        peak = max(peak, v)                                     <b class="cw-tag">4</b>
+        mdd = min(mdd, v / peak - 1)                            <b class="cw-tag">5</b>
+    return mdd
+
+def sharpe(nav, rf=0.03):
+    vol = annual_vol(nav)
+    return (annual_return(nav) - rf) / vol if vol &gt; 0 else 0.0  <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li><code>nav</code> 含第 0 天期初净值，故交易日间隔数为 <code>len(nav) - 1</code>；幂次 <code>1 / years</code> 正是复利年化公式 CAGR。</li>
+            <li>样本日方差分母用 <code>len(rets) - 1</code> 做贝塞尔无偏修正，并守卫 <code>len(rets) &lt; 2</code> 防止除零报错。</li>
+            <li>开根号得日波动率后，严格乘以 <code>math.sqrt(TRADING_DAYS)</code>（√252）折算为年化波动率。</li>
+            <li>单趟 <var>O</var>(<var>N</var>) 遍历实时刷新历史最高水位 <code>peak</code>，无需嵌套循环。</li>
+            <li><code>v / peak - 1</code> 为当日水下回撤，取全段最小值即最大回撤（如 <code>-0.25</code>）。</li>
+            <li>分子取几何年化超额 <code>annual_return(nav) - rf</code>（比算术年化 <code>252 * mu - rf</code> 扣除了波动率拖累、更保守扎实），分母做 <code>vol &gt; 0</code> 保护。</li>
+          </ol>
+        </figure>
+
+        <h2>4. 马科维茨现代组合理论：分散化为什么是唯一的免费午餐</h2>
+        <p>
+          1952 年，年仅 25 岁的哈里·马科维茨发表了后来斩获诺贝尔经济学奖的论文，开创了<span class="term">现代组合理论（MPT）</span>，用一条精确方程证明了金融学最美妙的事实：<strong>分散化是金融世界里唯一的免费午餐</strong>。设资产 A、B 权重为 <var>w</var><sub>A</sub>、<var>w</var><sub>B</sub>（<var>w</var><sub>A</sub> + <var>w</var><sub>B</sub> = 1），期望收益 <var>μ</var><sub>A</sub>、<var>μ</var><sub>B</sub>，波动率 <var>σ</var><sub>A</sub>、<var>σ</var><sub>B</sub>，相关系数 <var>ρ</var> ∈ [−1, +1]。组合收益是简单的线性加权 <code>μ<sub>p</sub> = w<sub>A</sub>μ<sub>A</sub> + w<sub>B</sub>μ<sub>B</sub></code>，但组合方差却带有决定命运的交叉项：
+        </p>
+        <div class="mathblock reveal">
+          <var>σ</var><sub>p</sub><sup>2</sup> = <var>w</var><sub>A</sub><sup>2</sup><var>σ</var><sub>A</sub><sup>2</sup> + <var>w</var><sub>B</sub><sup>2</sup><var>σ</var><sub>B</sub><sup>2</sup> + 2<var>w</var><sub>A</sub><var>w</var><sub>B</sub><var>ρ</var><var>σ</var><sub>A</sub><var>σ</var><sub>B</sub>
+          <span class="label">只要相关系数 ρ &lt; +1，交叉项就会拉低整体方差，组合波动率 σ<sub>p</sub> 严格小于两者波动率的加权平均</span>
+        </div>
+        <p>
+          代入两只年化波动率同为 <strong>20%</strong> 的资产等权组合（<var>w</var><sub>A</sub> = <var>w</var><sub>B</sub> = 0.5），亲眼看相关系数 <var>ρ</var> 施展魔法：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>相关系数 <var>ρ</var></th>
+                <th>方差展开（<var>w</var><sub>A</sub> = <var>w</var><sub>B</sub> = 0.5，<var>σ</var><sub>A</sub> = <var>σ</var><sub>B</sub> = 20%）</th>
+                <th>组合方差 <var>σ</var><sub>p</sub><sup>2</sup></th>
+                <th>组合波动率 <var>σ</var><sub>p</sub></th>
+                <th>风险降幅</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><var>ρ</var> = +1.0（同涨同跌）</td>
+                <td>0.25×0.04 + 0.25×0.04 + 2×0.25×(+1.0)×0.04</td>
+                <td>0.0400</td>
+                <td>20.0%</td>
+                <td>0%（无分散）</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><var>ρ</var> = 0.0（互不相关）</td>
+                <td>0.25×0.04 + 0.25×0.04 + 0</td>
+                <td>0.0200</td>
+                <td class="is-gold">14.1%</td>
+                <td class="is-pos">直降 29.3%</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><var>ρ</var> = −0.5（负相关）</td>
+                <td>0.25×0.04 + 0.25×0.04 + 2×0.25×(−0.5)×0.04</td>
+                <td>0.0100</td>
+                <td class="is-pos">10.0%</td>
+                <td class="is-pos">直接腰斩 50%</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><var>ρ</var> = −1.0（完全负相关）</td>
+                <td>0.25×0.04 + 0.25×0.04 + 2×0.25×(−1.0)×0.04</td>
+                <td>0.0000</td>
+                <td class="is-pos">0.0%</td>
+                <td class="is-pos">风险归零</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 13-3：两只 20% 波动资产等权组合在不同相关性下的波动率手算结果。</p>
+        </div>
+
+        <p>
+          收益纹丝不动，波动却从 <strong>20.0% → 14.1% → 10.0%</strong>，连带第 1 节的波动率拖累 ½<var>σ</var><sup>2</sup> 也同步砍掉一半甚至四分之三！更进一步，如果等权配置 <var>N</var> 只波动率同为 <var>σ</var>、两两平均相关系数为 <var>ρ̄</var> 的资产，组合方差可精确写成：
+        </p>
+        <div class="mathblock reveal">
+          <var>σ</var><sub>p</sub><sup>2</sup> = <span class="frac"><span><var>σ</var><sup>2</sup></span><span><var>N</var></span></span> + <span class="frac"><span><var>N</var> − 1</span><span><var>N</var></span></span> · <var>ρ̄</var> · <var>σ</var><sup>2</sup>
+          <span class="label">当 N → ∞ 时，个股特质方差 σ²/N 归零，但系统性方差 ρ̄·σ² 纹丝不动</span>
+        </div>
+        <p>
+          代一组贴近 A 股真实量级的数字验算：假设单只股票年化波动 <var>σ</var> = 40%，个股之间平均相关性 <var>ρ̄</var> = 0.36。单买 <strong>1 只股</strong>波动率高达 <strong>40.0%</strong>；等权买 <strong>10 只股</strong>，波动立刻骤降至 <strong>26.0%</strong>；继续分散到 <strong>100 只股</strong>，波动只从 26.0% 微降到 <strong>24.2%</strong>；就算买下全市场无穷多只股票，波动也会撞上 <code>√0.36 × 40% = 24.0%</code> 的坚硬地板！这说明纯股票多头分散化能迅速消灭个股<strong>非系统性风险</strong>，却永远消灭不了大盘同涨同跌的<strong>系统性风险（Beta）</strong>——要想穿透这层地板，必须靠跨资产配置（<a class="xref" href="chapter-09.html">第 9 章</a>）或期货对冲（<a class="xref" href="chapter-21.html">第 21 章</a>）。
+        </p>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">危机冷知识：恐慌来临时，相关性会奔向 +1</span>
+          <p>
+            平时统计相关性只有 +0.2 的多类风险资产，在 2008 年雷曼破产或 2020 年 3 月全球流动性挤兑时会被机构同步抛售换现金，相关性瞬间飙升到 +0.8 以上。做组合风控（<a class="xref" href="chapter-19.html">第 19 章</a>）时必须用危机压力相关矩阵做二次检验。
+          </p>
+        </div>
+
+        <h3>有效前沿（Efficient Frontier）与切点组合</h3>
+        <p>
+          拿稳健资产 A（收益 6%、波动 12%）与高波资产 B（收益 14%、波动 24%）连续变动权重 <var>w</var><sub>A</sub> ∈ [0, 1]，在风险–收益平面画出 <var>ρ</var> = +1、0、−1 三条精确轨迹：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 700 385" role="img" aria-label="相关系数分别等于正1、0、负1时的双资产组合有效前沿与切点组合坐标对比图">
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="80" y1="82" x2="640" y2="82" />
+                <line x1="80" y1="150" x2="640" y2="150" />
+                <line x1="80" y1="218" x2="640" y2="218" />
+                <line x1="80" y1="269" x2="640" y2="269" />
+                <line x1="200" y1="42" x2="200" y2="320" />
+                <line x1="320" y1="42" x2="320" y2="320" />
+                <line x1="440" y1="42" x2="440" y2="320" />
+                <line x1="560" y1="42" x2="560" y2="320" />
+              </g>
+              <line x1="80" y1="320" x2="652" y2="320" stroke="#46587a" stroke-width="1.6" />
+              <line x1="80" y1="36" x2="80" y2="320" stroke="#46587a" stroke-width="1.6" />
+              <text x="652" y="366" text-anchor="end" fill="#8499bd" font-size="12">组合年化波动率 σ →</text>
+              <text x="34" y="42" fill="#8499bd" font-size="12">收益 μ ↑</text>
+
+              <g fill="#8499bd" font-size="11.5" text-anchor="middle">
+                <text x="80" y="340">0%</text>
+                <text x="200" y="340">6%</text>
+                <text x="320" y="340">12%</text>
+                <text x="440" y="340">18%</text>
+                <text x="560" y="340">24%</text>
+              </g>
+              <g fill="#8499bd" font-size="11.5" text-anchor="end">
+                <text x="70" y="86">14%</text>
+                <text x="70" y="154">10%</text>
+                <text x="70" y="222">6%</text>
+                <text x="70" y="273">3%</text>
+                <text x="70" y="324">0%</text>
+              </g>
+
+              <line x1="320" y1="218" x2="560" y2="82" stroke="#ff8fa3" stroke-width="2.2" stroke-dasharray="6 5" />
+              <text x="486" y="162" fill="#ff8fa3" font-size="12" font-weight="700">ρ = +1（直线，无分散）</text>
+
+              <polyline points="320,218 80,172.7 560,82" fill="none" stroke="#8ef0d1" stroke-width="2.4" stroke-dasharray="4 3" />
+              <circle cx="80" cy="172.7" r="6" fill="#8ef0d1" />
+              <rect x="94" y="122" width="166" height="40" rx="8" fill="rgba(142,240,209,0.12)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="177" y="138" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">ρ = −1 零风险点</text>
+              <text x="177" y="154" text-anchor="middle" fill="#b6c5e1" font-size="10.5">σ = 0%，μ = 8.67%</text>
+
+              <polyline points="320.0,218.0 301.3,204.4 294.7,190.8" fill="none" stroke="#5b6f93" stroke-width="2.5" />
+              <polyline
+                points="294.7,190.8 301.3,177.2 320.0,163.6 348.3,150.0 383.6,136.4 423.6,122.8 467.0,109.2 512.7,95.6 560.0,82.0"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="3.4"
+              />
+              <text x="414" y="114" text-anchor="end" fill="#6ac3ff" font-size="12" font-weight="700">ρ = 0 有效前沿</text>
+
+              <line x1="80" y1="269" x2="550" y2="60.4" stroke="#f0c96a" stroke-width="1.8" stroke-dasharray="7 4" />
+              <circle cx="80" cy="269" r="5" fill="#f0c96a" />
+              <text x="92" y="286" fill="#f0c96a" font-size="11.5">无风险资产 R<tspan dy="3" font-size="8.5">f</tspan><tspan dy="-3"> = 3%</tspan></text>
+
+              <circle cx="294.7" cy="190.8" r="5.5" fill="#6ac3ff" stroke="#08111f" stroke-width="1.5" />
+              <text x="284" y="196" text-anchor="end" fill="#b6c5e1" font-size="11">最小方差点 (10.7%, 7.6%)</text>
+
+              <circle cx="320" cy="218" r="6" fill="#eef4ff" stroke="#6ac3ff" stroke-width="2" />
+              <text x="312" y="240" text-anchor="end" fill="#eef4ff" font-size="12" font-weight="700">资产 A (12%, 6%)</text>
+
+              <circle cx="560" cy="82" r="6" fill="#eef4ff" stroke="#6ac3ff" stroke-width="2" />
+              <text x="564" y="68" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">资产 B (24%, 14%)</text>
+
+              <circle cx="341.5" cy="153.0" r="6.5" fill="#f0c96a" stroke="#08111f" stroke-width="1.8" />
+              <rect x="412" y="222" width="234" height="44" rx="10" fill="rgba(240,201,106,0.1)" stroke="#f0c96a" stroke-width="1.2" />
+              <text x="529" y="240" text-anchor="middle" fill="#f0c96a" font-size="12" font-weight="700">切点组合（最大夏普 = 0.52）</text>
+              <text x="529" y="257" text-anchor="middle" fill="#b6c5e1" font-size="11">52% A + 48% B：优于单买 A 或 B</text>
+              <line x1="346" y1="158" x2="438" y2="222" stroke="#f0c96a" stroke-width="1.2" stroke-dasharray="3 3" />
+            </svg>
+          </div>
+          <p class="figure__cap">图 13-2：资产 A（6%，12%）与资产 B（14%，24%）在 ρ ∈ {+1, 0, −1} 下的组合轨迹。相关性越低，曲线越向左上方弓起；从 R<sub>f</sub> = 3% 引出的切线切到的正是最大夏普切点组合。</p>
+        </div>
+
+        <p>
+          盯紧图上三处奇观：第一，在 <var>ρ</var> = 0 的弧上，<strong>最小方差组合（10.7% 波动、7.6% 收益）</strong>比单买最稳的资产 A（12% 波动、6% 收益）竟然<strong>风险更低且收益更高</strong>——往纯债里掺入 20% 互不相关的高波股票，组合反而比纯债更稳！第二，最小方差点以上的蓝色弧段称<span class="term">有效前沿</span>，同等波动下它严格支配下方灰弧。第三，从 (0, 3%) 引向有效前沿的金色切线（资本配置线 CAL）斜率正好是夏普比率，切点（52% A + 48% B，夏普 0.52，击败单买 A 的 0.25 和单买 B 的 0.46）就是最优风险组合——<span class="term">切点组合（Tangency Portfolio）</span>。按照著名的<strong>两基金分离定理</strong>，无论你是保守型还是激进型投资人，最优做法都是持有同一个切点组合，再通过调节无风险国债/现金的比例来匹配自己的风险偏好。
+        </p>
+
+        <div class="figure reveal">
+          <div data-lab="efficient-frontier"></div>
+          <p class="figure__cap">动手玩：拖动资产 A 与资产 B 的相关系数 ρ（从 +1 拉到 −0.5），亲眼观察组合曲线如何向左上方弓起——收益没降，风险却凭空少了一截。</p>
+        </div>
+
+        <h2>5. 凯利公式：正期望游戏里，究竟该押几成仓位？</h2>
+        <p>
+          即便挖出确凿的正期望策略，最后一道生死关仍是<strong>仓位管理（Position Sizing）</strong>。设想一枚偏向你的硬币：正面概率 <strong>60%</strong> 净赚 1 倍（赔率 <var>b</var> = 1），反面 <strong>40%</strong> 亏光注码，每押 1 元算术期望净赚 +0.20 元。如果每把满仓梭哈（<code>f = 100%</code>），100 轮里只要撞上<strong>一次</strong>反面（发生概率 99.99999999999999999999%）就立刻清零出局；如果每把只押 1%，虽然永不破产，可 100 轮下来财富像蜗牛爬。0% 和 100% 之间，哪个比例 <var>f</var>* 能让长期复利滚得最快？
+        </p>
+
+        <h3>四步微积分推导凯利公式</h3>
+        <p>
+          1956 年，贝尔实验室科学家约翰·凯利给出了解析解。设胜率 <var>p</var>、败率 <var>q</var> = 1 − <var>p</var>、赔率 <var>b</var>（赢赚 <var>b</var> 倍、输亏 1 倍），每次下注资金比例 <var>f</var> ∈ [0, 1)。连玩 <var>N</var> 轮，赢 <var>W</var> 次、输 <var>L</var> 次，终值 <code>V<sub>N</sub> = V<sub>0</sub>(1 + bf)<sup>W</sup>(1 − f)<sup>L</sup></code>。取对数除 <var>N</var>，由大数定律每轮期望对数复利增长率为：
+        </p>
+        <div class="mathblock reveal">
+          <var>G</var>(<var>f</var>) = <var>p</var> · ln(1 + <var>bf</var>) + (1 − <var>p</var>) · ln(1 − <var>f</var>)
+          <span class="label">最大化长期复利财富，完全等价于最大化目标函数 G(f)</span>
+        </div>
+        <p>
+          对 <var>f</var> 求一阶导数并令它等于 0：
+        </p>
+        <div class="mathblock reveal">
+          <var>G</var>′(<var>f</var>) = <span class="frac"><span><var>pb</var></span><span>1 + <var>bf</var></span></span> − <span class="frac"><span>1 − <var>p</var></span><span>1 − <var>f</var></span></span> = 0
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>pb</var>(1 − <var>f</var>) = <var>q</var>(1 + <var>bf</var>)
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>pb</var> − <var>q</var> = (<var>p</var> + <var>q</var>)<var>bf</var> = <var>bf</var>
+          <span class="label">利用 p + q = 1 消元；二阶导数 G″(f) &lt; 0 恒成立，严格保证唯一全局极大值</span>
+        </div>
+        <p>
+          两边同除以 <var>b</var>，即得大名鼎鼎的<span class="term">凯利公式（Kelly Criterion）</span>：
+        </p>
+        <div class="mathblock reveal">
+          <var>f</var>* = <span class="frac"><span><var>pb</var> − (1 − <var>p</var>)</span><span><var>b</var></span></span> = <var>p</var> − <span class="frac"><span><var>q</var></span><span><var>b</var></span></span>
+          <span class="label">分子 pb − q 正是每下注 1 元的期望净收益：无正期望则 f* ≤ 0（绝不下注）；上例 f* = 0.60 − 0.40 = 20%</span>
+        </div>
+
+        <h3>过量下注的死亡边界：超过 <var>f</var>* 复利反降，超过 2<var>f</var>* 长期必归零</h3>
+        <p>
+          把 60% 胜率、1:1 赔率的硬币（全凯利 <var>f</var>* = 20%）代入五个仓位，看长期复利与波动如何剧烈分化：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>仓位策略（<var>p</var> = 60%，<var>b</var> = 1）</th>
+                <th>下注比例 <var>f</var></th>
+                <th>每轮对数增长 <var>G</var>(<var>f</var>)</th>
+                <th>100 轮中位终值</th>
+                <th>单轮波动率（方差占比）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-pos"><strong>半凯利（0.5 <var>f</var>*）</strong></td>
+                <td class="is-pos">10%</td>
+                <td class="is-pos">+1.50%（峰值的 75%）</td>
+                <td>4.50 倍</td>
+                <td class="is-pos">9.8%（方差仅 25%）</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>全凯利（1.0 <var>f</var>*）</strong></td>
+                <td class="is-gold">20%</td>
+                <td class="is-gold">+2.01%（理论最高）</td>
+                <td class="is-gold">7.49 倍</td>
+                <td>19.6%（基准方差 100%）</td>
+              </tr>
+              <tr>
+                <td>过量下注（1.5 <var>f</var>*）</td>
+                <td>30%</td>
+                <td>+1.47%（不如半凯利！）</td>
+                <td>4.37 倍</td>
+                <td>29.4%（方差暴涨至 225%）</td>
+              </tr>
+              <tr>
+                <td class="is-neg"><strong>双倍凯利（2.0 <var>f</var>*）</strong></td>
+                <td class="is-neg">40%</td>
+                <td class="is-neg">−0.24%（已变负复利！）</td>
+                <td class="is-neg">0.78 倍</td>
+                <td class="is-neg">39.2%（方差 400%）</td>
+              </tr>
+              <tr>
+                <td class="is-neg">重仓赌徒（2.5 <var>f</var>*）</td>
+                <td class="is-neg">50%</td>
+                <td class="is-neg">−3.40%（越玩越穷）</td>
+                <td class="is-neg">0.03 倍</td>
+                <td class="is-neg">49.0%（长期必归零）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 13-4：60% 胜率、1:1 赔率游戏在不同下注比例下的长期增长率与波动分化（全凯利 f* = 20%）。</p>
+        </div>
+
+        <p>
+          请盯住最震撼的两行：押 <strong>30%（1.5 倍凯利）</strong>不仅单轮波动是半凯利的整整 3 倍，100 轮赚得（4.37 倍）反而不如稳如泰山的半凯利（4.50 倍）！一旦跨过约 <strong>2<var>f</var>*</strong>（连续抛物线近似精确零点在 2<var>f</var>*，离散二项分布下零点在 38.9% 甚至来得更早），期望对数增长率跌破零线——<strong>哪怕手握 60% 胜率的绝世好牌，过量加杠杆也会在大数定律下必然归零！</strong>历史上坐拥两位诺贝尔奖得主的长期资本管理公司（LTCM），崩溃的根源正是杠杆远远踩过了 2<var>f</var>* 死亡线。
+        </p>
+
+        <h3>实战铁律：为何几乎一律采用“半凯利（0.5 <var>f</var>*）”？</h3>
+        <p>
+          对连续收益率资产（超额期望年化 <var>μ</var><sub>e</sub>、年化波动 <var>σ</var>），把第 1 节波动率拖累套在杠杆倍数 <var>f</var> 上，长期复利增长率是一条开口向下的抛物线：
+        </p>
+        <div class="mathblock reveal">
+          <var>G</var>(<var>f</var>) ≈ <var>f</var> · <var>μ</var><sub>e</sub> − <span class="frac"><span>1</span><span>2</span></span><var>f</var><sup>2</sup><var>σ</var><sup>2</sup>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>f</var>* = <span class="frac"><span><var>μ</var><sub>e</sub></span><span><var>σ</var><sup>2</sup></span></span>
+          <span class="label">推广到多资产时 f* = Σ⁻¹(μ − r<sub>f</sub>)，权重方向竟然与第 4 节马科维茨切点组合完全重合！</span>
+        </div>
+        <p>
+          多资产凯利向量 <code>f* = Σ⁻¹(μ − r<sub>f</sub>)</code> 把本章第 4 节与第 5 节完美统一：马科维茨告诉你在有效前沿上选哪一篮子资产性价比最高，凯利公式告诉你该给这篮子资产配多大的总仓位。而代入<strong>半凯利 <code>f = 0.5 f*</code></strong>，会看到两组极度迷人的数字：
+        </p>
+        <ul>
+          <li><strong>增长率只少 25%，方差直砍 75%</strong>：<code>G(0.5 f*) = 0.375 μ<sub>e</sub>²/σ²</code>，稳拿峰值 <code>0.5 μ<sub>e</sub>²/σ²</code> 的 <strong>75%</strong>；而方差与 <var>f</var><sup>2</sup> 成正比，<code>(0.5)² = 0.25</code>，直接砍掉 <strong>75% 的方差</strong>（波动减半）！</li>
+          <li><strong>腰斩概率从 50% 暴跌到 12.5%</strong>：按连续几何布朗运动的精确首达概率公式，采用 <var>c</var> 倍凯利时，净值中途至少经历一次腰斩（跌破峰值一半）的概率为 <code>0.5<sup>(2/c) − 1</sup></code>。全凯利（<var>c</var> = 1）中途腰斩的概率高达 <strong>50.0%</strong>，几乎所有真实客户都会在半路赎回离场；改用半凯利（<var>c</var> = 0.5），腰斩概率骤降至 <strong>12.5%</strong>；改用四分之一凯利（<var>c</var> = 0.25），腰斩概率直接降至约 <strong>0.78%</strong>！</li>
+        </ul>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">比控回撤更致命的理由：回测参数永远有估计误差</span>
+          <p>
+            市场不会像赌场硬币一样把真实胜率印在脸上，策略的 <var>p</var>、<var>b</var> 与 <var>μ</var><sub>e</sub> 全靠样本内回测估算（<a class="xref" href="chapter-17.html">第 17 章</a>）。若真实胜率仅 55%（真 <var>f</var>* = 10%），回测高估成了 60%（假 <var>f</var>* = 20%），按假全凯利 20% 下单就等于按<strong>真实 2 倍凯利</strong>赌命，直接踏入长期归零区！半凯利或四分之一凯利，是在给模型估计误差留出保命的安全垫。
+          </p>
+        </div>
+
+        <div class="figure reveal">
+          <div data-lab="kelly"></div>
+          <p class="figure__cap">动手玩：拖动胜率、赔率与下注仓位 f，观察期望对数增长率抛物线以及全凯利、半凯利、过量下注在 60 轮随机路径中的真实净值与回撤分化。</p>
+        </div>
+
+        <h2>6. 把四把标尺拧成一张策略体检单</h2>
+        <p>
+          进入后半本的因子挖掘（<a class="xref" href="chapter-15.html">第 15 章</a>）、回测引擎（<a class="xref" href="chapter-17.html">第 17 章</a>）和从零代码实战（<a class="xref" href="chapter-24.html">第 24 章</a>至<a class="xref" href="chapter-26.html">第 26 章</a>）后，本章的四条铁律会自动拧成同一张实盘体检清单：
+        </p>
+        <ol>
+          <li><strong>看收益先看几何 CAGR</strong>：凡只报算术平均收益的策略，先把 ½<var>σ</var><sup>2</sup> 波动率拖累减回去看真相。</li>
+          <li><strong>看风险四项连查</strong>：波动率看颠簸，最大回撤与最长水下期看忍耐底线，CVaR 看黑天鹅左尾，绝不被平滑期的超高胜率迷惑。</li>
+          <li><strong>提夏普靠低相关分散</strong>：与其把单因子硬调过拟合，不如组合三路 <var>ρ</var> ≈ 0、夏普 1.0 的独立策略（股票多因子 + 商品 CTA + 债券/套利），组合夏普自然跃升至 √3 ≈ <strong>1.73</strong>。</li>
+          <li><strong>控仓位严守半凯利红线</strong>：绝不用高杠杆硬拔低夏普策略的年化，永远把“不下牌桌”摆在“今年赚最多”之前。</li>
+        </ol>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>连乘复利下波动会通过 <strong><var>g</var> ≈ <var>μ</var> − ½<var>σ</var><sup>2</sup></strong> 持续拖累长期回报；跨期对比必须用 <code>CAGR = (V<sub>T</sub> / V<sub>0</sub>)<sup>252/N</sup> − 1</code>；横截面算组合用简单收益，纵轴跨期累加算对数收益。</li>
+            <li>独立同分布假设下方差随时间线性相加，故年化波动率乘 <strong>√252</strong>；存在正自相关时该口径会低估真实风险。</li>
+            <li>最大回撤衡量从历史前高到谷底的最大缩水，回本涨幅 <code>d / (1 − d)</code> 极不对称（跌 50% 需涨 100%，跌 80% 需涨 400%）；CVaR 补上了 VaR 看不见极端左尾深度的盲区。</li>
+            <li><strong>夏普、索提诺、卡玛、信息比率</strong>分别从总波动、下行波动、最大回撤和跟踪误差四维评价性价比；高胜率低赔率策略隐藏着巨大的左尾爆仓风险。</li>
+            <li>马科维茨双资产方差 <code>σ<sub>p</sub>² = w<sub>A</sub>²σ<sub>A</sub>² + w<sub>B</sub>²σ<sub>B</sub>² + 2w<sub>A</sub>w<sub>B</sub>ρσ<sub>A</sub>σ<sub>B</sub></code> 证明只要 <var>ρ</var> &lt; 1，分散化即可免费降风险并推升至有效前沿与最大夏普切点组合，但纯股票多头消不掉系统性 Beta 地板。</li>
+            <li>凯利公式 <strong><var>f</var>* = (<var>pb</var> − <var>q</var>) / <var>b</var></strong>（连续资产 <strong><var>μ</var><sub>e</sub> / <var>σ</var><sup>2</sup></strong>）最大化长期复利；超 <var>f</var>* 收益反降、超 2<var>f</var>* 长期必归零；实战普遍用<strong>半凯利</strong>，砍掉 75% 方差仅牺牲 25% 增长率，并将中途腰斩概率从 50% 压到 12.5%。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：策略甲算术年化收益 μ = 12%、年化波动 σ = 40%；策略乙 μ = 10%、σ = 10%。用波动率拖累公式估算二者的长期复利年化，十年后谁赚得更多？</summary>
+            <div class="quiz__a">
+              <p>代入 <var>g</var> ≈ <var>μ</var> − ½<var>σ</var><sup>2</sup>：策略甲 <code>g<sub>甲</sub> ≈ 0.12 − 0.5 × 0.40² = 4.0%</code>，十年约 <code>1.04<sup>10</sup> ≈ 1.48 倍</code>；策略乙 <code>g<sub>乙</sub> ≈ 0.10 − 0.5 × 0.10² = 9.5%</code>，十年约 <code>1.095<sup>10</sup> ≈ 2.48 倍</code>。算术平均低 2% 的低波策略，十年后真实财富反而是高波策略的 <strong>1.67 倍</strong>！</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某基金净值序列 [1.00, 1.25, 1.00, 1.40, 0.84, 1.05]。逐点求回撤与最大回撤，并计算从该谷底重回前高至少需涨多少？</summary>
+            <div class="quiz__a">
+              <p>逐点追踪 <code>(净值, Peak, DD)</code>：(1.00, 1.00, 0%) → (1.25, 1.25, 0%) → (1.00, 1.25, −20.0%) → (1.40, 1.40, 0%) → (0.84, 1.40, <strong>−40.0%</strong>) → (1.05, 1.40, −25.0%)。</p>
+              <p>最大回撤为 <strong>−40.0%</strong>（1.40 → 0.84）；从 0.84 涨回 1.40 需上涨 <code>0.40 / (1 − 0.40) = +66.7%</code>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：资产 A 波动率 15%、资产 B 波动率 20%，按 60% A + 40% B 配置。求 ρ = 0 时的组合波动率；若危机中相关性飙升到 ρ = +0.8，波动率跳到多少？</summary>
+            <div class="quiz__a">
+              <p><var>ρ</var> = 0 时：<code>σ<sub>p</sub>² = 0.6²×0.15² + 0.4²×0.20² = 0.0081 + 0.0064 = 0.0145</code>，开根号得 <strong>12.04%</strong>（竟比单买最稳资产 A 的 15% 波动还要低！）。</p>
+              <p><var>ρ</var> = +0.8 时：加交叉项 <code>2×0.6×0.4×0.8×0.15×0.20 = 0.01152</code>，总方差 <code>0.02602</code>，开根号跳至 <strong>16.13%</strong>。危机相关性飙升会瞬间削弱分散效果。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：交易信号胜率 p = 55%、赔率 1:1（b = 1）。求全凯利与半凯利仓位；若胜率降为 45% 但赔率提至 2:1（b = 2），全凯利与半凯利又分别是多少？</summary>
+            <div class="quiz__a">
+              <p>情形一（<var>p</var> = 0.55，<var>b</var> = 1）：全凯利 <code>f* = (0.55×1 − 0.45)/1 = 10.0%</code>，<strong>半凯利 = 5.0%</strong>。</p>
+              <p>情形二（<var>p</var> = 0.45，<var>b</var> = 2）：全凯利 <code>f* = (0.45×2 − 0.55)/2 = 17.5%</code>，<strong>半凯利 = 8.75%</strong>。即便胜率低于 50%，只要赔率优势够大，正期望与最优仓位反而更高！</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          至此，第三部分“市场机器：交易制度与数据”全部打通。下一章正式迈入第四部分“量化核心”，正面回答金融学半个世纪以来最激烈的争论——<a class="xref" href="chapter-14.html">第 14 章 · 有效市场、行为金融与超额收益来源</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

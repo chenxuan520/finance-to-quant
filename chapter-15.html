@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 15 章 · 因子研究：构建、标准化与 IC 检验 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="全书核心章节：梳理六大经典因子家族与 A 股实证特征、掌握缺失值/MAD 去极值/Z-Score/行业市值 OLS 中性化四步预处理、推导手算 Pearson IC、Spearman RankIC 与 ICIR、操作因子交互实验台、逐行精讲 examples/ex01_factors.py 真实代码，并识别因子失效与拥挤踩踏。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="15">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 15 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>因子研究：构建、标准化与 IC 检验</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-14.html">第 14 章</a>里，我们把超额收益的合法源头锁死在风险补偿、行为偏差与制度微结构摩擦三块基石上。从这一章开始，我们正式把经济学直觉锻造成冷冰冰的量化武器——<span class="term">因子（Factor）</span>。专业量化团队怎样把一条选股想法写成横截面特征向量？为什么原始财务数据直接丢进模型会酿成灾难，必须经历严谨的四步预处理？怎样用 IC、RankIC、ICIR 与五组分层检验分辨真信号与纯噪声？本章还将带你动手操作交互实验台，并逐行拆解本仓库可运行的真实脚本 <code>examples/ex01_factors.py</code>。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>如何将经济学与行为金融直觉抽象为横截面特征向量 <var>f</var><sub>i,t</sub>，并分辨<strong>六大经典因子家族</strong>在 A 股与海外市场的表现差异；</li>
+            <li>为什么原始财务与量价数据直接入模会失真？怎样依次通过缺失值填充、<strong>MAD 去极值</strong>、截面标准化与<strong>行业市值 OLS 中性化</strong>提纯信号？</li>
+            <li>如何用 <strong>Pearson IC、Spearman RankIC、ICIR 与 t 统计量</strong>区分真实预测力与偶然噪声，理解为何微弱的横截面相关性在广度加持下仍具极高价值；</li>
+            <li>怎样借助<strong>分层回测</strong>识别“空头驱动型因子”、依据 <strong>IC 衰减半衰期</strong>匹配调仓频率，并将低相关弱信号合成为更稳健的复合打分；</li>
+            <li>逐行拆解仓库可运行脚本 <code>examples/ex01_factors.py</code>，辨清教学合成数据与真实股市的边界，提前防范周期切换与<strong>因子拥挤踩踏</strong>。</li>
+          </ul>
+        </section>
+
+        <h2>1. 因子到底是什么：把市场洞察写成横截面向量</h2>
+        <p>
+          很多初学者听见“多因子选股”，脑海里浮现的是高深莫测的黑箱公式。剥掉外壳，因子其实再朴素不过：<strong>在每个交易日 <var>t</var>，你只利用截至时刻 <var>t</var> 已经公开可见的数据，给全市场 <var>N</var> 只股票各打出一个实数分数，排成一条长度为 <var>N</var> 的横截面向量 <var>f</var><sub>t</sub> = (<var>f</var><sub>1,t</sub>, <var>f</var><sub>2,t</sub>, …, <var>f</var><sub>N,t</sub>)</strong>。
+        </p>
+        <p>
+          注意这里极其关键的视角切换：股票多因子研究通常<strong>不赌大盘明天是涨是跌（时间序列择时）</strong>，而是在同一天横向比较全市场几千只股票，回答一个更具体、更容易统计验证的问题——<strong>“未来 5 到 20 个交易日里，哪些股票大概率跑赢全市场平均，哪些大概率跑输？”</strong>经过全球学术界与实盘机构半个世纪的大浪淘沙，成千上万个候选指标大多归属于<strong>六大经典因子家族</strong>：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>因子家族</th>
+                <th>代表指标</th>
+                <th>核心经济学 / 行为逻辑</th>
+                <th>A 股实证表现</th>
+                <th>典型失效场景</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="is-gold"><strong>价值</strong><br />（Value）</td>
+                <td>EP（净利润/市值）、<span class="term">BP 因子</span>（净资产/市值）、股息率</td>
+                <td>财务困境风险溢价 + 投资者对坏消息过度悲观后的估值修复</td>
+                <td>长期稳健有效，与质量因子天然互补；单用易踩基本面持续恶化的“价值陷阱”</td>
+                <td>高估值成长赛道抱团狂欢期（如 2019–2021 年新能源与核心资产泡沫）</td>
+              </tr>
+              <tr>
+                <td><strong>动量与短期反转</strong><br />（Mom / Rev）</td>
+                <td>中长动量（过去 6–12 月剔除近 1 月涨幅）；短期反转（过去 5–20 日跌幅取负）</td>
+                <td>中长动量来自信息缓慢扩散与锚定；短期反转来自散户追涨杀跌过冲与流动性补偿</td>
+                <td><strong>与美股截然不同！</strong>美股 12–1 月动量极强，A 股散户换手高，月度/周度常呈现强劲<strong>短期反转</strong>，纯动量忽强忽弱</td>
+                <td>反转在单边趋势或基本面剧变连板期失效；动量在熊末牛初 V 型反转时发生剧烈“动量崩溃”</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>质量</strong><br />（Quality）</td>
+                <td>ROE、毛利率、经营现金流/净利润、低应计项目（剔除虚胖应收账款）</td>
+                <td>好生意高复利的持续性常被低估，而靠会计操纵堆出的纸面利润终将现形</td>
+                <td>穿越牛熊最扎实的基本面压舱石，与价值因子负相关、合用显著提夏普</td>
+                <td>垃圾股、壳资源与低价微盘题材剧烈炒作期</td>
+              </tr>
+              <tr>
+                <td><strong>低波动</strong><br />（Low Vol）</td>
+                <td>过去 20/60/120 日收益标准差取负、特质波动率（剔除大盘残差波动）取负</td>
+                <td>散户彩票偏好推高妖股估值（<a class="xref" href="chapter-14.html">第 14 章</a>）；受杠杆约束机构借高 Beta 股加弹性</td>
+                <td>在 A 股极其显著，尤其是剥离大盘后的<strong>特质低波</strong>，多头防御力突出</td>
+                <td>强牛市主升浪初期，沉闷低波股明显跑输高弹性券商与题材股</td>
+              </tr>
+              <tr>
+                <td><strong>规模</strong><br />（Size）</td>
+                <td>总市值或流通市值取自然对数再取负（偏好小市值）</td>
+                <td>流动性折价、分析师少导致的信息不对称，及 A 股历史上特有的壳价值溢价</td>
+                <td>历史上超额爆发力极强，但周期剧烈且尾部踩踏风险极大</td>
+                <td>白马蓝筹风格主导期（2017、2020）及流动性危机踩踏期（2024 年初）</td>
+              </tr>
+              <tr>
+                <td><strong>量价与流动性</strong><br />（Liquidity）</td>
+                <td>换手率取负、非流动性指标（Amihud）、日内振幅、量价背离</td>
+                <td>极高换手往往意味散户狂热与筹码松动见顶；低流动性需要风险折价补偿</td>
+                <td>A 股高换手生态里的核心阿尔法富矿，尤其低换手与量价精细特征</td>
+                <td>衰减快、换手高，实盘高度受制于交易成本与资金容量（<a class="xref" href="chapter-10.html">第 10 章</a>）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 15-1：六大经典因子家族全景对照表。A 股的散户结构与做空约束造就了“强反转、强低波、强换手”的鲜明本土特征。</p>
+        </div>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">行业铁律：为什么价值因子一律用 EP / BP，绝不直接用 PE / PB？</span>
+          <p>
+            市盈率 <code>PE = 市值 / 净利润</code> 在净利润趋近 0 时存在致命的<strong>零点断裂</strong>！假设三家市值同为 100 亿元的公司：甲赚 10 亿元，<code>PE = +10</code>；乙仅微利 1 万元，<code>PE = +1,000,000</code>；丙微亏 1 万元，<code>PE = −1,000,000</code>。明明乙和丙都挣扎在盈亏平衡线上，基本面几乎一模一样，在 PE 坐标轴上却被撕裂到正负无穷两端，且亏损股按“PE 越小越便宜”排序竟会排在全市场最便宜第一名！只需取倒数改成<strong>盈利收益率 <code>EP = 净利润 / 市值</code></strong>（账面市值比 <code>BP = 净资产 / 市值</code>），三家立刻变成 <code>+10%</code>、<code>+0.0001%</code>、<code>−0.0001%</code>——全程连续平滑单调，彻底消灭除零奇点！
+          </p>
+        </div>
+
+        <h2>2. 因子预处理四步流水线：把脏数据炼成纯阿尔法</h2>
+        <p>
+          从行情与财报数据库（<a class="xref" href="chapter-12.html">第 12 章</a>）直接算出的原始因子千疮百孔：有的停牌缺失，有的因为单季微利爆出天文数字离群点，有的自带厚重的行业和市值偏见。在工业级多因子流水线里，每一个交易日 <var>t</var> 的横截面向量都必须严格穿过<strong>标准四步清洗管道</strong>，一步不能偷懒。
+        </p>
+
+        <h3>第一步：缺失值处理——绝不盲填 0 或全市场均值</h3>
+        <p>
+          财报尚未披露、次新股数据不足或停牌都会留下缺失值（<code>NaN</code>）。新手最爱顺手写一句 <code>fillna(0)</code>，这会酿成大错：在 EP 因子里填 0 等于强行宣称这家公司利润为 0；在总市值里填 0 更是直接毁掉对数运算！盲填全市场均值同样荒谬——给一只刚缺数据的半导体股填上全市场平均 PE，等于拿银行股的低估值去污染科技股。标准做法是先排查缺失比例与原因（停牌、ST 股直接剔除出可交易股票池），对少量正常缺失按<strong>同行业中位数填充</strong>；若后续要做非线性树模型，也可以直接保留缺失标记交由模型分裂处理。
+        </p>
+
+        <h3>第二步：去极值（Winsorize）——手算看穿 3σ 失效，为何必须用 MAD</h3>
+        <p>
+          金融截面分布天然尖峰厚尾，只要全市场混进一只极端离群股，普通的“均值 ± 3 倍标准差（3σ）”方法就会当场失效。工业界标配是抗干扰能力极强的 <strong>MAD（Median Absolute Deviation，绝对中位差）缩尾法</strong>：
+        </p>
+        <ol>
+          <li>求全截面中位数 <var>M</var> = median(<var>f</var><sub>i</sub>)；</li>
+          <li>求每只股票相对中位数的绝对偏差的中位数 <code>MAD = median(|f<sub>i</sub> − M|)</code>；</li>
+          <li>在正态分布下 <code>1.4826 × MAD ≈ σ</code>，据此设定稳健上下界 <code>[M − 3 × 1.4826 × MAD, M + 3 × 1.4826 × MAD]</code>（业界也常简写为 <code>M ± 5 × MAD</code>，与 <code>4.45 × MAD</code> 极为接近），将越界数值<strong>拉回（缩尾）到上下界</strong>，而非暴力删除股票。</li>
+        </ol>
+        <p>
+          来一道触目惊心的手算验算！假设 9 只股票的 PE 截面为 <strong><code>[10, 12, 14, 15, 16, 18, 20, 22, 5000]</code></strong>（前 8 只完全正常，第 9 只微利股爆出 <code>PE = 5000</code>）：
+        </p>
+        <ul>
+          <li><strong>用普通均值 ± 3σ</strong>：这只 5000 把均值硬生生拽到 <strong>569.67</strong>，样本标准差撑爆到 <strong>1,661.38</strong>！于是上界 <code>μ + 3σ = 5,553.80</code>——连 <code>PE = 5000</code> 这头怪物居然落在 3σ 以内，<strong>一个离群点都没抓到！</strong>更惨的是随后做标准化，8 只正常股（PE 10 到 22）全被死死压扁在 <code>[−0.337, −0.330]</code> 这条仅宽 0.007 的针缝里，彼此的估值区分度瞬间归零！</li>
+          <li><strong>换用 MAD 缩尾</strong>：中位数 <strong><var>M</var> = 16</strong>（对 5000 丝毫不为所动！）；9 个绝对偏差排序为 <code>[0, 1, 2, 2, 4, 4, 6, 6, 4984]</code>，其中位数 <strong>MAD = 4</strong>；稳健标准差 <code>1.4826 × 4 = 5.930</code>，精确上下界为 <code>16 ± 3 × 5.930 = [−1.79, 33.79]</code>（按 <code>M ± 5×MAD</code> 则是 <code>[−4, 36]</code>）。5000 被稳稳拉回边界 <strong>33.79</strong>！新均值 17.87、新标准差 7.06，<code>PE = 22</code> 得到正常的 <code>Z = +0.59</code>，离群点落在序列右端 <code>+2.26</code>，既保留了“它最贵”的排序信息，又毫发无伤地护住了其他 8 只正常股票！</li>
+        </ul>
+
+        <h3>第三步：截面 Z-Score 标准化</h3>
+        <p>
+          缩尾之后，不同因子的量纲仍然风马牛不相及（EP 在 0.05 左右、ROE 在 15% 左右、换手率在 3% 左右），根本不能直接相加。在当日横截面上执行 <strong>Z-Score 标准化</strong>：<code>z<sub>i</sub> = (f<sub>i</sub> − μ) / σ</code>，将每个因子统一映射到<strong>均值为 0、标准差为 1</strong> 的无量纲标尺上（后文 <code>examples/ex01_factors.py</code> 的 <code>zscore()</code> 正是这一步）。若原始截面严重偏态，实务中也常用“先转横截面百分位秩，再经正态逆累积分布函数映射（Rank-Gauss）”替代线性 Z-Score。
+        </p>
+
+        <h3>第四步：行业与市值中性化——剥掉“偷偷赌风格”的外衣</h3>
+        <p>
+          这是从“业余选股”跨入“专业多因子”的分水岭。假设你满怀信心构建了高 EP（低 PE）价值因子，却跳过<span class="term">中性化</span>直接全市场排名买前 20%，会发生什么？看一道 4 只股票的极简手算：
+        </p>
+        <ul>
+          <li><strong>银行板块</strong>（行业平均 EP = 20%，即 PE ≈ 5）：银行甲 <code>EP = 22%</code>，银行乙 <code>EP = 18%</code>；</li>
+          <li><strong>半导体板块</strong>（行业平均 EP = 3%，即 PE ≈ 33）：芯片甲 <code>EP = 4%</code>，芯片乙 <code>EP = 2%</code>。</li>
+        </ul>
+        <p>
+          如果不做中性化，直接按原始 EP 挑前两名，选出来的永远是<strong>银行甲（22%）和银行乙（18%）</strong>！你以为自己在“全市场精选便宜好股”，实际上悄悄退化成了一场<strong>“100% 满仓梭哈银行板块、做空科技板块”的极端行业豪赌</strong>——哪怕银行乙在同业里最贵（18% &lt; 20%）、芯片甲在半导体里最便宜（4% &gt; 3%），原始排序竟然把贵的银行排在便宜的芯片前面！一旦央行降息压缩银行息差，组合立刻全线崩盘。
+        </p>
+        <p>
+          解法极其优雅：在每个交易日横截面上，用因子向量对<strong>全部行业哑变量（One-Hot，如申万一级行业）与对数市值</strong>跑一次普通最小二乘（OLS）线性回归，然后<strong>只取回归残差 <var>ε</var><sub>i</sub> 作为纯净因子</strong>（再重新做一次 Z-Score）：
+        </p>
+        <div class="mathblock reveal">
+          <var>f</var><sub>i</sub> = ∑<sub>k</sub> <var>γ</var><sub>k</sub> · <var>I</var><sub>i ∈ k</sub> + <var>δ</var> · ln(MCap<sub>i</sub>) + <var>ε</var><sub>i</sub>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>f</var><sub>i</sub><sup>中性</sup> = <var>ε̂</var><sub>i</sub>
+          <span class="label">I<sub>i∈k</sub> 为股票 i 是否属于行业 k 的 0/1 指示变量；残差 ε̂<sub>i</sub> 严格正交于行业与市值，只保留“同行业同体量里的相对强弱”</span>
+        </div>
+        <p>
+          拿回刚才的 4 只股票验证：各自减去所属行业均值后，银行甲得 <strong>+2%</strong>、芯片甲得 <strong>+1%</strong>、芯片乙得 <strong>−1%</strong>、银行乙得 <strong>−2%</strong>！排名前两位的瞬间变成<strong>银行甲 + 芯片甲</strong>——既抓住了最便宜的银行，又抓住了最便宜的芯片，行业偏离彻底清零！加上 <code>ln(MCap<sub>i</sub>)</code> 同步做市值中性化后，还能防止“低波动”或“反转”悄悄漂移成清一色小微盘股。图 15-1 完整呈现了这四步清洗如何把一团畸形右偏分布驯化成干净的标准钟形：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 432" role="img" aria-label="因子预处理四步流水线与原始右偏含离群点分布经 MAD 缩尾 Z-Score 标准化后变为对称钟形的双面板对比图">
+              <defs>
+                <marker id="pipe-arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+              </defs>
+
+              <!-- 顶部：四步标准流水线 -->
+              <text x="24" y="26" fill="#eef4ff" font-size="13" font-weight="700">横截面因子工业级四步预处理流水线（每日 t 独立执行）</text>
+
+              <rect x="24" y="42" width="152" height="68" rx="12" fill="rgba(106, 195, 255, 0.1)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="100" y="68" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">① 缺失值处理</text>
+              <text x="100" y="90" text-anchor="middle" fill="#b6c5e1" font-size="11">同行业中位数填充</text>
+
+              <line x1="178" y1="76" x2="198" y2="76" stroke="#6ac3ff" stroke-width="2" marker-end="url(#pipe-arr)" />
+
+              <rect x="204" y="42" width="152" height="68" rx="12" fill="rgba(240, 201, 106, 0.1)" stroke="#f0c96a" stroke-width="1.3" />
+              <text x="280" y="68" text-anchor="middle" fill="#f0c96a" font-size="12.5" font-weight="700">② MAD 去极值</text>
+              <text x="280" y="90" text-anchor="middle" fill="#b6c5e1" font-size="11">极端离群点缩尾拉回</text>
+
+              <line x1="358" y1="76" x2="378" y2="76" stroke="#6ac3ff" stroke-width="2" marker-end="url(#pipe-arr)" />
+
+              <rect x="384" y="42" width="152" height="68" rx="12" fill="rgba(139, 123, 255, 0.12)" stroke="#a99cff" stroke-width="1.3" />
+              <text x="460" y="68" text-anchor="middle" fill="#a99cff" font-size="12.5" font-weight="700">③ Z-Score 标准化</text>
+              <text x="460" y="90" text-anchor="middle" fill="#b6c5e1" font-size="11">均值 0 · 标准差 1</text>
+
+              <line x1="538" y1="76" x2="558" y2="76" stroke="#6ac3ff" stroke-width="2" marker-end="url(#pipe-arr)" />
+
+              <rect x="564" y="42" width="152" height="68" rx="12" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1.3" />
+              <text x="640" y="68" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">④ 行业市值中性化</text>
+              <text x="640" y="90" text-anchor="middle" fill="#b6c5e1" font-size="11">OLS 回归取纯残差</text>
+
+              <!-- 底部左面板：原始右偏长尾含离群点 -->
+              <rect x="24" y="136" width="336" height="276" rx="14" fill="rgba(255, 255, 255, 0.025)" stroke="#2c4166" stroke-width="1.2" />
+              <text x="42" y="164" fill="#ff8fa3" font-size="12.5" font-weight="700">清洗前：原始右偏长尾 + 极端离群点</text>
+
+              <line x1="48" y1="346" x2="342" y2="346" stroke="#46587a" stroke-width="1.5" />
+              <line x1="56" y1="202" x2="56" y2="346" stroke="#46587a" stroke-width="1.4" />
+
+              <!-- 右偏分布曲线 + 离群尖刺 -->
+              <polyline
+                points="56.0,346.0 61.6,345.7 67.2,335.1 72.8,304.6 78.4,269.0 84.0,242.8 89.6,229.9 95.2,228.4 100.8,234.4 106.4,244.5 112.0,256.3 117.6,268.3 123.2,279.6 128.8,289.8 134.4,298.7 140.0,306.4 145.6,313.0 151.2,318.5 156.8,323.1 162.4,326.9 168.0,330.1 173.6,332.7 179.2,334.9 184.8,336.7 190.4,338.2 196.0,339.5 201.6,340.5 207.2,341.4 212.8,342.1 218.4,342.7 224.0,343.2 229.6,343.6 235.2,344.0 240.8,344.3 246.4,344.6 252.0,344.8 257.6,344.9 263.2,345.1 268.8,345.2 274.4,345.3 280.0,345.4 285.6,345.5 296.8,344.8 310.8,344.8 319.2,317.7 327.6,344.8 336.0,346.0"
+                fill="none"
+                stroke="#ff8fa3"
+                stroke-width="2.6"
+              />
+
+              <!-- 中位数与被拖歪的均值 -->
+              <line x1="106" y1="208" x2="106" y2="346" stroke="#8ef0d1" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="106" y="200" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">中位数 M</text>
+
+              <line x1="186" y1="234" x2="186" y2="346" stroke="#f0c96a" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="186" y="226" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">被拖歪的均值 μ</text>
+
+              <!-- 离群点高亮 -->
+              <circle cx="319.2" cy="317.7" r="5" fill="#ff8fa3" stroke="#08111f" stroke-width="1.4" />
+              <text x="319" y="294" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">PE = 5000</text>
+              <text x="319" y="308" text-anchor="middle" fill="#ff8fa3" font-size="10">（极端离群点）</text>
+
+              <text x="192" y="372" text-anchor="middle" fill="#b6c5e1" font-size="11">普通 3σ 失效抓不住离群点，</text>
+              <text x="192" y="390" text-anchor="middle" fill="#8499bd" font-size="10.5">其余正常股全被挤压在极窄区间里失去区分度</text>
+
+              <!-- 底部右面板：MAD 缩尾 + Z-Score 标准钟形 -->
+              <rect x="380" y="136" width="336" height="276" rx="14" fill="rgba(255, 255, 255, 0.025)" stroke="#2c4166" stroke-width="1.2" />
+              <text x="398" y="164" fill="#8ef0d1" font-size="12.5" font-weight="700">清洗后：MAD 缩尾 + Z-Score 标准钟形</text>
+
+              <line x1="404" y1="346" x2="698" y2="346" stroke="#46587a" stroke-width="1.5" />
+              <line x1="550" y1="204" x2="550" y2="346" stroke="#5c749e" stroke-width="1.4" stroke-dasharray="4 3" />
+
+              <!-- 标准正态钟形曲线 -->
+              <polyline
+                points="417.0,345.7 424.6,345.5 432.2,345.0 439.8,344.2 447.4,342.9 455.0,340.8 462.6,337.6 470.2,333.0 477.8,326.6 485.4,318.2 493.0,307.7 500.6,295.3 508.2,281.6 515.8,267.3 523.4,253.6 531.0,241.9 538.6,233.2 546.2,228.6 553.8,228.6 561.4,233.2 569.0,241.9 576.6,253.6 584.2,267.3 591.8,281.6 599.4,295.3 607.0,307.7 614.6,318.2 622.2,326.6 629.8,333.0 637.4,337.6 645.0,340.8 652.6,342.9 660.2,344.2 667.8,345.0 675.4,345.5 683.0,345.7"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="2.8"
+              />
+
+              <!-- ±3 sigma 缩尾边界 -->
+              <line x1="436" y1="252" x2="436" y2="346" stroke="#f0c96a" stroke-width="1.4" stroke-dasharray="4 3" />
+              <line x1="664" y1="252" x2="664" y2="346" stroke="#f0c96a" stroke-width="1.4" stroke-dasharray="4 3" />
+              <circle cx="664" cy="342.5" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.4" />
+              <text x="658" y="244" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">离群点拉回边界</text>
+
+              <g fill="#8499bd" font-size="10.5" text-anchor="middle">
+                <text x="436" y="362">−3σ</text>
+                <text x="550" y="362">0</text>
+                <text x="664" y="362">+3σ</text>
+              </g>
+              <text x="550" y="198" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">均值 = 0 · 标准差 = 1</text>
+
+              <text x="548" y="384" text-anchor="middle" fill="#b6c5e1" font-size="11">量纲统一且无离群畸变，可稳健送入</text>
+              <text x="548" y="400" text-anchor="middle" fill="#8499bd" font-size="10.5">行业市值 OLS 回归与多因子线性合成</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 15-1：因子四步标准预处理流水线与清洗前后分布形态对比。MAD 缩尾保护了正常股票的排序区分度，行业市值中性化则剥离了隐藏风格敞口。</p>
+        </div>
+
+        <h2>3. 如何判断因子真有用：IC、RankIC、ICIR 与 t 统计量</h2>
+        <p>
+          干净因子洗出来了，怎么客观评判它到底是真能预测未来收益的宝贝，还是毫无预测力的随机数？量化界通用的第一体检尺叫 <span class="term">IC（Information Coefficient，信息系数）</span>——衡量今天（<var>t</var> 期）的横截面因子值 <var>f</var><sub>t</sub> 与下一持有期（<var>t</var> → <var>t</var> + <var>H</var>）股票未来收益率 <var>r</var><sub>t+1</sub> 之间的横截面相关系数。
+        </p>
+
+        <h3>Pearson IC vs Spearman RankIC：为什么实盘偏爱秩相关？</h3>
+        <p>
+          按相关性算式不同，IC 分为两派：<strong>Pearson IC</strong> 直接用因子原始值与未来收益算线性相关，极其容易被一只暴涨暴跌的妖股或极值拉歪；<strong>Spearman RankIC</strong> 先把全市场股票的因子值和未来收益各自转成从小到大的<strong>排名（秩）</strong>，再对排名算相关系数。无并列排名时，RankIC 可化成极其简洁的差方公式：
+        </p>
+        <div class="mathblock reveal">
+          Pearson IC<sub>t</sub> = <span class="frac"><span>Cov(<var>f</var><sub>t</sub>, <var>r</var><sub>t+1</sub>)</span><span><var>σ</var>(<var>f</var><sub>t</sub>) · <var>σ</var>(<var>r</var><sub>t+1</sub>)</span></span>
+          &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+          Spearman RankIC<sub>t</sub> = 1 − <span class="frac"><span>6 ∑<sub>i=1</sub><sup>N</sup> <var>d</var><sub>i</sub><sup>2</sup></span><span><var>N</var>(<var>N</var><sup>2</sup> − 1)</span></span>
+          <span class="label">d<sub>i</sub> = rank(f<sub>i</sub>) − rank(r<sub>i</sub>) 为第 i 只股票的因子排名与未来收益排名之差；RankIC 对任意单调变换不变，极抗异常值</span>
+        </div>
+
+        <p>
+          亲手算一遍 5 只股票 <code>(A, B, C, D, E)</code> 的精确 RankIC，彻底吃透它为何如此抗摔：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>股票</th>
+                <th>当日因子值 <var>f</var><sub>i</sub></th>
+                <th>未来 20 日收益 <var>r</var><sub>i</sub></th>
+                <th>因子秩 rank(<var>f</var>)</th>
+                <th>收益秩 rank(<var>r</var>)</th>
+                <th>秩差 <var>d</var><sub>i</sub></th>
+                <th>差平方 <var>d</var><sub>i</sub><sup>2</sup></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>股票 A</td>
+                <td>0.2</td>
+                <td>−2%</td>
+                <td>1</td>
+                <td>1</td>
+                <td>0</td>
+                <td>0</td>
+              </tr>
+              <tr>
+                <td>股票 B</td>
+                <td>0.8</td>
+                <td>+3%</td>
+                <td>2</td>
+                <td>3</td>
+                <td>−1</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>股票 C</td>
+                <td>1.5</td>
+                <td>+1%</td>
+                <td>3</td>
+                <td>2</td>
+                <td>+1</td>
+                <td>1</td>
+              </tr>
+              <tr>
+                <td>股票 D</td>
+                <td>2.1</td>
+                <td>+6%</td>
+                <td>4</td>
+                <td>4</td>
+                <td>0</td>
+                <td>0</td>
+              </tr>
+              <tr>
+                <td>股票 E</td>
+                <td>3.0</td>
+                <td>+9%</td>
+                <td>5</td>
+                <td>5</td>
+                <td>0</td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 15-2：5 只股票 Spearman RankIC 手算详表（N = 5，∑d<sub>i</sub><sup>2</sup> = 0 + 1 + 1 + 0 + 0 = 2）。</p>
+        </div>
+
+        <p>
+          代入公式，<code>N(N² − 1) = 5 × 24 = 120</code>，立刻算出精确的 <strong><code>RankIC = 1 − (6 × 2) / 120 = 1 − 0.10 = +0.900</code></strong>（此时原始 Pearson IC 为 <code>+0.922</code>）。现在注入一个常见数据事故：假设股票 E 的因子值因财报异常骤飙到 <strong><code>50.0</code></strong>（仍是排名第 5）。重算一遍：只要股票 E 的收益仍排第 5，<strong>Spearman RankIC 纹丝不动依然是 +0.900</strong>，而 <strong>Pearson IC 瞬间从 +0.922 暴跌到 +0.750</strong>！若这只异常股 E 恰好踩雷微跌 −5%，Pearson IC 会直接反转成 <strong>−0.713</strong> 把整条好因子判成死刑，而真实 3,000 只股票截面上单只异常股对 RankIC 的扰动还不到 0.001。
+        </p>
+
+        <h3>真实 A 股刻度：为何 0.03–0.05 的 RankIC 已是珍宝？</h3>
+        <p>
+          读惯了物理或机器学习教材的人，第一次看到顶级量化因子的成绩单常会惊掉下巴：“才 0.03？相关系数 3% 不是几乎等于没用吗？”恰恰相反！金融市场噪声震耳欲聋，在全 A 股 3,000 到 5,000 只股票的横截面上，一个单因子如果能长期保持 <strong><code>|RankIC| ≈ 0.03 ~ 0.05</code></strong>，就已经是相当宝贵的机构级阿尔法；如果稳定突破 0.05 堪称稀世矿脉；如果某天你在真实市场回测里算出 <code>0.15</code> 甚至 <code>0.30</code>，切勿急于庆贺——极有可能是在数据处理中混入了<span class="term">未来函数</span>（<a class="xref" href="chapter-16.html">第 16 章</a>）！
+        </p>
+        <p>
+          为什么区区 0.04 的微弱胜率能印出真金白银？答案藏在格里诺尔德（Grinold）的<strong>主动管理基本定律</strong>里：<code>IR ≈ IC × √BR</code>（<var>BR</var> 是每年独立押注的广度）。哪怕每次选股只有 52% 对 48% 的微弱优势（对应 IC ≈ 0.04），当你同时分散下注几百只股票、一年独立调仓几十轮，大数定律就会把微弱胜率复利放大成夏普 2.0 以上的稳健超额！
+        </p>
+
+        <h3>稳定性比均值更要命：ICIR 与 t 统计量</h3>
+        <p>
+          单期 IC 靠运气，必须拉出连续 <var>T</var> 个非重叠观测期的序列 <code>IC<sub>1</sub>, IC<sub>2</sub>, …, IC<sub>T</sub></code>，同时检验均值与稳定性：
+        </p>
+        <div class="mathblock reveal">
+          ICIR = <span class="frac"><span>mean(IC)</span><span>std(IC)</span></span>
+          &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+          <var>t</var> = <span class="frac"><span>mean(IC)</span><span>std(IC) / √<var>T</var></span></span> = ICIR · √<var>T</var>
+          <span class="label">ICIR 即 IC 的“夏普比率”（注意区分单期 ICIR 与年化 ICIR = 单期 ICIR × √(252/H)）；|t| 衡量均值显著异于 0 的置信度</span>
+        </div>
+        <p>
+          均值高但大起大落的因子极其危险——上半年 IC = +0.15、下半年 IC = −0.10，均值虽是 +0.025，实盘却会把资金折磨到止损清盘。实务经验刻度：月频单期 <strong><code>|ICIR| &gt; 0.5</code></strong>（年化 <code>&gt; 1.7</code>）、<strong>IC 胜率 &gt; 55%–60%</strong> 才算稳健可用；统计检验方面，经典单次假设检验看 <code>|t| &gt; 2.0</code>（95% 置信），但因量化研究员反复筛选成百上千个候选因子存在多重检验偏差（<a class="xref" href="chapter-17.html">第 17 章</a>），顶级研究团队如今普遍把新因子入库门槛抬高到 <strong><code>|t| &gt; 3.0</code></strong>！
+        </p>
+
+        <div class="figure reveal"><div data-lab="factor-ic"></div><p class="figure__cap">动手玩：拖动真实信号强度 ρ 观察截面散点与 Q1–Q5 五组分层柱状图的变化；勾选“注入异常值”，亲眼看 Pearson IC 被瞬间拉歪而 RankIC 依然稳健。</p></div>
+
+        <h2>4. 分层回测、IC 衰减与多因子合成</h2>
+
+        <h3>4.1 五组分层回测：别掉进“空头驱动型因子”陷阱</h3>
+        <p>
+          光看 IC 仍不够全面——IC 汇总的是全市场的整体线性相关，而在融券困难的 A 股，绝大多数指增策略（<a class="xref" href="chapter-20.html">第 20 章</a>）只能<strong>买多头、做不了空头</strong>。我们必须做<span class="term">分层回测</span>：每个调仓日把股票按因子值从小到大等分成 5 组（Q1 到 Q5）或 10 组，分别追踪各组未来持有期净值，重点盯紧三条体检线：
+        </p>
+        <ul>
+          <li><strong>单调性</strong>：收益必须从 Q1 到 Q5 顺滑递增（<code>Q1 &lt; Q2 &lt; Q3 &lt; Q4 &lt; Q5</code>），不能中间剧烈乱序；</li>
+          <li><strong>多头组超额（Q5 − 市场等权）</strong>：最关键！有些因子 RankIC 高达 +0.05、多空对冲（<code>Q5 − Q1</code>）年化 15%，拆开一看却发现 Q2 到 Q5 几乎一样平，全靠 Q1 里那堆垃圾微盘股暴跌撑起价差——这种<strong>“空头驱动型因子”</strong>适合用来做避雷排雷清单，拿去做纯多头选股却赚不到超额！</li>
+          <li><strong>多空对冲净值（Q5 − Q1）</strong>：做多 Q5 同时做空 Q1 剥离市场 Beta，看曲线是否像尺子画出来一样稳步斜向上，还是只靠某一年行情吃老本。</li>
+        </ul>
+
+        <h3>4.2 IC 衰减半衰期：让数据决定你的调仓频率</h3>
+        <p>
+          选股因子今天有效，过 5 天、10 天、20 天还有效吗？把今天的因子向量 <var>f</var><sub>t</sub> 分别与滞后 <var>T</var>+1、<var>T</var>+5、<var>T</var>+10、<var>T</var>+20 的未来收益算 IC，画出的柱状曲线称 <strong>IC 衰减曲线（IC Decay）</strong>，IC 跌掉一半所需天数即<strong>半衰期</strong>。半衰期直接锁死调仓频率：半衰期只有 3–5 天的量价反转因子，如果按月调仓，信号早在第 6 天就过期了，赚不到钱反挨打；半衰期超过 40 天的基本面价值/质量因子，如果天天换仓，多赚的微薄收益全喂了印花税与滑点！图 15-2 把五组分层与两种典型因子的衰减节奏并排呈现：
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 740 385" role="img" aria-label="双面板图解：左侧为 ex01 真实输出的 Q1 到 Q5 五组分层单调收益柱状图，右侧为量价因子与基本面因子从 T+1 到 T+20 的 IC 衰减对比">
+              <!-- 左面板：Q1-Q5 五组分层 -->
+              <rect x="20" y="18" width="340" height="348" rx="14" fill="rgba(255, 255, 255, 0.025)" stroke="#2c4166" stroke-width="1.2" />
+              <text x="38" y="46" fill="#eef4ff" font-size="13" font-weight="700">Q1–Q5 五组分层 20 日均收益（ex01 实测）</text>
+
+              <!-- 水平参考虚线 (0%, 2%, 4%, 6%) -->
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="62" y1="230" x2="342" y2="230" />
+                <line x1="62" y1="160" x2="342" y2="160" />
+                <line x1="62" y1="90" x2="342" y2="90" />
+              </g>
+              <line x1="62" y1="300" x2="344" y2="300" stroke="#46587a" stroke-width="1.5" />
+              <line x1="62" y1="84" x2="62" y2="300" stroke="#46587a" stroke-width="1.4" />
+              <g fill="#8499bd" font-size="10.5" text-anchor="end">
+                <text x="55" y="94">6%</text>
+                <text x="55" y="164">4%</text>
+                <text x="55" y="234">2%</text>
+                <text x="55" y="304">0%</text>
+              </g>
+
+              <!-- 5 根严格单调柱子 -->
+              <rect x="76" y="225.1" width="34" height="74.9" rx="5" fill="#5e749c" />
+              <text x="93" y="217" text-anchor="middle" fill="#b6c5e1" font-size="10.8" font-weight="700">+2.14%</text>
+
+              <rect x="130" y="221.2" width="34" height="78.8" rx="5" fill="#638bc2" />
+              <text x="147" y="213" text-anchor="middle" fill="#b6c5e1" font-size="10.8" font-weight="700">+2.25%</text>
+
+              <rect x="184" y="195.0" width="34" height="105.0" rx="5" fill="#6aaae8" />
+              <text x="201" y="187" text-anchor="middle" fill="#eef4ff" font-size="10.8" font-weight="700">+3.00%</text>
+
+              <rect x="238" y="163.2" width="34" height="136.8" rx="5" fill="#6ac3ff" />
+              <text x="255" y="155" text-anchor="middle" fill="#eef4ff" font-size="10.8" font-weight="700">+3.91%</text>
+
+              <rect x="292" y="121.8" width="34" height="178.2" rx="5" fill="#8ef0d1" />
+              <text x="309" y="113" text-anchor="middle" fill="#8ef0d1" font-size="11.2" font-weight="800">+5.09%</text>
+
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="93" y="320">Q1</text>
+                <text x="147" y="320">Q2</text>
+                <text x="201" y="320">Q3</text>
+                <text x="255" y="320">Q4</text>
+                <text x="309" y="320" fill="#8ef0d1" font-weight="700">Q5</text>
+              </g>
+              <text x="201" y="344" text-anchor="middle" fill="#8499bd" font-size="10.5">因子综合分分组（由低到高严格单调递增）</text>
+
+              <!-- 顶部亮框标注 Q5 - Q1 -->
+              <rect x="74" y="64" width="186" height="32" rx="8" fill="rgba(142, 240, 209, 0.1)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="167" y="84" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">多空差 Q5 − Q1 = +2.95%</text>
+
+              <!-- 右面板：IC 衰减对比 -->
+              <rect x="380" y="18" width="340" height="348" rx="14" fill="rgba(255, 255, 255, 0.025)" stroke="#2c4166" stroke-width="1.2" />
+              <text x="398" y="46" fill="#eef4ff" font-size="13" font-weight="700">IC 衰减对比（滞后期 T+1 → T+20）</text>
+
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="422" y1="230" x2="704" y2="230" />
+                <line x1="422" y1="160" x2="704" y2="160" />
+                <line x1="422" y1="90" x2="704" y2="90" />
+              </g>
+              <line x1="422" y1="300" x2="706" y2="300" stroke="#46587a" stroke-width="1.5" />
+              <line x1="422" y1="84" x2="422" y2="300" stroke="#46587a" stroke-width="1.4" />
+              <g fill="#8499bd" font-size="10.5" text-anchor="end">
+                <text x="415" y="94">0.06</text>
+                <text x="415" y="164">0.04</text>
+                <text x="415" y="234">0.02</text>
+                <text x="415" y="304">0.00</text>
+              </g>
+
+              <!-- 快衰减：量价反转因子柱状 -->
+              <rect x="433" y="107.5" width="26" height="192.5" rx="4" fill="rgba(106, 195, 255, 0.75)" />
+              <text x="446" y="100" text-anchor="middle" fill="#6ac3ff" font-size="10.5" font-weight="700">0.055</text>
+
+              <rect x="493" y="174.0" width="26" height="126.0" rx="4" fill="rgba(106, 195, 255, 0.65)" />
+              <text x="506" y="166" text-anchor="middle" fill="#6ac3ff" font-size="10.5" font-weight="700">0.036</text>
+
+              <rect x="553" y="226.5" width="26" height="73.5" rx="4" fill="rgba(106, 195, 255, 0.55)" />
+              <text x="566" y="242" text-anchor="middle" fill="#eef4ff" font-size="10">0.021</text>
+
+              <rect x="613" y="261.5" width="26" height="38.5" rx="4" fill="rgba(106, 195, 255, 0.45)" />
+              <text x="626" y="255" text-anchor="middle" fill="#6ac3ff" font-size="10">0.011</text>
+
+              <rect x="673" y="282.5" width="26" height="17.5" rx="4" fill="rgba(106, 195, 255, 0.35)" />
+              <text x="686" y="276" text-anchor="middle" fill="#6ac3ff" font-size="10">0.005</text>
+
+              <!-- 慢衰减：基本面价值/质量折线 -->
+              <polyline
+                points="446,198.5 506,202.0 566,205.5 626,212.5 686,216.0"
+                fill="none"
+                stroke="#f0c96a"
+                stroke-width="2.8"
+              />
+              <g fill="#f0c96a" stroke="#08111f" stroke-width="1.4">
+                <circle cx="446" cy="198.5" r="4.5" />
+                <circle cx="506" cy="202.0" r="4.5" />
+                <circle cx="566" cy="205.5" r="4.5" />
+                <circle cx="626" cy="212.5" r="4.5" />
+                <circle cx="686" cy="216.0" r="4.5" />
+              </g>
+              <text x="686" y="206" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">0.024</text>
+
+              <g fill="#8499bd" font-size="11" text-anchor="middle">
+                <text x="446" y="320">T+1</text>
+                <text x="506" y="320">T+5</text>
+                <text x="566" y="320">T+10</text>
+                <text x="626" y="320">T+15</text>
+                <text x="686" y="320">T+20</text>
+              </g>
+              <text x="566" y="344" text-anchor="middle" fill="#8499bd" font-size="10.5">滞后持有期（半衰期直接决定最优调仓频率）</text>
+
+              <!-- 右上图例框（完全位于空白区） -->
+              <rect x="526" y="64" width="178" height="58" rx="9" fill="rgba(12, 24, 44, 0.9)" stroke="#354b70" stroke-width="1" />
+              <rect x="538" y="76" width="14" height="10" rx="2" fill="rgba(106, 195, 255, 0.75)" />
+              <text x="558" y="85" fill="#eef4ff" font-size="10.5">量价反转（半衰 ≈ 7日）</text>
+              <line x1="538" y1="106" x2="552" y2="106" stroke="#f0c96a" stroke-width="2.6" />
+              <text x="558" y="110" fill="#eef4ff" font-size="10.5">基本面（半衰 &gt; 40日）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 15-2：左侧为仓库脚本 <code>ex01_factors.py</code> 实测的五组分层单调收益；右侧展示高频量价因子与低频基本面因子截然不同的 IC 衰减半衰期。</p>
+        </div>
+
+        <h3>4.3 多因子合成：把几根弱筷子捆成一把硬棍</h3>
+        <p>
+          单因子总有周期性熄火的时候，把低相关甚至负相关的多路因子（如价值 + 质量 + 低波 + 量价）合成为综合打分 <var>S</var><sub>i,t</sub> = ∑ <var>w</var><sub>k</sub> <var>z</var><sub>i,k,t</sub>，背后的数学魔力正是<a class="xref" href="chapter-13.html">第 13 章</a>马科维茨分散化：提升复合 IC 的同时大幅砍掉 IC 波动。工业界常见四种合成方法：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>合成方式</th>
+                <th>核心做法</th>
+                <th>优势</th>
+                <th>注意事项</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>等权合成</strong></td>
+                <td>所有标准化因子权重相等 <code>w<sub>k</sub> = 1 / K</code></td>
+                <td>零参数、极难过拟合，是极强的实战基准（下节代码即采用）</td>
+                <td>若混入高度相关的同类因子，等于暗中给该风格押了双倍权重</td>
+              </tr>
+              <tr>
+                <td><strong>滚动 IC 加权</strong></td>
+                <td>按过去滚动窗口平均 IC 比例赋权</td>
+                <td>动态奖励预测力更强的因子</td>
+                <td>未惩罚波动，容易给“均值高但剧烈起伏”的因子过高权重</td>
+              </tr>
+              <tr>
+                <td class="is-pos"><strong>滚动 ICIR 加权</strong></td>
+                <td>按 <code>IC̄<sub>k</sub> / σ(IC<sub>k</sub>)</code> 或最大化复合 ICIR 的 <code>Σ<sub>IC</sub><sup>−1</sup> · IC̄</code> 赋权</td>
+                <td>同时兼顾信号强度、稳定性与因子间相关性，等效于因子空间的马科维茨优化</td>
+                <td>协方差矩阵在短窗口易有估计噪声，实战常加收缩正则化与权重上下限</td>
+              </tr>
+              <tr>
+                <td class="is-gold"><strong>正交化合成</strong></td>
+                <td>截面回归剔除因子间共线成分（施密特或对称正交化）后再加权</td>
+                <td>彻底消除 EP 与 BP 等同类因子的重复计分，确保增量信息纯正</td>
+                <td>施密特正交化依赖因子先后顺序，通常首选无顺序依赖的对称正交化</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 15-3：四种多因子合成方案对照表。若要捕捉因子间复杂的非线性交互，将在第 18 章升级到树模型与神经网络。</p>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">工程红线：所有预处理与权重估计都只能用“当日及以前”的数据</span>
+          <p>
+            切忌把过去五年的面板数据拼成一张大表，然后一次性求全样本均值和标准差来做 Z-Score，或者拿全样本 IC 均值倒推因子权重！那样等于让 2021 年的交易偷偷知道了 2025 年的市场均值与哪类因子最赚钱，瞬间埋下致命的未来函数。无论是 MAD 缩尾、OLS 行业市值中性化，还是滚动 ICIR 加权，必须严格限制在 <code>[0, t]</code> 历史窗口内逐日独立完成（详见<a class="xref" href="chapter-16.html">第 16 章</a>）。
+          </p>
+        </div>
+
+        <h2>5. 逐行精讲真实代码：拆解 <code>examples/ex01_factors.py</code></h2>
+        <p>
+          光说不练假把式。本仓库的 <code>examples/ex01_factors.py</code> 仅用 Python 标准库，配合 <code>examples/common.py</code> 的 <code>load_universe(n_stocks=120, n_days=760, seed=42)</code> 合成股市，完整跑通了“四因子计算 → Z-Score 标准化 → 等权合成 → 五组分层 → Spearman RankIC 评估”全流程。先交代 <code>common.py</code> 造出的实验环境：120 只股票各自隐藏了一个真实质地 <code>quality ∈ [−1, 1]</code>，它驱动基本面每日漂移 <code>drift = quality × 0.0008</code> 和个体噪声 <code>base_vol = 0.020 − quality × 0.004</code>，每日收盘价按 <code>fundamental × market × exp(noise)</code> 生成——也就是说，<strong>真实规律确实存在，但牢牢埋在大盘共同涨落与随机噪声底下</strong>。
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex01_factors.py · 截面标准化 zscore() 与四因子合成 factors_at()</figcaption>
+          <pre class="code-walk__code"><code>def zscore(pairs):
+    """pairs: list[(stock, factor_value)] -&gt; dict code -&gt; z 分数"""
+    vals = [v for _, v in pairs]
+    mu = sum(vals) / len(vals)
+    var = sum((v - mu) ** 2 for v in vals) / (len(vals) - 1)    <b class="cw-tag">1</b>
+    sd = var ** 0.5 or 1.0                                      <b class="cw-tag">2</b>
+    return {s.code: (v - mu) / sd for s, v in pairs}
+
+def factors_at(stocks, t):
+    """只使用 [0, t] 范围内可见的数据计算四个因子——这是纪律,不是习惯。"""
+    value, momentum, low_vol, quality = [], [], [], []
+    for s in stocks:
+        book_like = s.prices[0] * (1 + s.drift * t)     # 教学版“账面价值”:缓慢增长的真底子 <b class="cw-tag">3</b>
+        value.append((s, book_like / s.prices[t]))      # 便宜 = 底子/价格 高
+        momentum.append((s, s.prices[t] / s.prices[t - 60] - 1)) <b class="cw-tag">4</b>
+        rets = [s.prices[k] / s.prices[k - 1] - 1 for k in range(t - 59, t + 1)]
+        mu = sum(rets) / len(rets)
+        vol = (sum((r - mu) ** 2 for r in rets) / (len(rets) - 1)) ** 0.5
+        low_vol.append((s, -vol))                       # 波动越低分越高 <b class="cw-tag">5</b>
+        quality.append((s, s.quality))                  # 真实项目里来自财报,这里用合成真值
+    zs = [zscore(x) for x in (value, momentum, low_vol, quality)]
+    return {c: sum(z[c] for z in zs) / 4 for c in zs[0]}        <b class="cw-tag">6</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>在当日横截面上求样本均值与无偏样本方差（分母 <code>len(vals) - 1</code>）。</li>
+            <li>极其讲究的工程防呆：<code>or 1.0</code> 防止截面所有股票因子完全相同（标准差为 0）时触发除零崩溃。</li>
+            <li>整段函数最核心的红线：索引严格止步于 <code>t</code>，绝不偷看 <code>t + 1</code> 的任何数据；价值因子采用“底子 / 价格”（即 BP 逻辑，越大越便宜）。</li>
+            <li>动量取过去 60 个交易日累计涨跌幅，只回溯 <code>[t - 60, t]</code>。</li>
+            <li><strong>方向对齐极其关键</strong>：低波动因子希望“波动越低分越高”，必须加负号 <code>-vol</code>，否则四因子相加时会互相打架！</li>
+            <li>四路因子各自做完截面 Z-Score 统一量纲后，执行等权平均得到每只股票的综合打分字典。</li>
+          </ol>
+        </figure>
+
+        <p>
+          接着拆解同一脚本里的核心评估引擎——<code>spearman_rank_ic()</code> 如何稳健处理并列排名，以及 <code>quintile_returns()</code> 如何跨越多个截面时点检验单调性：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex01_factors.py · 秩相关 spearman_rank_ic() 与五组分层 quintile_returns()</figcaption>
+          <pre class="code-walk__code"><code>def _average_ranks(values):
+    """把数值列表转成秩(并列值取平均秩),供 Spearman RankIC 使用。"""
+    indexed = sorted(enumerate(values), key=lambda pair: pair[1])
+    ranks = [0.0] * len(values)
+    i = 0
+    while i &lt; len(indexed):
+        j = i
+        while j + 1 &lt; len(indexed) and indexed[j + 1][1] == indexed[i][1]:
+            j += 1
+        avg_rank = (i + j) / 2.0                                <b class="cw-tag">1</b>
+        for k in range(i, j + 1):
+            ranks[indexed[k][0]] = avg_rank
+        i = j + 1
+    return ranks
+
+def spearman_rank_ic(xs, ys):
+    """计算两个等长序列的 Spearman 秩相关系数(RankIC),范围 [-1, 1]。"""
+    n = len(xs)
+    if n &lt; 2 or n != len(ys):
+        return 0.0
+    rx, ry = _average_ranks(xs), _average_ranks(ys)             <b class="cw-tag">2</b>
+    mx, my = sum(rx) / n, sum(ry) / n
+    cov = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    vx = sum((a - mx) ** 2 for a in rx)
+    vy = sum((b - my) ** 2 for b in ry)
+    denom = (vx * vy) ** 0.5
+    return cov / denom if denom &gt; 0 else 0.0
+
+def future_return(stock, t, horizon=20):
+    return stock.prices[t + horizon] / stock.prices[t] - 1      <b class="cw-tag">3</b>
+
+def quintile_returns(stocks, ts, horizon=20):
+    """在多个截面时点 ts 上按综合分五等分,返回各组多期平均未来收益。"""
+    group_size = len(stocks) // 5
+    group_ret = [[], [], [], [], []]
+    for t in ts:
+        score = factors_at(stocks, t)
+        ranked = sorted(stocks, key=lambda s: score[s.code])    <b class="cw-tag">4</b>
+        for g in range(5):
+            group = ranked[g * group_size:(g + 1) * group_size]
+            group_ret[g].append(
+                sum(future_return(s, t, horizon=horizon) for s in group) / group_size
+            )
+    return [sum(series) / len(series) for series in group_ret]  <b class="cw-tag">5</b></code></pre>
+          <ol class="code-walk__notes">
+            <li>专业细节：若多只股票因子值完全打平，把它们占据的连续名次区间 <code>[i, j]</code> 取平均秩 <code>(i + j) / 2.0</code>，避免顺序偏倚。</li>
+            <li>先转平均秩再套 Pearson 协方差公式——比简化的 <code>1 − 6∑d²/[N(N²−1)]</code> 更通用，存在并列值时依然精确无误。</li>
+            <li>未来收益严格从信号生成后的 <code>t</code> 往后看 <code>horizon = 20</code> 个交易日，信号与标签绝不重叠。</li>
+            <li>在每个观测日 <code>t ∈ [300, 340, 380, 420, 460]</code> 按综合分从小到大排序，120 只股票五等分为每组 24 只。</li>
+            <li>把 5 个非重叠时点（间隔 40 日 &gt; 20 日持有期，彻底消除标签重叠伪相关性）的组均收益跨期求平均，排除单期运气。</li>
+          </ol>
+        </figure>
+
+        <h3>真实运行输出与“合成实验室 vs 真实 A 股”的诚实对照</h3>
+        <p>
+          在终端直接执行 <code>python3 examples/ex01_factors.py</code>，立刻得到下面这份真实输出（正是图 15-2 左面板的数据源）：
+        </p>
+        <pre><code>按综合分把 120 只股票分成 5 组,在 5 个时点上各看未来 20 日,再取平均
+  第1组(分数最低)  平均未来20日 +2.14%  ████
+  第2组(分数居中)  平均未来20日 +2.25%  ████
+  第3组(分数居中)  平均未来20日 +3.00%  █████
+  第4组(分数居中)  平均未来20日 +3.91%  █████
+  第5组(分数最高)  平均未来20日 +5.09%  ███████
+
+单因子的简化 IC(因子排名与未来收益排名的相关性,多期平均):
+  价值: 平均 IC +0.499  (各期: +0.63, +0.51, +0.44, +0.56, +0.37)
+  动量: 平均 IC -0.076  (各期: -0.09, -0.05, -0.02, -0.18, -0.05)
+  低波: 平均 IC +0.242  (各期: +0.30, +0.22, +0.16, +0.15, +0.38)
+  质量: 平均 IC +0.326  (各期: +0.38, +0.36, +0.31, +0.27, +0.32)</code></pre>
+        <p>
+          这份输出漂亮极了：综合分五组严格单调递增（<strong>+2.14% → +2.25% → +3.00% → +3.91% → +5.09%</strong>），多空组差额高达 +2.95% / 20 日！但作为一个诚实的量化研究者，我们必须立刻亲手戳破合成数据的三层“教学美颜”：
+        </p>
+        <ol>
+          <li><strong>为何合成价值 IC 高达 +0.499（是真实市场的 10 倍）？</strong>因为在 <code>common.py</code> 里，每天价格的随机噪声 <code>noise</code> 是彼此独立重抽的——今天被随机砸便宜的股票，明天噪声一刷新就瞬间回归真底子！真实股市里便宜股票可以继续阴跌整整一年（<a class="xref" href="chapter-14.html">第 14 章</a>套利有限性），真实价值 RankIC 能稳在 +0.03–+0.05 就已谢天谢地。</li>
+          <li><strong>为何合成动量 IC 反而是负的（−0.076）？</strong>恰恰也是同一机制的反面——第 <var>t</var> 天恰好撞上正噪声显得“60 日涨得猛”的股票，未来 20 天正噪声消退反而下跌，表现为<strong>短期反转</strong>！这倒意外贴合真实 A 股月频“短动量常转负”的生态。</li>
+          <li><strong>真进实盘还缺什么？</strong>教学脚本刻意省略了行业与市值中性化、MAD 缩尾、停牌涨跌停可成交性过滤、以及双边交易成本与滑点（将在<a class="xref" href="chapter-16.html">第 16 章</a>与<a class="xref" href="chapter-17.html">第 17 章</a>逐一补齐）。</li>
+        </ol>
+
+        <h2>6. 因子为什么会失效：周期切换与拥挤踩踏警报</h2>
+        <p>
+          再优秀的因子也不是永动机。把单因子或粗糙的多因子直接推上实盘，你会反复撞上三类失效，其中第三类最致命：
+        </p>
+        <ul>
+          <li><strong>宏观体制与风格周期切换</strong>：利率快速上行、经济复苏时，价值股昂首领跑；流动性极度宽松、贴现率归零时，成长泡沫狂欢，价值因子可能连输三年。只要该因子赚的是风险补偿（<a class="xref" href="chapter-14.html">第 14 章</a>），阶段性失效就是它收取溢价的必然代价。</li>
+          <li><strong>阿尔法衰减</strong>：一旦某个纯数据规律写进公开研报或开源模板，海量资金涌入，信息租金迅速被摊薄到交易成本线以下。</li>
+          <li><strong>因子拥挤与流动性踩踏（最凶险！）</strong>：真正把顶级量化机构打到差点清盘的，往往不是因子慢慢失效，而是<strong>全行业拿着高度重合的持仓一起冲向一扇窄门</strong>！历史已经敲响过两次震耳欲聋的警钟：
+            <ul>
+              <li><strong>2007 年 8 月美国量化动荡（Quant Quake）</strong>：次贷危机初露端倪，少数大型多策略基金因信贷资产亏损被迫砍仓降杠杆，结果股票多空组合的机械平仓瞬间触发全华尔街共享同一批价值/动量因子的量化基金连锁爆亏——号称“百万年一遇”的 10 倍标准差回撤在短短三天内爆发，一周后随平仓结束又神奇反弹！</li>
+              <li><strong>2024 年初 A 股微盘股流动性踩踏</strong>：此前数年小微盘叠加量价因子超额耀眼，不少量化指增与中性产品在风格约束过松时悄悄向微盘股漂移（违背了第 2 节严格市值中性化的铁律！）。2024 年 1–2 月市场流动性收紧叠加衍生品去杠杆，微盘股连续集体跌停、流动性彻底枯竭，分散持有上千只股票的组合竟因共同的微盘暴露在两周内回撤 15%–30%！</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">给因子装上“拥挤度雷达”</span>
+          <p>
+            专业风控团队（<a class="xref" href="chapter-19.html">第 19 章</a>）从不等亏钱才反应，而是日常紧盯三盏拥挤警示灯：① <strong>因子估值价差（Valuation Spread）</strong>——当多头组相对空头组的历史估值分位挤到 95% 以上，说明太多钱涌进了同一拥挤交易；② <strong>多头组换手与公私募持仓重合度飙升</strong>；③ <strong>严守行业与市值中性化约束</strong>——拒绝为了短期多赚几个点超额而放松风格暴露，正是躲开 2024 年式踩踏的第一道保命防火墙！
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>因子的本质是每个交易日只用历史可见数据算出的横截面特征向量 <var>f</var><sub>i,t</sub>；六大经典家族（价值、动量/反转、质量、低波、规模、量价流动性）在 A 股呈现出鲜明的“强短期反转、强低波、强换手”特征，价值因子须用 <strong>EP/BP</strong> 规避零点断裂。</li>
+            <li>工业级四步预处理缺一不可：<strong>行业中位数补缺 → MAD 缩尾去极值 → 截面 Z-Score 标准化 → 行业与市值 OLS 回归取残差中性化</strong>，彻底消灭离群点失真与暗中赌行业/赌微盘的隐患。</li>
+            <li><strong>Spearman RankIC</strong> 凭借对秩的运算远比 Pearson IC 抗异常值；A 股实盘单因子 <code>|RankIC| ≈ 0.03 ~ 0.05</code> 已属珍贵，更要紧盯 <strong>ICIR = mean(IC) / std(IC)</strong> 与 <code>|t| &gt; 3.0</code> 门槛。</li>
+            <li><strong>五组分层回测</strong>检验单调性与多头组独立超额（警惕空头驱动型因子）；<strong>IC 衰减半衰期</strong>直接决定调仓频率；等权、ICIR 加权与对称正交化可将弱信号合成稳健强信号。</li>
+            <li>通过逐行拆解 <code>examples/ex01_factors.py</code> 看到：合成世界可跑出严格单调的五组收益（+2.14% → +5.09%），但须清醒区分合成噪声瞬间回归与真实股市漫长偏离，并时刻防范 2007/2024 式因子拥挤踩踏。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：给定 5 只股票（A、B、C、D、E）某日因子值为 [1.0, 2.5, 4.0, 5.5, 7.0]，随后 20 日实际收益率为 [+1%, −2%, +4%, +8%, +5%]。请逐步求秩、名次差平方和并算出精确 Spearman RankIC。</summary>
+            <div class="quiz__a">
+              <p>因子从小到大排序秩为 <code>[1, 2, 3, 4, 5]</code>；未来收益从小到大（−2%、+1%、+4%、+5%、+8%）对应每只股票的秩为 <code>[2, 1, 3, 5, 4]</code>。</p>
+              <p>逐只求秩差 <code>d<sub>i</sub> = [1−2, 2−1, 3−3, 4−5, 5−4] = [−1, +1, 0, −1, +1]</code>，平方和 <code>∑d<sub>i</sub>² = 1 + 1 + 0 + 1 + 1 = 4</code>。</p>
+              <p>代入公式：<code>RankIC = 1 − (6 × 4) / [5 × (25 − 1)] = 1 − 24 / 120 = +0.80</code>。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：某截面 9 只股票的因子值为 [2, 4, 5, 6, 7, 8, 9, 11, 200]。请手算中位数 M、绝对中位差 MAD、正态等价 3 倍缩尾上下界（M ± 3 × 1.4826 × MAD），并与普通“均值 + 3σ”做对比。</summary>
+            <div class="quiz__a">
+              <p><strong>MAD 法</strong>：排序后中位数 <strong><var>M</var> = 7</strong>；9 个绝对偏差 <code>|x − 7|</code> 排序为 <code>[0, 1, 1, 2, 2, 3, 4, 5, 193]</code>，中位数 <strong>MAD = 2</strong>；<code>3 × 1.4826 × 2 = 8.896</code>，上下界为 <strong><code>[−1.90, 15.90]</code></strong>。异常点 200 被稳稳缩尾至 15.90，前 8 只正常股原封不动。</p>
+              <p><strong>普通 3σ 法</strong>：样本均值 28.00、标准差 64.56，上界高达 <code>28.00 + 3 × 64.56 = 221.67</code>，竟然连 200 都抓不住！</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：为什么在 A 股多因子研究里，价值因子几乎一律使用 EP（净利润/市值）和 BP（净资产/市值），而避免直接拿 PE 和 PB 排序打分？</summary>
+            <div class="quiz__a">
+              <p>第一，<strong>消除零点奇点与符号跳变</strong>：当净利润趋近 0 时，微利股 PE 冲向 +∞、微亏股 PE 跳到 −∞，基本面几乎相同的两家公司被撕裂到两端且亏损股会错排到“最低 PE”；改用 EP 后全程连续单调（+10% → +0.01% → −0.01%）。第二，<strong>分布更稳健</strong>：EP/BP 尾部极值远轻于 PE，大幅减轻去极值与标准化失真。第三，<strong>组合可加性</strong>：投资组合的整体盈利收益率等于成分股 EP 按市值加权平均，而 PE 不可直接加权平均。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：现有两个候选月频因子（各测试 36 个月）：因子甲月均 IC = +0.05、月标准差 0.15；因子乙月均 IC = +0.03、月标准差 0.04。分别求两者的月度 ICIR、年化 ICIR 与 t 统计量，实盘应该优先上线哪一个？</summary>
+            <div class="quiz__a">
+              <p><strong>因子甲</strong>：月度 <code>ICIR = 0.05 / 0.15 = 0.333</code>，年化 <code>ICIR = 0.333 × √12 = 1.15</code>，<code>t = 0.333 × √36 = 2.00</code>（刚刚卡在 2.0 边缘，未过现代 3.0 门槛，说明那 0.05 均值很可能夹杂着巨大运气与剧烈回撤）。</p>
+              <p><strong>因子乙</strong>：月度 <code>ICIR = 0.03 / 0.04 = 0.750</code>，年化 <code>ICIR = 0.750 × √12 = 2.60</code>，<code>t = 0.750 × √36 = 4.50</code>（统计高度显著、胜率高、回撤极小）。实盘应毫不犹豫首选<strong>因子乙</strong>——量化赚的是可重复的稳定复利，绝不是过山车！</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          现在你已经亲手打通了因子构建、清洗与检验的全套武器库。可再锋利的因子，只要喂进了一丁点“提前偷看未来”的脏数据，所有漂亮 IC 都会瞬间化为泡影——下一章进入量化工程最严酷的防雷课：<a class="xref" href="chapter-16.html">第 16 章 · 量化数据工程：点时数据与样本切分</a>。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>

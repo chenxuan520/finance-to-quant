@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>第 17 章 · 回测引擎：撮合假设、成本与过拟合 | 从金融零基础到量化研究者</title>
+    <meta name="description" content="核心章节：对比向量化与事件驱动双架构，确立 T+1 撮合与 A 股硬约束，逐行拆解 ex03_lookahead.py 实测净值从 0.785 暴涨至 2.996 的未来函数幻觉，算清换手口径、四档成本压测、资金容量崩塌与 Deflated Sharpe Ratio 多重检验陷阱。" />
+    <link rel="icon" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="assets/book.css" />
+    <link rel="stylesheet" href="assets/diagrams.css" />
+  </head>
+  <body data-chapter="17">
+    <main class="chapter">
+      <div class="chapter__inner">
+        <p class="chapter__eyebrow">第 17 章 · 第四部分 · 量化核心：因子、数据与回测</p>
+        <h1>回测引擎：撮合假设、成本与过拟合</h1>
+
+        <p class="lead">
+          在<a class="xref" href="chapter-16.html">第 16 章</a>把点时数据管道与无泄漏切分打牢之后，策略终于可以开进检验场了。可量化界流传着一句最扎心的忠告：<strong>在电脑屏幕里，几乎人人都是年化 30% 的股神；可一进实盘，九成漂亮回测都会当场现原形。</strong>原因并不神秘——多数人把回测当成了“证明我能赚钱”的修图软件，而不是“尽早枪毙假想法”的证伪实验台。这一章是全书的核心章节，我们把撮合时间线、真实代码里的未来函数、换手与四档成本压测、资金容量天花板、多重检验与折减夏普比率（DSR）一次性拆到见骨，并给你一张能直接拷问任何回测报告的“七问审计清单”。
+        </p>
+
+        <section class="objectives reveal">
+          <h2>读完这一章，你会明白</h2>
+          <ul>
+            <li>为什么专业团队把回测视作<strong>证伪实验台</strong>而非盈利证明？<strong>向量化</strong>与<strong>事件驱动</strong>两大引擎在投研流水线中应如何分工？</li>
+            <li>日频策略为何严禁按收盘价瞬间成交？如何在撮合状态机里完整落实 A 股停牌、涨跌停、百股取整与 T+1 冻结等硬约束？</li>
+            <li>逐行剖析仓库脚本 <code>examples/ex03_lookahead.py</code>：仅仅错写一行数组下标，为何能让一个实盘亏损的策略在回测中摇身一变成“暴利圣杯”？</li>
+            <li>为什么混淆<strong>单边换手与双边换手</strong>会把全年交易成本少算一半？如何用多档成本敏感性压测检验策略的抗滑点韧性？</li>
+            <li>为何一套小资金跑得风生水起的小盘高换手策略，管理规模放大百倍后反而可能由盈转亏？怎样科学估算策略的<strong>资金容量</strong>天花板？</li>
+            <li>反复试错上百组参数后挑出的高夏普方案为何大概率在样本外崩塌？如何借 <strong>Deflated Sharpe Ratio（DSR）</strong>、参数地形与<strong>七问审计清单</strong>识破过拟合？</li>
+          </ul>
+        </section>
+
+        <h2>1. 回测不是“赚钱证明”，而是“证伪实验台”</h2>
+        <p>
+          历史行情只有一条样本路径，而且永远不会原样重演。因此逻辑上讲，<strong>回测永远不可能证明一个策略未来一定赚钱</strong>；它能做的恰恰相反——当你在模拟环境里把延迟成交、跌停锁死、滑点佣金和样本外检验全部拧到最严苛时，如果一个想法连这份考卷都过不去，就可以立刻在电脑里把它枪毙掉，省去实盘交学费的惨痛代价。凡是放宽撮合假设、故意少扣费率、删掉亏钱年份来“美化曲线”的回测，都是在花自己的算力精心诈骗自己。
+        </p>
+
+        <h3>两大架构分工：向量化回测 vs 事件驱动回测</h3>
+        <p>
+          落地写代码时，量化回测引擎主要分两条技术路线：<span class="term">向量化回测（Vectorized Backtest）</span>与<span class="term">事件驱动回测（Event-Driven Backtest）</span>。前者把全市场所有交易日和股票铺成二维矩阵，用数组运算一口气乘出净值；后者把时间拆成逐日或逐笔单向流转的事件状态机，完全照搬实盘下单与清算流程。
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>向量化回测（Vectorized）</th>
+                <th>事件驱动回测（Event-Driven）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>核心计算方式</strong></td>
+                <td>二维矩阵批处理（<code>W.shift(1) * R</code> 按行求和）</td>
+                <td>逐时刻事件循环：行情 → 信号 → 风控 → 订单 → 撮合 → 记账</td>
+              </tr>
+              <tr>
+                <td><strong>运行速度</strong></td>
+                <td class="is-pos">极快（毫秒至秒级，适合扫百组因子）</td>
+                <td>较慢（慢 1～2 个数量级，受状态机循环开销限制）</td>
+              </tr>
+              <tr>
+                <td><strong>未来函数风险</strong></td>
+                <td class="is-neg">较高（漏写一次 <code>.shift(1)</code> 或误用全局统计即全盘泄漏）</td>
+                <td class="is-pos">极低（引擎按时间单向推送当前快照，天然挡住未来）</td>
+              </tr>
+              <tr>
+                <td><strong>路径依赖约束</strong></td>
+                <td>难以精确模拟涨停买不进后的闲置现金、停牌锁仓与追保</td>
+                <td class="is-pos">精确刻画资金账户、百股取整、T+1 冻结、滑点冲击与涨跌停</td>
+              </tr>
+              <tr>
+                <td><strong>实盘代码复用</strong></td>
+                <td>低（上线前几乎必须重写一套交易脚本）</td>
+                <td class="is-pos">高（替换数据源与下单接口即可直连模拟盘与实盘）</td>
+              </tr>
+              <tr>
+                <td><strong>最佳使用阶段</strong></td>
+                <td>单因子 IC／分层初筛（<a class="xref" href="chapter-15.html">第 15 章</a>）与快速想法证伪</td>
+                <td>上线前精算账本、风控压测与实战引擎（<a class="xref" href="chapter-24.html">第 24 章</a>）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 17-1：向量化回测与事件驱动回测的核心差异与工业界分工。</p>
+        </div>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 400" role="img" aria-label="向量化矩阵流与事件驱动状态机双架构对比流程图，标注 T 日收盘信号到 T+1 开盘撮合及账户闭环">
+              <defs>
+                <marker id="bt-arr-b" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#6ac3ff" />
+                </marker>
+                <marker id="bt-arr-g" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+                <marker id="bt-arr-m" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <text x="20" y="26" fill="#eef4ff" font-size="14" font-weight="700">回测引擎双架构对比：向量化矩阵流 vs 事件驱动状态机</text>
+
+              <!-- ===== 上区：向量化矩阵流 ===== -->
+              <rect x="18" y="42" width="724" height="114" rx="12" fill="rgba(106,195,255,0.05)" stroke="rgba(106,195,255,0.3)" stroke-width="1.2" />
+              <text x="32" y="64" fill="#6ac3ff" font-size="12.5" font-weight="700">架构一 · 向量化矩阵流（Vectorized）</text>
+              <text x="726" y="64" text-anchor="end" fill="#8499bd" font-size="11">秒级批处理 · 适合因子初筛 · 难还原盘中路径</text>
+
+              <rect x="32" y="82" width="132" height="56" rx="8" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="98" y="106" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">因子矩阵 X</text>
+              <text x="98" y="125" text-anchor="middle" fill="#b6c5e1" font-size="10.5">维度 T × N</text>
+
+              <line x1="164" y1="110" x2="210" y2="110" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#bt-arr-b)" />
+              <text x="188" y="101" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">shift(1)</text>
+
+              <rect x="216" y="82" width="138" height="56" rx="8" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="285" y="106" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">持仓权重 W</text>
+              <text x="285" y="125" text-anchor="middle" fill="#b6c5e1" font-size="10.5">昨收信号定今仓</text>
+
+              <line x1="354" y1="110" x2="390" y2="110" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#bt-arr-b)" />
+              <text x="374" y="101" text-anchor="middle" fill="#6ac3ff" font-size="12" font-weight="700">⊙</text>
+
+              <rect x="396" y="82" width="136" height="56" rx="8" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.3" />
+              <text x="464" y="106" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">收益矩阵 R</text>
+              <text x="464" y="125" text-anchor="middle" fill="#b6c5e1" font-size="10.5">后复权日收益率</text>
+
+              <line x1="532" y1="110" x2="568" y2="110" stroke="#6ac3ff" stroke-width="1.8" marker-end="url(#bt-arr-b)" />
+              <text x="551" y="101" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">按行求和</text>
+
+              <rect x="574" y="82" width="152" height="56" rx="8" fill="rgba(142,240,209,0.16)" stroke="#8ef0d1" stroke-width="1.4" />
+              <text x="650" y="106" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">净值序列 NAV</text>
+              <text x="650" y="125" text-anchor="middle" fill="#b6c5e1" font-size="10.5">扣除近似换手费率</text>
+
+              <!-- ===== 下区：事件驱动状态机 ===== -->
+              <rect x="18" y="174" width="724" height="210" rx="12" fill="rgba(240,201,106,0.045)" stroke="rgba(240,201,106,0.34)" stroke-width="1.2" />
+              <text x="32" y="196" fill="#f0c96a" font-size="12.5" font-weight="700">架构二 · 事件驱动状态机（Event-Driven）</text>
+              <text x="726" y="196" text-anchor="end" fill="#8499bd" font-size="11">单向时间推进 · 完整现金与撮合状态闭环</text>
+
+              <!-- 隔夜分界线 -->
+              <line x1="372" y1="210" x2="372" y2="326" stroke="#f0c96a" stroke-width="1.4" stroke-dasharray="5 4" />
+              <rect x="314" y="206" width="116" height="20" rx="10" fill="#121d31" stroke="#f0c96a" stroke-width="1" />
+              <text x="372" y="220" text-anchor="middle" fill="#f0c96a" font-size="10" font-weight="700">隔夜边界 T → T+1</text>
+
+              <!-- T 日三步 -->
+              <text x="190" y="232" text-anchor="middle" fill="#6ac3ff" font-size="10.5" font-weight="700">T 日 15:00 收盘后决策</text>
+
+              <rect x="32" y="242" width="90" height="58" rx="8" fill="rgba(106,195,255,0.15)" stroke="#6ac3ff" stroke-width="1.2" />
+              <text x="77" y="267" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">行情快照</text>
+              <text x="77" y="285" text-anchor="middle" fill="#b6c5e1" font-size="10">T 日 PIT 数据</text>
+
+              <line x1="122" y1="271" x2="142" y2="271" stroke="#6ac3ff" stroke-width="1.6" marker-end="url(#bt-arr-b)" />
+
+              <rect x="148" y="242" width="90" height="58" rx="8" fill="rgba(139,123,255,0.18)" stroke="#a99cff" stroke-width="1.2" />
+              <text x="193" y="267" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">信号生成</text>
+              <text x="193" y="285" text-anchor="middle" fill="#b6c5e1" font-size="10">因子／模型打分</text>
+
+              <line x1="238" y1="271" x2="258" y2="271" stroke="#6ac3ff" stroke-width="1.6" marker-end="url(#bt-arr-b)" />
+
+              <rect x="264" y="242" width="88" height="58" rx="8" fill="rgba(240,201,106,0.16)" stroke="#f0c96a" stroke-width="1.3" />
+              <text x="308" y="267" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">风控定仓</text>
+              <text x="308" y="285" text-anchor="middle" fill="#b6c5e1" font-size="10">生成待发委托</text>
+
+              <!-- 跨夜箭头 -->
+              <line x1="352" y1="271" x2="390" y2="271" stroke="#f0c96a" stroke-width="2.2" marker-end="url(#bt-arr-g)" />
+
+              <!-- T+1 日撮合与账本更新 -->
+              <text x="560" y="232" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">T+1 日 09:25／09:30 开盘撮合与清算</text>
+
+              <rect x="396" y="242" width="164" height="76" rx="8" fill="rgba(255,143,163,0.15)" stroke="#ff8fa3" stroke-width="1.4" />
+              <text x="478" y="262" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">撮合引擎（Fill）</text>
+              <text x="478" y="280" text-anchor="middle" fill="#ffd2da" font-size="10">停牌／涨跌停／100 股取整</text>
+              <text x="478" y="297" text-anchor="middle" fill="#ffd2da" font-size="10">T+1 冻结 + 开盘／VWAP 滑点</text>
+              <text x="478" y="311" text-anchor="middle" fill="#b6c5e1" font-size="9.5">扣除佣金与印花税</text>
+
+              <line x1="560" y1="280" x2="584" y2="280" stroke="#8ef0d1" stroke-width="1.8" marker-end="url(#bt-arr-m)" />
+
+              <rect x="590" y="242" width="136" height="76" rx="8" fill="rgba(142,240,209,0.18)" stroke="#8ef0d1" stroke-width="1.5" />
+              <text x="658" y="263" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">现金与持仓更新</text>
+              <text x="658" y="282" text-anchor="middle" fill="#eef4ff" font-size="10">记账真实成交与闲置现金</text>
+              <text x="658" y="300" text-anchor="middle" fill="#b6c5e1" font-size="10">核算 T+1 收盘净值</text>
+
+              <!-- 反馈闭环线 -->
+              <path d="M 658 318 L 658 354 L 77 354 L 77 306" fill="none" stroke="#8ef0d1" stroke-width="1.7" marker-end="url(#bt-arr-m)" />
+              <rect x="208" y="342" width="330" height="24" rx="12" fill="#121d31" stroke="rgba(142,240,209,0.45)" stroke-width="1" />
+              <text x="373" y="358" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">状态闭环推进至次日：昨日锁仓与剩余现金精确延续</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 17-1：向量化回测与事件驱动回测双架构对比。工业界标准流程是用向量化快速筛掉绝大多数无效因子，再让幸存方案在事件驱动状态机里经受真实撮合与成本考验。</p>
+        </div>
+
+        <div class="callout callout--analogy reveal">
+          <span class="callout__title">工业界的标准双引擎工作流</span>
+          <p>
+            不要把两种架构对立起来。成熟量化团队的日常做法是<strong>“向量化粗筛＋事件驱动精算”</strong>：研发初期在向量化框架里一分钟试完几十个因子构想，淘汰掉 95% 没信号的东西；只要决定往实盘推进，就必须送进事件驱动回测引擎重新核算每一笔真实委托与现金账本。
+          </p>
+        </div>
+
+        <h2>2. 撮合时间线与 A 股真实成交约束</h2>
+        <p>
+          事件驱动引擎的核心纪律，是把<strong>决策时刻</strong>与<strong>成交时刻</strong>硬生生劈开：对于日频策略，你只能在 <strong><var>T</var> 日 15:00 收盘并落库后</strong>计算信号与目标仓位，真正的委托成交最早发生在 <strong><var>T</var>+1 日早盘集合竞价开盘价（09:25）</strong>，或者 <strong><var>T</var>+1 日上午开盘后 30 分钟／全天的成交量加权均价（VWAP）</strong>，且买入在成交价上加单边滑点、卖出在成交价上减单边滑点。
+        </p>
+        <p>
+          为什么“<var>T</var> 日收盘算信号、<var>T</var> 日收盘价成交”是回测里最臭名昭著的潜规则漏洞？因为它藏着两重幻觉：第一重是<strong>时间因果倒置</strong>，收盘价在 15:00:00 才尘埃落定，哪怕尾盘 14:57 抢集合竞价也无法精确拿到最终收盘价与完整全天成交量；第二重是<a class="xref" href="chapter-10.html">第 10 章</a>讲过的<strong>买卖价差反噬（Bid-Ask Bounce）</strong>——如果某股最后一笔成交正好砸在买一价导致当日收盘显弱，反转策略按这个买一价“买入”会平白占到一档买不到的廉价便宜，次日哪怕一动不动都会白赚半个价差！
+        </p>
+        <p>
+          此外，把回测搬进 A 股市场（<a class="xref" href="chapter-11.html">第 11 章</a>），撮合状态机里必须硬编码以下五条铁律：
+        </p>
+        <ol>
+          <li><strong>停牌不可交易</strong>：当日成交量为 0 或处于停牌状态的股票，买入和卖出委托一律拒单；已持仓部分锁死在账本中，直至复牌当日才能卖出；</li>
+          <li><strong>涨停不可买入</strong>：一字涨停（开盘价即封死涨停板）或早盘封板且无卖盘成交时，买入订单按“零成交”处理，买不进的钱只能留在现金里，绝不允许按涨停价瞬间满仓成交；</li>
+          <li><strong>跌停不可卖出</strong>：一字跌停时卖单无法出货，账户只能继续满仓硬扛次日补跌，直到某天打开跌停板才能真正止损——2015 年股灾与 2024 年年初微盘股踩踏中，有没有写进这一条，回测最大回撤能差出整整 20 个百分点；</li>
+          <li><strong>100 股取整与碎股误差</strong>：主板和创业板买入必须是 100 股（1 手）整数倍（科创板为 200 股起、1 股递增）。对 50 万元的小资金组合，若想等权分散到 50 只股票（每只仅 1 万元），碰到一只股价 160 元的标的（1 手需 1.6 万元）连最低下单门槛都不够！不写取整规则，小资金回测会严重失真；</li>
+          <li><strong>T+1 卖出冻结</strong>：<var>T</var>+1 日早盘刚买进的股份立即记入 <code>frozen_shares</code>，直到 <var>T</var>+2 日开盘前才转入可卖股数 <code>available_shares</code>，杜绝盘中违规回转。</li>
+        </ol>
+
+        <h2>3. 逐行精讲真实代码：只改一行，净值从 0.785 暴涨到 2.996</h2>
+        <p>
+          光说“未来函数很危险”还不够震撼，我们直接打开本仓库的真实教学脚本 <code>examples/ex03_lookahead.py</code>，亲手跑一遍看数字！脚本调用 <code>common.load_universe()</code> 生成 120 只股票、连续 760 个交易日（约 3.02 年）的行情，每 20 个交易日（月频）挑出排名前 20 的股票等权持有。整个文件不到 60 行，<strong>诚实版与作弊版之间只有一行代码的差别</strong>：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/ex03_lookahead.py · 同一月频策略：不偷看 vs 偷看“明天”一日收益</figcaption>
+          <pre class="code-walk__code"><code>HOLD_NUM = 20
+REBALANCE_EVERY = 20
+WARMUP = 25
+
+def _nav(honest, stocks):
+    by_code = {s.code: s for s in stocks}
+    holdings = {}
+    nav = [1.0]
+    n_days = len(stocks[0].prices) - 1
+    for t in range(1, n_days + 1):
+        day_ret = 0.0
+        if holdings:
+            for code, w in holdings.items():
+                s = by_code[code]
+                day_ret += w * (s.prices[t] / s.prices[t - 1] - 1)     <b class="cw-tag">1</b>
+        nav.append(nav[-1] * (1 + day_ret))
+
+        if t &gt; WARMUP and t % REBALANCE_EVERY == 0 and t + 1 &lt;= n_days: <b class="cw-tag">2</b>
+            if honest:
+                # 只用到 t 为止的动量
+                key = lambda s: s.prices[t] / s.prices[t - 20] - 1     <b class="cw-tag">3</b>
+            else:
+                # 作弊:直接用“明天”的收益排名——回测里最常见的惨剧之一
+                key = lambda s: s.prices[t + 1] / s.prices[t] - 1      <b class="cw-tag">4</b>
+            ranked = sorted(stocks, key=key, reverse=True)
+            holdings = {s.code: 1.0 / HOLD_NUM for s in ranked[:HOLD_NUM]} <b class="cw-tag">5</b>
+    return nav</code></pre>
+          <ol class="code-walk__notes">
+            <li>严格执行<strong>先结算旧持仓、后决定调仓</strong>的顺序：第 <code>t</code> 天的收益由昨天收盘就已经确定好的 <code>holdings</code> 乘以今日涨幅 <code>prices[t] / prices[t - 1] - 1</code> 得到。如果把调仓代码写到算收益之前，全篇都会立刻变成未来函数。</li>
+            <li>前 25 个交易日预热（确保 <code>t - 20</code> 不越界），此后每满 20 个交易日触发一次月频换仓。</li>
+            <li><strong>诚实版</strong>：打分函数 <code>prices[t] / prices[t - 20] - 1</code> 严格只用到了截至第 <code>t</code> 日收盘的过去 20 日动量，没有触碰任何未来下标。</li>
+            <li><strong>偷看未来版</strong>：只把分子分母往前滑了一格，写成了 <code>prices[t + 1] / prices[t] - 1</code>——在调仓日 <code>t</code> 收盘时偷偷瞥了一眼“明天”的收盘价，专挑明天会上涨的前 20 只股票买进！</li>
+            <li>挑出前 20 只等权配置。注：为了把对比焦点纯粹留在 <code>t+1</code> 未来函数上，本例刻意略去了交易成本与次日开盘价成交；在<a class="xref" href="chapter-24.html">第 24 章</a>完整实战引擎里，我们会把 <code>s.opens[t + 1]</code> 撮合与滑点费率全部补齐。</li>
+          </ol>
+        </figure>
+
+        <p>
+          在终端直接执行 <code>python3 examples/ex03_lookahead.py</code>，下面这组实测结果足以让每一个量化初学者铭记终生：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>策略版本</th>
+                <th>复利年化（CAGR）</th>
+                <th>年化波动率</th>
+                <th>最大回撤（MDD）</th>
+                <th>夏普比率</th>
+                <th>3 年终点净值</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>诚实版</strong>（过去 20 日动量）</td>
+                <td class="is-neg">−7.7%</td>
+                <td>18.6%</td>
+                <td class="is-neg">−35.4%</td>
+                <td class="is-neg">−0.57</td>
+                <td class="is-neg">0.785</td>
+              </tr>
+              <tr>
+                <td><strong>偷看未来版</strong>（偷看明日 1 天）</td>
+                <td class="is-pos">+43.9%</td>
+                <td>24.3%</td>
+                <td class="is-pos">−10.9%</td>
+                <td class="is-pos">+1.68</td>
+                <td class="is-pos">2.996</td>
+              </tr>
+              <tr>
+                <td class="is-gold">未来函数制造的纯幻觉</td>
+                <td class="is-gold">+51.6 个百分点</td>
+                <td>+5.7%</td>
+                <td class="is-gold">虚减 24.5 个百分点</td>
+                <td class="is-gold">+2.25</td>
+                <td class="is-gold">虚增至 3.82 倍</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 17-2：运行 <code>python3 examples/ex03_lookahead.py</code> 的真实输出对比（无风险利率统一按 3% 计）。</p>
+        </div>
+
+        <p>
+          请细品这组数字的恐怖之处：作弊版并不是天天开上帝视角，它<strong>每 20 个交易日才调仓一次，每次仅仅偷看了未来第 1 天</strong>（后面 19 天完全盲持）！就凭这每月偷看的一眼，一个实盘要亏掉两成多本金（终点净值 <strong>0.785</strong>、夏普 <strong>−0.57</strong>）的糟糕策略，摇身一变成了年化 <strong>+43.9%</strong>、回撤仅 <strong>−10.9%</strong>、三年翻近三倍（终点净值 <strong>2.996</strong>）的绝世印钞机！排查未来函数没有捷径，永远只有一条铁规：<strong>审查每一个决策时刻的代码，确保它物理上碰不到那一刻之后的任何一条数据。</strong>
+        </p>
+
+        <h2>4. 交易成本账本、换手率口径与四档成本压测</h2>
+        <p>
+          就算你的回测滴水不漏、完全没有未来函数，第二道鬼门关马上就到——<strong>交易成本与换手率</strong>。金融圈里犯错率最高的一笔初等算术，就是把“单边换手”和“双边换手”混在一起，结果把整年交易成本少算了整整一半！
+        </p>
+
+        <h3>先把换手率口径彻底钉死，绝不算错一倍</h3>
+        <p>
+          设你管理一个 100 万元满仓组合，今天决定把手里旧股票<strong>全部卖光</strong>（卖出成交额 100 万元），再用回笼资金<strong>全部买入</strong>一批新股票（买入成交额 100 万元）：
+        </p>
+        <ul>
+          <li><strong>单边换手（One-way Turnover）</strong>：衡量“把组合完整换血了几遍”。刚才这次完整卖旧买新记作 <strong>1 倍（100%）单边换手</strong>，公式为 <code>0.5 × ∑ |w<sub>new</sub> − w<sub>old</sub>|</code>；</li>
+          <li><strong>双边换手（Two-way Turnover）</strong>：衡量“全年买入与卖出成交额之和是平均净值的多少倍”。刚才这次完整卖旧买新发生了 100 万卖出＋100 万买入＝200 万元总成交，记作 <strong>2 倍（200%）双边换手</strong>，公式为 <code>∑ |w<sub>new</sub> − w<sub>old</sub>|</code>。</li>
+        </ul>
+        <p>
+          对照<a class="xref" href="chapter-10.html">第 10 章</a>与<a class="xref" href="chapter-11.html">第 11 章</a>拆过的 A 股费用结构：券商佣金买卖双边约万 1.5～万 2.5，印花税自 2023 年 8 月起仅卖出单边收万 5（折摊到买卖每边为 <strong>0.025%</strong>），加过户费等规费后<strong>显性费率每边约 0.04%～0.05%</strong>；而看不见的隐性大头是<strong>买卖价差与冲击滑点</strong>（中小盘或市价追单时每边动辄万 5～千 1 以上）。本书 <code>examples/common.py</code> 的 <code>apply_cost()</code> 默认采用<strong>单边综合费率万 13（0.13%）</strong>（约万 5 显性费＋万 8 滑点），对应一次完整卖旧买新损耗约 <strong>0.26%（万 26）</strong>。由此得到精确的年化成本拖累公式：
+        </p>
+
+        <div class="mathblock reveal">
+          年化成本拖累 = 年双边成交额倍数 × <var>c</var><sub>单边</sub> = 2 × 年单边完整换仓次数 × <var>c</var><sub>单边</sub>
+          <span class="label">盈亏平衡换手上限：最大年单边换仓次数＝年化毛收益 ÷（2 × <var>c</var><sub>单边</sub>）；切勿对双边成交额再重复乘 2</span>
+        </div>
+
+        <h3>0×／1×／2×／3× 四档成本敏感性压测</h3>
+        <p>
+          实盘里的滑点绝不是常数——牛市放量时滑点小，恐慌暴跌或盘口稀薄时滑点能瞬间翻倍甚至三倍。因此一份合格的回测报告绝不能只贴“扣完万 13”的一行净收益，必须强制汇报 <strong>0×（无费）／1×（基准）／2×（双倍压力）／3×（极端压力）</strong>四档成本下的净表现。对比下面两个策略，高低立判：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>压测档位（单边综合费率）</th>
+                <th>策略 A（低换手多因子）<br />毛超额 12% · 单边 6 倍／年</th>
+                <th>策略 B（高换手周频反转）<br />毛超额 22% · 单边 40 倍／年</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0× 无费基准（0.00%）</td>
+                <td>+12.00%</td>
+                <td class="is-gold">+22.00%（路演最爱展示）</td>
+              </tr>
+              <tr>
+                <td>1× 基准成本（0.13%）</td>
+                <td class="is-pos">+10.44%（损耗 1.56%）</td>
+                <td>+11.60%（利润近乎腰斩）</td>
+              </tr>
+              <tr>
+                <td>2× 压力成本（0.26%）</td>
+                <td class="is-pos">+8.88%（依旧稳健）</td>
+                <td class="is-neg">+1.20%（替券商白打工）</td>
+              </tr>
+              <tr>
+                <td>3× 极端成本（0.39%）</td>
+                <td class="is-pos">+7.32%（扛住黑天鹅）</td>
+                <td class="is-neg">−9.20%（直接打成巨亏！）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 17-3：低换手与高换手策略在四档成本压测下的分化（策略 A 双边换手 12 倍，策略 B 双边换手 80 倍）。</p>
+        </div>
+
+        <p>
+          机构实战里有一条极其硬核的准入红线：<strong>如果一个策略在 2× 基准成本下净超额接近归零或夏普腰斩，就不配拿真钱上实盘</strong>——必须先回到<a class="xref" href="chapter-19.html">第 19 章</a>的组合优化器里加换手惩罚、拉长持仓缓冲区，或者升级拆单执行算法降低冲击，否则实盘里稍遇流动性收紧就会立刻由盈转亏。
+        </p>
+
+        <div class="figure reveal">
+          <div data-lab="backtest-cost"></div>
+          <p class="figure__cap">动手玩：拖动策略毛收益、年换手次数与单边综合费率，观察高换手策略在 5 年期下如何被成本彻底吃穿，以及盈亏平衡的最大换手上限。</p>
+        </div>
+
+        <h2>5. 资金容量（Capacity）：为何 500 万神策略到 5 亿就崩塌</h2>
+        <p>
+          很多个人研究者拿着一份年化 25% 的小盘高换手回测信心满满地幻想：“这套模型管 500 万能赚 25%，将来募 5 个亿岂不是一年稳赚 1.25 亿？”现实会狠狠给这种线性外推上一课——<strong>规模是超额收益最残酷的天敌</strong>。
+        </p>
+        <p>
+          把<a class="xref" href="chapter-10.html">第 10 章</a>学过的订单簿深度与平方根市场冲击规律 <code>Impact ≈ Y · σ · √(Q / ADV)</code> 带进回测就一目了然：为了不把股票硬买到涨停板、也不在出货时把自己砸穿跌停，机构执行风控普遍设置硬性<strong>成交量参与率红线（POV）</strong>——<strong>单只股票当日下单额不得超过该股日均成交额（ADV）的 5%～10%</strong>。
+        </p>
+        <p>
+          我们来手算一个真实感极强的扩容算例：假设一个小盘量价策略等权持有 50 只小市值股票（每只占组合 2%），标的池平均日成交额 <strong>ADV = 4,000 万元</strong>，策略年毛超额 <strong>+20%</strong>，平均每 10 个交易日完成一轮换仓（即年单边换手 <strong>25 倍</strong>、双边成交 <strong>50 倍</strong>），显性费率单边 <strong>0.05%</strong>；在 500 万元小规模下，单边冲击滑点仅 <strong>0.08%</strong>。看看管理规模扩大 10 倍、100 倍后发生什么：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>策略管理规模</th>
+                <th>单股目标仓位（2%）</th>
+                <th>占 ADV 比例（4,000 万）</th>
+                <th>估算单边总费率（显性＋冲击）</th>
+                <th>年化成本拖累（50×双边）</th>
+                <th>净超额收益（毛 20%）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>500 万元</strong></td>
+                <td>10 万元</td>
+                <td class="is-pos">0.25%（隐身成交）</td>
+                <td>0.05% + 0.08% = 0.13%</td>
+                <td>6.50%</td>
+                <td class="is-pos">+13.50%</td>
+              </tr>
+              <tr>
+                <td><strong>5,000 万元</strong></td>
+                <td>100 万元</td>
+                <td>2.50%（冲击 ×√10）</td>
+                <td>0.05% + 0.25% = 0.30%</td>
+                <td>15.00%</td>
+                <td class="is-gold">+5.00%（超六成被吃）</td>
+              </tr>
+              <tr>
+                <td><strong>5 亿元</strong></td>
+                <td>1,000 万元</td>
+                <td class="is-neg">25.0%（击穿 10% 红线！）</td>
+                <td class="is-neg">0.05% + 0.80% = 0.85%</td>
+                <td class="is-neg">42.50%</td>
+                <td class="is-neg">−22.50%（彻底崩塌）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 17-4：同一小盘量价策略随管理规模扩大十倍、百倍后的市场冲击与净超额崩塌算例。</p>
+        </div>
+
+        <p>
+          如果 5 亿元硬要守住 5%～10% 的 ADV 红线，把原本一天买完的 1,000 万元拆成 3～5 天慢慢挂单，那么短周期量价信号的 Alpha 还没等建完仓就已经衰减殆尽。因此工程上常用下式快速估算策略的<strong>硬资金容量上限</strong>：
+        </p>
+        <div class="mathblock reveal">
+          <var>Capacity</var><sub>max</sub> ≈ <span class="frac"><span><var>ρ</var><sub>max</sub> · ADV<sub>中位</sub> · <var>N</var><sub>持仓</sub></span><span><var>δ</var><sub>单日换仓比</sub></span></span>
+          <span class="label">ρ<sub>max</sub> 取 5%～10% 参与上限；单股按 2% 满仓一次性调仓（δ = 1）时，上限约 ρ<sub>max</sub> · ADV ÷ w<sub>单股</sub> = 10% × 4000 万 ÷ 2% = 2 亿元，且远未到达该上限时净超额就已被冲击侵蚀殆尽</span>
+        </div>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">这正是顶级私募“封盘限购”与小资金优势的由来</span>
+          <p>
+            每一套策略都有物理意义上的收益容量上限：沪深 300 偏基本面的低换手指增可以轻松承载数百亿元，而微盘高换手量价策略可能管到三五亿元就开始边际失灵。这也意味着，<strong>几万到几百万的个人研究者反而拥有百亿机构羡慕不来的隐身灵活性</strong>——前提是你老老实实做对数据与成本账本。
+          </p>
+        </div>
+
+        <h2>6. 过拟合、多重检验陷阱与 Deflated Sharpe Ratio</h2>
+        <p>
+          堵死了未来函数、扣足了双倍滑点、算清了资金容量，还有一个比它们都更隐蔽、更符合人性弱点的杀手潜伏在研究流程里——<span class="term">过拟合与多重检验陷阱（Overfitting &amp; Multiple Testing Bias）</span>。
+        </p>
+        <p>
+          设想你在过去 3 年的 A 股历史数据上测试交易规则。第一组均线参数 <code>(5, 20)</code> 亏了钱，你删掉；换 <code>(7, 23)</code> 还是不行，再加一个“成交量放大 1.8 倍”的过滤，微赚；继续尝试不同的止损线、换仓日、因子权重组合……不知不觉间，你在同一段历史数据上反复跑了 <strong><var>N</var> = 100 组甚至 1,000 组</strong>变体，最后只把回测夏普最高的那一组“冠军方案”截了张图，写进研究报告。
+        </p>
+        <p>
+          哪怕你测试的这 <var>N</var> 个策略全都是<strong>真实期望收益为 0 的纯随机抛硬币策略</strong>（毫无 Alpha），只挑出最高分那个冠军来汇报，它的样本内夏普比率也绝不会接近 0！由极值统计理论，对于 <var>N</var> 个互相独立的零 Alpha 策略在 <var>T</var> 年历史上的样本夏普比率，冠军期望最大夏普近似服从如下关系：
+        </p>
+        <div class="mathblock reveal">
+          <var>E</var>[max<sub>1 ≤ <var>k</var> ≤ <var>N</var></sub> SR<sub><var>k</var></sub>] &nbsp;∝&nbsp; √(<span class="frac"><span>2 ln <var>N</var></span><span><var>T</var></span></span>)
+          <span class="label">样本越短（T 小）、试错越多（N 大），纯靠随机噪声刷出的“冠军假夏普”就越惊人</span>
+        </div>
+        <p>
+          把 <var>T</var> = 3 年代进渐近上界 <code>√(2 ln N / T)</code> 感受一下冲击力：只试 <strong>1 次</strong>期望夏普是 <strong>0</strong>；试 <strong>10 次</strong>飙到约 <strong>1.24</strong>；试 <strong>100 次</strong>就飙到 <strong>1.75</strong>（正态极值精确均值也高达约 <strong>1.45</strong>）；试 <strong>1,000 次</strong>更直冲 <strong>2.15</strong>！你什么规律都没发现，仅仅靠算力暴力抽奖，就能从纯白噪声里抽出一条夏普 1.5 以上、看似无懈可击的假圣杯——而只要把它放进样本外，真实期望立刻打回原形 <strong>0</strong>！
+        </p>
+
+        <h3>华尔街经典警钟：鲍威尔“Good Afternoon”开场白伪信号</h3>
+        <p>
+          为了警醒这种把巧合当规律的<span class="term">数据窥探偏差（Data Snooping）</span>，华尔街交易员圈里流传着一个令人拍案叫绝的反讽段子：美联储主席杰罗姆·鲍威尔（Jerome Powell）每次主持 FOMC 利率决议新闻发布会，几乎都会用一句礼貌的 “Good afternoon.” 开场。有人把某段时期内他说完 “Good afternoon” 之后几分钟标普 500 指数的涨跌、甚至他当天领带的颜色与语速停顿，拿去和美股收益率做数据挖掘，硬生生凑出过胜率超 80%、夏普爆表的“鲍威尔开场白交易策略”！可稍有常识就知道，市场波动来自利率点阵图与通胀预期，绝不是那两个英文单词施了魔法。只要你在一个有限样本里试的特征、时间起点和参数组合足够多，哪怕拿太阳黑子周期、或者南美洲黄油产量，都能拟合出漂亮的历史净值曲线。
+        </p>
+
+        <h3>专业解法：折减夏普比率（DSR）与“高原 vs 孤峰”检验</h3>
+        <p>
+          为了拆穿多重检验制造的泡沫，数学家戴维·贝利（David Bailey）与马科斯·洛佩斯·德·普拉多（Marcos López de Prado）在 2014 年提出了工业界广泛采纳的<span class="term">折减夏普比率（Deflated Sharpe Ratio，DSR）</span>。普通夏普比率检验的是“观测夏普是否显著大于 0”，暗地里假装你这辈子只测试过这 1 个策略；而 <strong>DSR</strong> 干了两件铁面无私的事：
+        </p>
+        <ul>
+          <li><strong>动态抬高及格线</strong>：把零假设门槛从 <code>0</code> 抬高到你在尝试了 <var>N</var><sub>eff</sub> 个独立变体后、纯靠运气本就该抽到的期望最大夏普 <code>SR*</code>；</li>
+          <li><strong>修正肥尾与样本长度误差</strong>：把收益分布的偏度 <var>γ</var><sub>3</sub>、峰度 <var>γ</var><sub>4</sub> 与观测长度 <var>T</var> 纳入夏普估计值的标准误分母，算出当前夏普真正超越 <code>SR*</code> 的置信概率（通常要求 <strong>DSR ≥ 0.95</strong> 才视为统计有效）。</li>
+        </ul>
+        <p>
+          直白地说：别人凭扎实的经济学逻辑只测 1 次做出夏普 1.3，DSR 轻松过关；你偷偷遍历了 500 组参数才挑出一个夏普 1.6，DSR 会当场判定它大概率只是噪声抽奖。因此，<strong>如实记录每一次失败试验的完整日志</strong>，是量化研究者对抗自我欺骗的职业底线。
+        </p>
+        <p>
+          除了 DSR，上线前还必须画出核心参数的二维敏感性热力图，辨清你找到的到底是<strong>孤峰（Spike）</strong>还是<strong>高原（Plateau）</strong>：如果只在 <code>(7, 23)</code> 这一格夏普高达 2.2，把参数微调 1 天变成 <code>(6, 23)</code> 或 <code>(8, 23)</code> 立刻坠落到 0.3，那是典型的噪声刻舟求剑；真正稳健的规律一定表现为一片宽广平滑的高原——从 <code>(5, 20)</code> 到 <code>(10, 30)</code> 整片区域夏普都稳稳站住 1.1～1.3，即便未来市场节拍略微漂移，策略也能从容应对。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 416" role="img" aria-label="参数敏感性孤峰过拟合与高原稳健地形等高线对比图，以及样本内与样本外夏普断崖示意图">
+              <defs>
+                <marker id="pf-arr-r" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#ff8fa3" />
+                </marker>
+                <marker id="pf-arr-m" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+              </defs>
+
+              <text x="20" y="26" fill="#eef4ff" font-size="14" font-weight="700">参数敏感性地形（孤峰 vs 高原）与样本内外夏普断崖</text>
+
+              <!-- ===== 左上：孤峰（过拟合） ===== -->
+              <rect x="20" y="42" width="346" height="186" rx="10" fill="rgba(255,143,163,0.04)" stroke="rgba(255,143,163,0.32)" stroke-width="1.2" />
+              <text x="34" y="63" fill="#ff8fa3" font-size="12.5" font-weight="700">① 孤峰地形（典型过拟合）</text>
+
+              <!-- 坐标轴 -->
+              <line x1="60" y1="196" x2="342" y2="196" stroke="#46587a" stroke-width="1.3" />
+              <line x1="60" y1="78" x2="60" y2="196" stroke="#46587a" stroke-width="1.3" />
+              <text x="342" y="214" text-anchor="end" fill="#8499bd" font-size="10.5">参数 p₁（如短期窗口）</text>
+              <text x="34" y="92" fill="#8499bd" font-size="10.5">p₂</text>
+
+              <!-- 孤峰等高线（极窄尖峰） -->
+              <ellipse cx="176" cy="136" rx="44" ry="26" fill="rgba(255,143,163,0.08)" stroke="#6f4860" stroke-width="1.1" />
+              <ellipse cx="176" cy="136" rx="25" ry="15" fill="rgba(255,143,163,0.18)" stroke="#ff8fa3" stroke-width="1.3" />
+              <ellipse cx="176" cy="136" rx="10" ry="6.5" fill="#f0c96a" stroke="#ff8fa3" stroke-width="1.5" />
+
+              <line x1="186" y1="130" x2="232" y2="102" stroke="#f0c96a" stroke-width="1.3" stroke-dasharray="3 3" />
+              <text x="236" y="98" fill="#f0c96a" font-size="11" font-weight="700">窄尖峰 SR = 2.20</text>
+              <text x="236" y="114" fill="#ff8fa3" font-size="10.5">邻格微调立刻坠崖</text>
+              <text x="72" y="184" fill="#8499bd" font-size="10.5">周围大片低分冷区（SR ≈ 0.2）</text>
+
+              <!-- ===== 右上：高原（稳健） ===== -->
+              <rect x="394" y="42" width="346" height="186" rx="10" fill="rgba(142,240,209,0.04)" stroke="rgba(142,240,209,0.32)" stroke-width="1.2" />
+              <text x="408" y="63" fill="#8ef0d1" font-size="12.5" font-weight="700">② 高原地形（稳健结构规律）</text>
+
+              <!-- 坐标轴 -->
+              <line x1="434" y1="196" x2="716" y2="196" stroke="#46587a" stroke-width="1.3" />
+              <line x1="434" y1="78" x2="434" y2="196" stroke="#46587a" stroke-width="1.3" />
+              <text x="716" y="214" text-anchor="end" fill="#8499bd" font-size="10.5">参数 p₁（如短期窗口）</text>
+              <text x="408" y="92" fill="#8499bd" font-size="10.5">p₂</text>
+
+              <!-- 宽阔高原等高线 -->
+              <ellipse cx="576" cy="136" rx="116" ry="50" fill="rgba(106,195,255,0.09)" stroke="#4c78a8" stroke-width="1.1" />
+              <ellipse cx="576" cy="136" rx="88" ry="38" fill="rgba(142,240,209,0.14)" stroke="#6ac3ff" stroke-width="1.3" />
+              <ellipse cx="576" cy="136" rx="58" ry="24" fill="rgba(142,240,209,0.28)" stroke="#8ef0d1" stroke-width="1.6" />
+              <text x="576" y="133" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">宽阔高原</text>
+              <text x="576" y="149" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">SR ≈ 1.1～1.3</text>
+              <text x="710" y="186" text-anchor="end" fill="#8ef0d1" font-size="10.5">大片邻域稳定有效</text>
+
+              <!-- ===== 下方：IS vs OOS 夏普断崖对照 ===== -->
+              <rect x="20" y="244" width="720" height="158" rx="10" fill="rgba(255,255,255,0.025)" stroke="#2a3e63" stroke-width="1.2" />
+              <text x="36" y="266" fill="#eef4ff" font-size="12.5" font-weight="700">③ 样本内（IS）vs 样本外（OOS）夏普断崖对比</text>
+
+              <!-- 参考横线与 0 轴（scale: 1 SR = 34px, 0轴在 y=362） -->
+              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
+                <line x1="74" y1="294" x2="714" y2="294" />
+                <line x1="74" y1="328" x2="714" y2="328" />
+              </g>
+              <line x1="74" y1="362" x2="714" y2="362" stroke="#46587a" stroke-width="1.5" />
+              <g fill="#8499bd" font-size="10.5" text-anchor="end">
+                <text x="66" y="298">2.0</text>
+                <text x="66" y="332">1.0</text>
+                <text x="66" y="366">0.0</text>
+              </g>
+
+              <!-- 左柱群：孤峰过拟合 -->
+              <rect x="120" y="287" width="66" height="75" rx="5" fill="rgba(240,201,106,0.75)" />
+              <text x="153" y="281" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">IS +2.20</text>
+
+              <rect x="274" y="362" width="66" height="8" rx="3" fill="rgba(255,143,163,0.85)" />
+              <text x="307" y="352" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">OOS −0.15</text>
+
+              <line x1="192" y1="294" x2="268" y2="354" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#pf-arr-r)" />
+              <rect x="195" y="311" width="70" height="20" rx="6" fill="#121d31" stroke="#ff8fa3" stroke-width="1" />
+              <text x="230" y="325" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">断崖崩塌！</text>
+              <text x="230" y="392" text-anchor="middle" fill="#b6c5e1" font-size="11">孤峰策略（过度调参／多重检验冠军）</text>
+
+              <!-- 右柱群：高原稳健 -->
+              <rect x="462" y="319.5" width="66" height="42.5" rx="5" fill="rgba(106,195,255,0.75)" />
+              <text x="495" y="313" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">IS +1.25</text>
+
+              <rect x="612" y="328.7" width="66" height="33.3" rx="5" fill="rgba(142,240,209,0.78)" />
+              <text x="645" y="322" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">OOS +0.98</text>
+
+              <line x1="534" y1="323" x2="606" y2="331" stroke="#8ef0d1" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#pf-arr-m)" />
+              <text x="570" y="312" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">温和衰减</text>
+              <text x="570" y="392" text-anchor="middle" fill="#b6c5e1" font-size="11">高原策略（清晰经济逻辑＋宽参数带）</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 17-2：参数敏感性“孤峰 vs 高原”等高线对照及样本内外夏普表现。回测里应该果断放弃孤峰 2.20 的诱惑，选择宽阔高原中央 1.25 的稳健方案。</p>
+        </div>
+
+        <div class="figure reveal">
+          <div data-lab="lookahead"></div>
+          <p class="figure__cap">动手玩：拖动“尝试的纯随机策略数量 N”（真实期望收益全部为 0！），点击重新抽样，亲眼看样本内挑出的冠军策略如何轻松刷出高夏普，而一进入样本外立刻露馅。</p>
+        </div>
+
+        <h2>7. 审查任何回测报告的“七问审计清单”</h2>
+        <p>
+          无论以后审查的是你自己刚跑通的策略、同事提交的因子研究，还是机构发来的私募路演 PPT，拿出下面这七道拷问逐条核对——任何一条答不上来或含糊其辞，这份回测的可信度就必须立刻打上大大的问号：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>审计关卡</th>
+                <th>核心拷问</th>
+                <th>最常见藏雷点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>一问数据 PIT</strong></td>
+                <td>财报是否按公告日对齐、未覆写重述？股票池含退市股与剔除股吗？</td>
+                <td>按报告期回填财报；用今日指数名单倒推十年（幸存者偏差，<a class="xref" href="chapter-16.html">第 16 章</a>）</td>
+              </tr>
+              <tr>
+                <td><strong>二问样本外切分</strong></td>
+                <td>有没有从未碰过调参的保险柜样本外？多日标签做 Purge／Embargo 了吗？</td>
+                <td>把全样本调参后的表现当成“历史回测”；误用随机 K-Fold 交叉验证</td>
+              </tr>
+              <tr>
+                <td><strong>三问撮合与四档压测</strong></td>
+                <td>是否按 T+1 开盘／VWAP＋停牌涨跌停＋百股取整？给出了 0×／1×／2×／3× 费用表吗？</td>
+                <td>用 T 日收盘价零滑点成交；只报无费毛收益或漏算双边换手一半成本</td>
+              </tr>
+              <tr>
+                <td><strong>四问换手与容量</strong></td>
+                <td>单边／双边换手口径清不清楚？目标资金规模下单股占 ADV 是否 ≤ 5%～10%？</td>
+                <td>用小微盘高换手策略的 500 万模拟曲线，去募 5 亿元资金</td>
+              </tr>
+              <tr>
+                <td><strong>五问分年度与风格归因</strong></td>
+                <td>漂亮总年化是年年稳赚，还是只靠某一年极端牛市或押宝小微盘撑出来的？</td>
+                <td>去掉表现最好的一年就变亏损；90% 超额其实来自未对冲的市值风格暴露</td>
+              </tr>
+              <tr>
+                <td><strong>六问敏感性与试验次数</strong></td>
+                <td>核心参数在二维热力图上处于高原还是孤峰？一共试过多少组方案（DSR 过关吗）？</td>
+                <td>遍历上千组规则只展示冠军；参数偏离一格收益瞬间腰斩</td>
+              </tr>
+              <tr>
+                <td><strong>七问基准匹配度</strong></td>
+                <td>回测用的业绩比较基准，与股票池的市值和风格重心真的匹配吗？</td>
+                <td>买全市场小盘股却拿大盘沪深 300 算超额，把小盘 Beta 伪装成 Alpha（<a class="xref" href="chapter-20.html">第 20 章</a>）</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 17-5：量化回测报告“七问审计清单”——上实盘前逐项签字放行。</p>
+        </div>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">看到夏普超过 3 的日频股票回测，第一反应是什么？</span>
+          <p>
+            新手的第一反应是开香槟算财务自由倒计时；老手的第一反应是立刻拉响红色警报、打开调试器查 Bug！在充分竞争的股票日频市场，真实扣费后能稳定跑出夏普 1.5～2.0 已属顶尖机构水准。<strong>只要一条曲线好得像童话，先默认它在某处藏了未来函数、错算成本或幸存者偏差</strong>——养成这个肌肉记忆，能替你守住一辈子的本金。
+          </p>
+        </div>
+
+        <section class="summary reveal">
+          <h2>小结</h2>
+          <ul>
+            <li>回测的真正使命是<strong>证伪</strong>而非包装收益；工业界常用<strong>向量化回测</strong>秒级初筛因子，再用<strong>事件驱动回测</strong>精确还原现金、撮合与路径依赖状态。</li>
+            <li>日频撮合严守 <strong>T 日收盘算信号 → T+1 开盘／VWAP 加滑点成交</strong>，并把停牌拒单、涨停不可买、跌停不可卖、100 股取整与 T+1 冻结全部写进状态机。</li>
+            <li>仓库实测 <code>examples/ex03_lookahead.py</code> 证明：仅把 <code>prices[t]/prices[t-20]</code> 错写成 <code>prices[t+1]/prices[t]</code>，每月偷看一天就能把年化 <strong>−7.7%</strong>（净值 <strong>0.785</strong>）伪造成年化 <strong>+43.9%</strong>（净值 <strong>2.996</strong>）。</li>
+            <li>完整卖旧买新一次＝<strong>1 倍单边换手＝2 倍双边成交额</strong>；年化成本拖累＝双边换手倍数 × 单边综合费率；策略上线前必做 <strong>0×／1×／2×／3× 四档成本压测</strong>，2× 成本下必须依然站得住。</li>
+            <li>资金容量受单股日成交额参与率（<strong>ADV 5%～10%</strong>）与平方根市场冲击约束，小盘高换手策略从 500 万扩到 5 亿时超额可能彻底崩塌。</li>
+            <li>多重检验下从 <var>N</var> 个纯随机策略挑冠军的期望最大夏普 <strong>∝ √(2 ln N / T)</strong>；防过拟合必须依靠诚实试验日志、<strong>Deflated Sharpe Ratio（DSR）</strong>、参数<strong>高原检验</strong>与“七问审计清单”。</li>
+          </ul>
+        </section>
+
+        <h2>动手与思考</h2>
+        <div class="quiz reveal">
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 1：某股票周频策略年化毛超额为 16%，每周发生 30% 单边换手（一年按 50 个交易周计），单边综合基准费率为 0.13%。请分别算出 1×、2×、3× 成本下的年化净超额，以及刚好盈亏平衡的最高单边费率。</summary>
+            <div class="quiz__a">
+              <p>先钉死换手口径：年单边换手＝<code>30% × 50 = 15 倍</code>，对应<strong>年双边成交额＝<code>2 × 15 = 30 倍</code></strong>！切忌漏乘 2。</p>
+              <p>代入年化成本拖累＝<code>30 × c<sub>单边</sub></code>：</p>
+              <ul>
+                <li>1× 基准成本（0.13%）：拖累 <code>30 × 0.13% = 3.90%</code>，净超额＝<strong>+12.10%</strong>；</li>
+                <li>2× 压力成本（0.26%）：拖累 <code>7.80%</code>，净超额＝<strong>+8.20%</strong>（依然扎实）；</li>
+                <li>3× 极端成本（0.39%）：拖累 <code>11.70%</code>，净超额＝<strong>+4.30%</strong>；</li>
+                <li>盈亏平衡最高单边费率＝<code>16% ÷ 30 ≈ 0.533%</code>（约单边万 53）。</li>
+              </ul>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 2：为什么用 T 日收盘价算选股信号，同时在回测里按 T 日收盘价瞬间成交，本质上暗藏两重未来函数与微结构幻觉？</summary>
+            <div class="quiz__a">
+              <p>第一重是<strong>时间因果未来函数</strong>：T 日收盘价和全天成交量在 15:00 收市后才最终确定，此时盘面已关闭，实盘绝不可能穿越回 15:00 按该价格买进几百只股票，这种写法偷吃了 <code>Close[T] → Open[T+1]</code> 之间不可成交的隔夜跳空。</p>
+              <p>第二重是<strong>微结构价差反噬</strong>：若选股信号包含当日涨跌幅（如短期反转因子），收在买一价的股票天然显得跌得更惨，按该收盘价成交等于白捡了一档实盘根本买不到的廉价报价；一旦改用 T+1 开盘价或 VWAP 加滑点成交，这类伪收益立刻蒸发。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 3：你在二维参数平面扫描了某趋势策略的快慢均线组合：方案甲在 <code>(8, 21)</code> 处跑出全场最高夏普 2.15，但周围 <code>(7, 21)</code>、<code>(9, 21)</code>、<code>(8, 20)</code> 的夏普跌至 0.25～0.40；方案乙在 <code>(10, 40)</code> 附近整片 <code>[8..14] × [35..50]</code> 区域的夏普都稳定在 1.15～1.30。实盘应该选哪一个？为什么？</summary>
+            <div class="quiz__a">
+              <p>毫不犹豫选择<strong>方案乙（高原）</strong>，果断抛弃方案甲（孤峰）。</p>
+              <p>方案甲的 2.15 只是在历史样本的偶然噪声点上“精准卡位”形成的孤峰，只要未来市场的波动节拍变化一两天，真实表现就会迅速坠落回邻域的 0.3 甚至亏损；方案乙代表宽容度极高的参数高原，说明背后捕捉到的是稳健持久的趋势结构规律，样本外衰减温和可控。</p>
+            </div>
+          </details>
+          <details class="quiz__item">
+            <summary class="quiz__q">问题 4：有人向你兜售一份 A 股小盘月频量化回测报告，宣传页醒目写着“近十年年化 28%、夏普 2.6、最大回撤仅 −6%、跑赢沪深 300 每年 23%”。请对照本章七问审计清单，列出一份至少 5 项的一线排雷清单。</summary>
+            <div class="quiz__a">
+              <p>面对“好得像童话”的小盘高夏普报告，优先从以下五处下刀排查：</p>
+              <ol>
+                <li><strong>查幸存者偏差与退市股</strong>：股票池是不是用“今日仍在市的小盘股”回测十年，把所有暴雷退市股自动抹掉了？</li>
+                <li><strong>查基准错配</strong>：买的是小盘股却拿大盘沪深 300 算超额，换成中证 1000 或中证 2000 基准后，所谓 23% 超额还剩多少？</li>
+                <li><strong>查撮合与涨跌停</strong>：−6% 的最大回撤极反常（2018 熊市与 2024 年初小微盘单月跌幅就超 20%），极可能藏有财报报告期未来函数、按 T 日收盘成交，或忽略了一字跌停卖不出的锁仓亏损；</li>
+                <li><strong>查换手口径与四档成本</strong>：小盘股滑点极重，要求对方展示 2×、3× 费用压测及单股 ADV 参与率上限下的真实容量；</li>
+                <li><strong>查样本外与试验次数</strong>：索要最近 1～2 年完全未参与调参的样本外净值与参数敏感性热力图，排查多重检验过拟合。</li>
+              </ol>
+            </div>
+          </details>
+        </div>
+
+        <p class="muted">
+          手握点时数据（第 16 章）与严苛回测审计框架（本章），你已经拥有了过滤 95% 量化幻觉的护城河。接下来我们把更强大的非线性建模工具请上舞台——<a class="xref" href="chapter-18.html">第 18 章 · 量化里的机器学习：线性、树与深度模型</a>，看看在极低信噪比的金融市场里，线性回归、梯度提升树与神经网络各自该怎么用才不会沦为高级过拟合器。
+        </p>
+      </div>
+    </main>
+
+    <script src="assets/book.js" defer></script>
+    <script src="assets/labs.js" defer></script>
+  </body>
+</html>
