@@ -2,8 +2,8 @@
 
 ## 1. 新版书籍架构（Source of Truth）
 
-- **每章是独立手写语义 HTML**：`docs/finance-book/chapter-00.html` ~ `chapter-27.html`（共 28 章），搭配独立页面 `index.html`、`glossary.html`、`about.html` 与静态资源 `assets/book.css`、`assets/diagrams.css`、`assets/book.js`、`assets/labs.js`、`assets/favicon.svg`。
-- **不再存在旧版 Python 生成器**：严禁引入集中式文本/HTML 批量拼接脚本或构建期正则自动包 `class="hl"` / `class="num"`。所有章节正文、SVG 图解、公式块（`.mathblock`）、表格与交互实验台挂载点（`data-lab="..."`）均直接在对应 `.html` 中维护；`docs/finance-book/assets/book.js` 的 `CHAPTERS` 清单必须与 28 章及 `<body data-chapter="N">` 保持严格一致。
+- **每章是独立手写语义 HTML**：`docs/finance-book/chapter-00.html` ~ `chapter-29.html`（共 30 章，含第七部分三篇番外：第 27 章《国家为什么有穷有富》、第 28 章《危机四百年》、第 29 章《个人金融底盘》），搭配独立页面 `index.html`、`glossary.html`、`about.html`（全站共 33 个 HTML 页面）与静态资源 `assets/book.css`、`assets/diagrams.css`、`assets/book.js`、`assets/labs.js`、`assets/favicon.svg`。
+- **不再存在旧版 Python 生成器**：严禁引入集中式文本/HTML 批量拼接脚本或构建期正则自动包 `class="hl"` / `class="num"`。所有章节正文、SVG 图解、公式块（`.mathblock`）、表格与交互实验台挂载点（`data-lab="..."`）均直接在对应 `.html` 中维护；`docs/finance-book/assets/book.js` 的 `CHAPTERS` 清单必须与 30 章及 `<body data-chapter="N">` 保持严格一致。
 - **Python 兼容性**：`docs/finance-book/tools/` 下全部脚本与 `examples/` 教学代码仅依赖 Python 标准库，且 **100% 兼容系统 Python 3.7+（`/usr/bin/python3`）与 CI / uv Python 3.12**（禁止使用 3.8+ 海象运算符 `:=`、3.9+ `str.removeprefix`、无 `from __future__ import annotations` 保护的 PEP 585 运行时泛型注解等高版本语法）。
 - **外部构建兼容入口**：`~/self/edgeone-books/scripts/build.sh` 与 `.github/workflows/deploy.yml` 统一调用 `python3 docs/finance-book/tools/build_book.py`，该脚本负责核对清单、生成 `docs/finance-book/sitemap.xml` 与 `docs/finance-book/robots.txt`，并串联执行全部静态门禁。
 

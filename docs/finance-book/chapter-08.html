@@ -555,6 +555,35 @@ print("平价校验 C - P =", round(call["price"] - put["price"], 4),
           若持续把期权做 Delta 中性对冲拿到到期，累计盈亏本质上正比于 <code>½·Γ·S²·(RV² − IV²)</code> 的时间积分：<strong>买方赌已实现波动率 RV &gt; 隐含波动率 IV</strong>，<strong>卖方收割长期 IV &gt; RV 的波动率风险溢价（VRP）</strong>。
         </p>
 
+        <h3>案例复盘：2021 年 GameStop（GME）——散户买虚值期权如何把小火苗吹成火墙（Gamma Squeeze）</h3>
+        <p>
+          上面我们用一道小算术看清了单张期权的负 Gamma 杀伤力；把这套机制放大到全市场数十万张合约的盘口级别，就上演了 2021 年 1 月震撼华尔街的 <strong>GameStop（GME）</strong>史诗级行情。短短不到一个月，这家连年亏损的实体游戏零售商股价从年初不足 <strong>20 美元</strong>狂飙至 1 月 28 日盘中最高 <strong>483 美元</strong>（涨幅超 20 倍），堪称教科书级的<span class="term">伽马挤压（Gamma Squeeze）</span>与<span class="term">逼空（Short Squeeze）</span>双重正反馈踩踏。整条链条环环相扣：
+        </p>
+        <ol>
+          <li>
+            <strong>散户集结扫货短期虚值看涨期权（OTM Call）</strong>：大批散户在 Reddit 等社交论坛集结，没有只用全额资金买正股，而是专挑权利金极低、数天内到期的短期深度虚值看涨期权集中买入（例如股价仅 40 美元时狂扫行权价 60 美元、80 美元乃至 100 美元的周度 Call），用极小本金撬动了海量名义股本敞口。
+          </li>
+          <li>
+            <strong>期权做市商被动卖出海量 Call，背上巨额负 Gamma</strong>：把这些期权源源不断卖给散户的对手盘，主要是负责提供盘口流动性的<strong>期权做市商（Market Maker）</strong>。做市商不赌单边方向，只赚价差与波动率溢价，但海量卖出短期虚值 Call 使其交易台账瞬间背上极高的<strong>负 Gamma（−Γ）</strong>风险敞口。
+          </li>
+          <li>
+            <strong>标的微涨引发 Delta 跃升，迫使做市商机械追高买正股</strong>：用一笔简化的对冲台账看清“风险如何逼着交易员追涨”——假设做市商合计卖出对应 <strong>100 万股</strong>的短期 60 美元 Call：当正股报 40 美元时，合约深度虚值、Delta 仅约 <strong>0.10</strong>，做市商只需在二级市场买入 <strong>10 万股</strong>正股即可保持 Delta 中性；可当散户买盘把股价推至 60 美元（跃入平值）时，短期期权巨大的 Gamma 让 Delta 迅速飙升至 <strong>0.55</strong>，做市商为了不被打穿方向敞口，被迫在盘口<strong>追高再扫入 45 万股</strong>正股；若股价继续冲到 80 美元、Delta 升至 <strong>0.90</strong>，做市商还得再追买 <strong>35 万股</strong>！
+          </li>
+          <li>
+            <strong>正反馈失控：Gamma Squeeze 引爆高空头仓位回补（Short Squeeze）</strong>：做市商不计价格的机械对冲买盘，把正股进一步推向更高行权价的虚值 Call 区域，点亮新一轮 Delta 追买；与此同时，GME 当时因反复转融券做空，<strong>空头持仓占流通股比例（Short Interest）超过 100%</strong>（峰值一度约 140%），股价数倍飙升瞬间击穿多家对冲基金（如梅尔文资本）的保证金风控线，迫使空头在二级市场不计成本市价买股平仓。做市商负 Gamma 追买与空头被迫回补两股刚性买盘共振，把一颗小火苗彻底吹成席卷全市场的火墙。
+          </li>
+          <li>
+            <strong>狂欢后的惨烈收场：天价 IV 遭遇断崖式 IV Crush</strong>：在情绪最癫狂的顶点，GME 短期期权的<strong>隐含波动率（IV）被推升至 500%～800% 以上的极端天价</strong>，一张高行权价周度 Call 的时间价值贵得惊人。随后部分券商限制开仓、情绪与流动性急退，股价从 483 美元高点迅速腰斩再腰斩回落至 40～50 美元区间，IV 同步断崖塌缩。在高位追高买入虚值 Call 的接盘者，瞬间同时挨下<strong>方向暴跌（Delta）＋ 波动率坍塌（Vega / IV Crush）＋ 末日时间归零（Theta）</strong>三记重锤，短短数日权利金几近归零。
+          </li>
+        </ol>
+
+        <div class="callout callout--note reveal">
+          <span class="callout__title">Gamma 留给量化风控的深层教训</span>
+          <p>
+            GME 事件最直观地揭示了非线性衍生品的风险本质：<strong>头寸风险不是静态表格里的一个数字，而是价格移动时系统被迫继续交易的反馈回路。</strong>若风控或回测模型只按开仓那一瞬的静态 Delta 估量敞口，却忽略二阶 <strong>Gamma</strong> 触发的动态再对冲冲击与高空头拥挤度，就像只测了火柴点燃前的室温，便断言整栋大楼绝不会起火。
+          </p>
+        </div>
+
         <h2>6. 解剖结构性产品：雪球（Snowball）的真实齿轮</h2>
         <p>
           拿刚学过的期权积木，直接拆解过去几年风靡财富管理市场、又在 2024 年初引发剧烈震动的<span class="term">雪球结构（Snowball）</span>。
@@ -630,7 +659,7 @@ print("平价校验 C - P =", round(call["price"] - put["price"], 4),
             <li>未到期期权价值 = 内在价值 + 时间价值；时间价值源自非线性凸性截断下行风险的选择权溢价，在平值（<var>S</var> = <var>K</var>）处达到最高峰。</li>
             <li>由“买 Call + 卖 Put = 合成期货多头”的无套利构造，直接推导出看涨—看跌平价公式 <var>C</var> − <var>P</var> = <var>S</var><sub>0</sub> − <var>K</var>·e<sup>−<var>rT</var></sup>。</li>
             <li>Black-Scholes 模型靠动态 Delta 对冲消去了标的预期收益率 <var>μ</var>，令波动率 <var>σ</var> 成为唯一未知变量；盘面反解出的隐含波动率（IV）是期权报价语言，左高右低的偏斜反映市场对暴跌肥尾的恐惧。</li>
-            <li>五大希腊字母刻画了风险博弈：买方付负 Theta 换正 Gamma 与正 Vega（赌 RV &gt; IV），卖方收正 Theta 与波动率溢价却扛负 Gamma 爆炸风险。</li>
+            <li>五大希腊字母刻画了风险博弈：买方付负 Theta 换正 Gamma 与正 Vega（赌 RV &gt; IV），卖方收正 Theta 与波动率溢价却扛负 Gamma 爆炸风险；2021 年 GME 行情中，散户狂买虚值 Call 倒逼做市商追高对冲、叠加超高空头回补与高位 IV Crush，正是 Gamma 动态反馈链的极端样本。</li>
             <li>雪球本质是卖出带敲出条件的向下敲入看跌期权；高票息来自卖左尾期权、吃期货贴水与放弃暴涨上限，密集敲入区会因交易台对冲盘逆转放大下跌波动。</li>
           </ul>
         </section>

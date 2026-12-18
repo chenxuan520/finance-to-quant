@@ -8,9 +8,9 @@ build_book.py — 电子书 (docs/finance-book) 构建验证与站点索引生�
   100% 兼容系统 Python 3.7+ 与 CI Python 3.12。
 
 职责:
-  1. 校验 28 个手写章节 (chapter-00.html ~ chapter-27.html)、index.html、
-     glossary.html、about.html 与核心静态资源完整存在;
-  2. 校验 assets/book.js 中的 CHAPTERS 清单与磁盘 28 章及 <body data-chapter> 严格一致;
+  1. 校验 30 个手写章节 (chapter-00.html ~ chapter-29.html)、index.html、
+     glossary.html、about.html (共 33 个 HTML 页面) 与核心静态资源完整存在;
+  2. 校验 assets/book.js 中的 CHAPTERS 清单与磁盘 30 章及 <body data-chapter> 严格一致;
   3. 自动生成/更新 docs/finance-book/sitemap.xml 与 docs/finance-book/robots.txt;
   4. 依次调用同目录校验脚本 (check_structure / check_anchors / check_links / check_quality),
      任一失败返回非零退出码。
@@ -32,7 +32,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 BASE_DIR = TOOLS_DIR.parent
 
 SITE_BASE_URL = "https://finance-to-quant.pages.dev"
-CHAPTER_COUNT = 28
+CHAPTER_COUNT = 30
 EXTRA_PAGES = ("index.html", "glossary.html", "about.html")
 REQUIRED_ASSETS = (
     "assets/book.js",
@@ -80,7 +80,11 @@ def validate_manifest_and_files() -> Tuple[List[Dict[str, str]], List[str]]:
         p.name for p in BASE_DIR.glob("chapter-*.html") if p.name not in expected_set
     )
     if stray:
-        errors.append("发现超出 00..27 范围的游离章节: {}".format(", ".join(stray)))
+        errors.append(
+            "发现超出 00..{:02d} 范围的游离章节: {}".format(
+                CHAPTER_COUNT - 1, ", ".join(stray)
+            )
+        )
 
     book_js = BASE_DIR / "assets/book.js"
     chapters: List[Dict[str, str]] = []
@@ -184,7 +188,14 @@ def main() -> int:
         for err in manifest_errors:
             print("  - {}".format(err))
     else:
-        print("清单校验通过: 28 章 + 3 辅助页 + 5 静态资源 + book.js CHAPTERS 全部一致")
+        print(
+            "清单校验通过: {} 章 + {} 辅助页 (共 {} 个 HTML 页面) + {} 静态资源 + book.js CHAPTERS 全部一致".format(
+                CHAPTER_COUNT,
+                len(EXTRA_PAGES),
+                CHAPTER_COUNT + len(EXTRA_PAGES),
+                len(REQUIRED_ASSETS),
+            )
+        )
 
     print("\n=== [build_book] 2/3 生成 sitemap.xml 与 robots.txt ===")
     sitemap_path, robots_path, url_count = write_sitemap_and_robots()

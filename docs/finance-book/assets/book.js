@@ -38,7 +38,9 @@
     { num: "24", title: "实战一：从零写完指数增强回测引擎", file: "chapter-24.html", part: "第六部分 · 从零代码实战" },
     { num: "25", title: "实战二：市场中性模拟盘与对冲账本", file: "chapter-25.html", part: "第六部分 · 从零代码实战" },
     { num: "26", title: "实战三：从模拟盘到小实盘的上线检查", file: "chapter-26.html", part: "第六部分 · 从零代码实战" },
-    { num: "27", title: "个人金融底盘：保险、社保与家庭分桶", file: "chapter-27.html", part: "第七部分 · 番外" }
+    { num: "27", title: "国家为什么有穷有富：增长、陷阱与人口周期", file: "chapter-27.html", part: "第七部分 · 番外" },
+    { num: "28", title: "危机四百年：从郁金香狂热到硅谷银行", file: "chapter-28.html", part: "第七部分 · 番外" },
+    { num: "29", title: "个人金融底盘：保险、社保与家庭分桶", file: "chapter-29.html", part: "第七部分 · 番外" }
   ];
 
   var BOOK_TITLE = "从金融零基础到量化研究者";

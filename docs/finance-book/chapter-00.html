@@ -42,7 +42,7 @@
             <li><strong>金融系统的物理起点</strong>：为什么“借一条鱼”在签约瞬间零产出，却能通过跨期配置与风险转移扩大整个社会的产出边界；</li>
             <li><strong>价格曲线的四层驱动</strong>：一条股价走势如何拆解为现金流、折现率、风险溢价与市场微结构噪声；</li>
             <li><strong>程序员学量化的典型盲区</strong>：脱离底层资产权利、公司行动与交易规则，直接对价格序列做机器学习为何容易在实盘失灵；</li>
-            <li><strong>全书七部分知识架构</strong>：从第 0 章到第 27 章的逻辑依赖，以及正文、12 个交互实验台与 6 份零依赖 Python 源码的协同用法。</li>
+            <li><strong>全书七部分知识架构</strong>：从第 0 章到第 29 章的逻辑依赖，以及正文、12 个交互实验台与 6 份零依赖 Python 源码的协同用法。</li>
           </ul>
         </section>
 
@@ -74,17 +74,17 @@
 
         <h3>孤岛上的渔网：储蓄、资本与生产率闭环</h3>
         <p>
-          账本加零造不出真实财富，真实财富究竟如何增长？我们借用《小岛经济学》的极简设定，把现代经济压缩成一座只有三名居民（Able、Baker、Charlie）的荒岛：没有纸币，没有银行，唯一食物是浅海里的鱼。
+          账本加零造不出真实财富，真实财富究竟如何增长？我们借用《小岛经济学》的极简设定，把现代经济压缩成一座只有三名居民（阿岛、小渔、老仓）的荒岛：没有纸币，没有银行，唯一食物是浅海里的鱼。
         </p>
         <p>
           起初三人全部徒手捕鱼：每人每天拼尽全力捕 1 条、吃 1 条。全岛物理账本是：<strong>日总产出 3 条，日总消费 3 条，日结余 0 条</strong>。
           每个人都被锁死在温饱线上，腾不出时间建房、制陶或造船，经济停在零增长。
         </p>
         <p>
-          打破僵局始于一个克制的决定：Able 连续两天每天只吃半条鱼，省下 1 条鱼的口粮。
+          打破僵局始于一个克制的决定：阿岛连续两天每天只吃半条鱼，省下 1 条鱼的口粮。
           这种“今天少消费、把实物留给明天”的行为叫<span class="term">储蓄（saving）</span>，物理本质是<span class="term">延期消费（deferred consumption）</span>。
-          第三天，Able 吃着攒下的口粮，脱产一天把藤蔓编成渔网。渔网本身不能吃，却改写了生产函数——
-          从第四天起，Able 带着渔网每天稳捞 <strong>2 条鱼</strong>（生产率提升 100%）。
+          第三天，阿岛吃着攒下的口粮，脱产一天把藤蔓编成渔网。渔网本身不能吃，却改写了生产函数——
+          从第四天起，阿岛带着渔网每天稳捞 <strong>2 条鱼</strong>（生产率提升 100%）。
           由延期消费转化而来、专门放大未来产出的工具、机器、厂房、软件与知识，统称为<span class="term">资本（capital）</span>。
         </p>
         <p>
@@ -104,16 +104,16 @@
 
         <h2>2. 借一条鱼如何长出金融：跨期配置与风险转移</h2>
         <p>
-          Able 有了渔网之后，一个新问题冒了出来：他每天捕 2 条鱼、吃 1 条，多余的 1 条鱼如果留在沙滩上，
+          阿岛有了渔网之后，一个新问题冒了出来：他每天捕 2 条鱼、吃 1 条，多余的 1 条鱼如果留在沙滩上，
           烈日一晒两天就臭了。与此同时，岛上另外两人各怀想法：
         </p>
         <ul>
-          <li><strong>Baker 的诉求</strong>：他亲眼见识了渔网的威力，也想脱产两天编织一张新网。他缺少的正是那两天不下海时的 2 条口粮。</li>
-          <li><strong>Charlie 的诉求</strong>：他观察到远海鱼群更密，想脱产 6 天造一艘深海木筏。但远海风浪莫测——如果成功，出海一次能捕回 20 条鱼（假设概率 70%）；如果遇上礁石翻船，木筏损毁且颗粒无收（假设概率 30%）。</li>
+          <li><strong>小渔的诉求</strong>：他亲眼见识了渔网的威力，也想脱产两天编织一张新网。他缺少的正是那两天不下海时的 2 条口粮。</li>
+          <li><strong>老仓的诉求</strong>：他观察到远海鱼群更密，想脱产 6 天造一艘深海木筏。但远海风浪莫测——如果成功，出海一次能捕回 20 条鱼（假设概率 70%）；如果遇上礁石翻船，木筏损毁且颗粒无收（假设概率 30%）。</li>
         </ul>
         <p>
-          如果没有交易安排，Able 的余鱼只能白白烂掉，Baker 永远停留在徒手抓鱼，Charlie 的远海计划也无从启动。
-          此时，Able 与 Baker 坐下来签了一份最古老的口头契约：<strong>Able 今天借给 Baker 2 条新鲜鱼；Baker 承诺第 6 天结束前归还 3 条鱼</strong>（2 条本金 + 1 条利息）。
+          如果没有交易安排，阿岛的余鱼只能白白烂掉，小渔永远停留在徒手抓鱼，老仓的远海计划也无从启动。
+          此时，阿岛与小渔坐下来签了一份最古老的口头契约：<strong>阿岛今天借给小渔 2 条新鲜鱼；小渔承诺第 6 天结束前归还 3 条鱼</strong>（2 条本金 + 1 条利息）。
           就在这份约定达成的瞬间，<span class="term">金融（finance）</span>诞生了。
         </p>
         <p>
@@ -121,20 +121,20 @@
           它完成的是两项纯靠个体自给自足无法做到的资源调度：
         </p>
         <ol>
-          <li><strong>跨期资源配置（intertemporal resource allocation）</strong>：把 Able“今天用不完、留着会腐烂的余粮”，精准转移到 Baker“今天急需、投入资本品后能产生高回报的工期”上，让整个社会提前拥有第二张渔网。</li>
-          <li><strong>风险转移与分担（risk transfer）</strong>：如果 Able 愿意拿出 6 条余鱼资助 Charlie 造深海木筏，约定“翻船算我亏，捕到鱼按五五分成”，那么 Able 就替资金薄弱的 Charlie 扛起了 30% 的失败风险，换取成功时 10 条鱼的高额分成。</li>
+          <li><strong>跨期资源配置（intertemporal resource allocation）</strong>：把阿岛“今天用不完、留着会腐烂的余粮”，精准转移到小渔“今天急需、投入资本品后能产生高回报的工期”上，让整个社会提前拥有第二张渔网。</li>
+          <li><strong>风险转移与分担（risk transfer）</strong>：如果阿岛愿意拿出 6 条余鱼资助老仓造深海木筏，约定“翻船算我亏，捕到鱼按五五分成”，那么阿岛就替资金薄弱的老仓扛起了 30% 的失败风险，换取成功时 10 条鱼的高额分成。</li>
         </ol>
         <p>
-          注意这两份契约的结构差异：借给 Baker 的那份约定无论捕鱼多寡都固定归还 3 条，这是<span class="term">债权（debt）</span>的雏形（<a class="xref" href="chapter-02.html">第 2 章</a>、<a class="xref" href="chapter-05.html">第 5 章</a>）；
-          投入 Charlie 木筏、共担成败按比例分鱼的那份，则是<span class="term">股权（equity）</span>的雏形（<a class="xref" href="chapter-04.html">第 4 章</a>）。
+          注意这两份契约的结构差异：借给小渔的那份约定无论捕鱼多寡都固定归还 3 条，这是<span class="term">债权（debt）</span>的雏形（<a class="xref" href="chapter-02.html">第 2 章</a>、<a class="xref" href="chapter-05.html">第 5 章</a>）；
+          投入老仓木筏、共担成败按比例分鱼的那份，则是<span class="term">股权（equity）</span>的雏形（<a class="xref" href="chapter-04.html">第 4 章</a>）。
           现实世界里万亿规模的债券市场、股票市场与风险投资，全部是从这两张契约演化出来的变体。
         </p>
 
         <h3>两种结局的六日账本：金融放大产出，也界定谁来扛亏</h3>
         <p>
-          为了看清借鱼契约在成功与失败时各自如何结算，我们逐日核对 Able 借出 2 条鱼给 Baker 后，
-          第 1 天到第 6 天的实物与权利账本。约定如下：第 1—2 天 Baker 脱产织网（捕 0 条，吃借来的 2 条）；
-          第 3—6 天（共 4 天）Baker 下海捕鱼，每天仍需吃掉 1 条维持体力（4 天共消耗 4 条）。
+          为了看清借鱼契约在成功与失败时各自如何结算，我们逐日核对阿岛借出 2 条鱼给小渔后，
+          第 1 天到第 6 天的实物与权利账本。约定如下：第 1—2 天小渔脱产织网（捕 0 条，吃借来的 2 条）；
+          第 3—6 天（共 4 天）小渔下海捕鱼，每天仍需吃掉 1 条维持体力（4 天共消耗 4 条）。
         </p>
 
         <div class="table-wrap reveal">
@@ -142,10 +142,10 @@
             <thead>
               <tr>
                 <th>情境</th>
-                <th>Baker 第 3—6 天总产出</th>
+                <th>小渔第 3—6 天总产出</th>
                 <th>到期偿付结算</th>
-                <th>Able 净结果（对比借出 2 条）</th>
-                <th>Baker 净结果</th>
+                <th>阿岛净结果（对比借出 2 条）</th>
+                <th>小渔净结果</th>
                 <th>全岛真实财富净变化</th>
               </tr>
             </thead>
@@ -161,7 +161,7 @@
               <tr>
                 <td><strong>结局 A：织网顺利履约</strong></td>
                 <td>持网每天 2 条，4 天共捕 <strong>8 条</strong>（吃 4 条，余 4 条）</td>
-                <td>按约归还 Able <strong>3 条</strong></td>
+                <td>按约归还阿岛 <strong>3 条</strong></td>
                 <td class="is-pos">收回 3 条（净赚 +1 条利息）</td>
                 <td class="is-pos">留存 +1 条余鱼 + 永久拥有 1 张渔网</td>
                 <td class="is-pos">多出 1 张渔网 + 额外 2 条净余鱼，全岛日产能永久升至 5 条</td>
@@ -182,8 +182,8 @@
         <p>
           把结局 A 与结局 B 放在一起看，金融的双面性一目了然：在结局 A 里，借贷让原本要腐烂的 2 条鱼撬动了一张新渔网，
           债权人、债务人与整个社会三方共赢；而在结局 B 里，物理世界的损失是实打实发生的（2 天造网劳动与 2 条口粮打了水漂），
-          金融契约没有消灭这项风险，它的作用是<strong>提前写明损失由谁兜底</strong>——因为 Baker 拿不出多余的鱼，
-          坏账损失最终由提供储蓄的 Able 承担。正是因为结局 B 永远存在，Able 才会在下一笔贷款中要求更高的利息补偿，
+          金融契约没有消灭这项风险，它的作用是<strong>提前写明损失由谁兜底</strong>——因为小渔拿不出多余的鱼，
+          坏账损失最终由提供储蓄的阿岛承担。正是因为结局 B 永远存在，阿岛才会在下一笔贷款中要求更高的利息补偿，
           或者要求审核借款人的品行与抵押物。这便是<a class="xref" href="chapter-02.html">第 2 章</a>信用利差与违约风险定价的起点。
         </p>
 
@@ -267,7 +267,7 @@
 
               <!-- 顶部节点: 储蓄者 -->
               <rect x="446" y="60" width="218" height="44" rx="10" fill="rgba(106, 195, 255, 0.14)" stroke="#6ac3ff" stroke-width="1.5" />
-              <text x="555" y="79" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">储蓄者 Able（有余粮）</text>
+              <text x="555" y="79" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">储蓄者阿岛（有余粮）</text>
               <text x="555" y="96" text-anchor="middle" fill="#b6c5e1" font-size="10.5">每日盈余 1 条，留置则腐烂</text>
 
               <!-- 下行箭头 1 -->
@@ -284,7 +284,7 @@
 
               <!-- 借款人资本形成 -->
               <rect x="446" y="212" width="218" height="42" rx="10" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.5" />
-              <text x="555" y="230" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">借款人 Baker：脱产 2 天织网</text>
+              <text x="555" y="230" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">借款人小渔：脱产 2 天织网</text>
               <text x="555" y="246" text-anchor="middle" fill="#b6c5e1" font-size="10.5">余粮转化为新生产工具（资本）</text>
 
               <!-- 分叉至两种结局 -->
@@ -370,7 +370,7 @@
         <h2>4. 全书七部分学习地图：从真实财富到可信回测引擎</h2>
         <p>
           为了避免把金融学成一盘零散名词，也避免把量化写成缺乏经济含义的调包手册，
-          全书共 28 章（第 0 章至第 27 章），沿着一条严谨的依赖链拆分为七个部分。
+          全书共 30 章（第 0 章至第 29 章），沿着一条严谨的依赖链拆分为七个部分。
           每一部分都只向上一层交付经过验证的积木：
         </p>
         <ul>
@@ -380,7 +380,7 @@
           <li><strong>第四部分 · 量化核心：因子、数据与回测（第 14—19 章）</strong>：全书的中枢引擎室。从有效市场与行为金融剖析超额收益来源（<a class="xref" href="chapter-14.html">第 14 章</a>），系统展开因子构建与 IC/分层检验（<a class="xref" href="chapter-15.html">第 15 章</a>）、点时数据工程与样本切分（<a class="xref" href="chapter-16.html">第 16 章</a>）、防过拟合回测引擎（<a class="xref" href="chapter-17.html">第 17 章</a>）、量化机器学习（<a class="xref" href="chapter-18.html">第 18 章</a>），直至组合优化、风险模型与交易执行（<a class="xref" href="chapter-19.html">第 19 章</a>）。</li>
           <li><strong>第五部分 · 量化策略谱系（第 20—23 章）</strong>：把前面建立的工具装进真实策略产品，逐一解剖指数增强（<a class="xref" href="chapter-20.html">第 20 章</a>）、市场中性与 Beta 对冲（<a class="xref" href="chapter-21.html">第 21 章</a>）、CTA 趋势跟踪与套利（<a class="xref" href="chapter-22.html">第 22 章</a>），以及高频交易生态、产品费率结构与合规边界（<a class="xref" href="chapter-23.html">第 23 章</a>）。</li>
           <li><strong>第六部分 · 从零代码实战（第 24—26 章）</strong>：三场完整的工程闭环演练——亲手写出严格防未来函数的指数增强回测引擎（<a class="xref" href="chapter-24.html">第 24 章</a>）、搭建市场中性模拟盘与每日对冲账本（<a class="xref" href="chapter-25.html">第 25 章</a>）、逐条核对从模拟盘跨入小实盘的风控与监控清单（<a class="xref" href="chapter-26.html">第 26 章</a>）。</li>
-          <li><strong>第七部分 · 番外（第 27 章）</strong>：跳出策略收益竞争，回到个人与家庭资产底盘（<a class="xref" href="chapter-27.html">第 27 章</a>），把保险、社保与家庭资金分桶算清楚——唯有生活安全垫稳固，你才能以平静心态做长期研究。</li>
+          <li><strong>第七部分 · 番外（第 27—29 章）</strong>：三篇从宏观视野到个人安全垫的硬核番外——拆解国家长期增长与贫富分化的底层密码（<a class="xref" href="chapter-27.html">第 27 章</a>《国家为什么有穷有富》）、复盘四百年金融危机中反复重演的杠杆泡沫与流动性踩踏（<a class="xref" href="chapter-28.html">第 28 章</a>《危机四百年》），以及回到个人与家庭资产底盘，把保险、社保与家庭资金分桶算清楚（<a class="xref" href="chapter-29.html">第 29 章</a>《个人金融底盘》）——唯有格局够广、生活安全垫稳固，你才能以平静心态做长期研究。</li>
         </ul>
 
         <div class="figure reveal">
@@ -501,38 +501,40 @@
               <rect x="550" y="402" width="13" height="8" rx="1.5" fill="#ffcf72" opacity="0.8" />
               <rect x="542" y="392" width="14" height="8" rx="1.5" fill="#ffcf72" />
 
-              <!-- 右侧并行守护栏: 第七部分 番外 -->
+              <!-- 右侧并行守护栏: 第七部分 番外（第 27–29 章） -->
               <rect x="606" y="54" width="138" height="372" rx="12" fill="rgba(142, 240, 209, 0.05)" stroke="#8ef0d1" stroke-width="1.3" stroke-dasharray="6 4" />
               <text x="675" y="76" text-anchor="middle" fill="#8ef0d1" font-size="12" font-weight="700">第七部分 · 番外</text>
-              <text x="675" y="93" text-anchor="middle" fill="#b6c5e1" font-size="10.5">第 27 章</text>
-              <text x="675" y="114" text-anchor="middle" fill="#eef4ff" font-size="12" font-weight="700">家庭四桶法底盘</text>
+              <text x="675" y="93" text-anchor="middle" fill="#b6c5e1" font-size="10.5">第 27–29 章</text>
+              <text x="675" y="112" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">三篇硬核番外</text>
 
-              <!-- 家庭四桶法示意图 -->
-              <rect x="619" y="128" width="112" height="48" rx="9" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.2" />
-              <text x="675" y="148" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">① 应急活钱桶</text>
-              <text x="675" y="165" text-anchor="middle" fill="#b6c5e1" font-size="9.5">3—6 个月刚性开支</text>
+              <!-- 番外一: 第 27 章 -->
+              <rect x="616" y="124" width="118" height="74" rx="9" fill="rgba(255, 207, 114, 0.12)" stroke="#ffcf72" stroke-width="1.2" />
+              <text x="675" y="144" text-anchor="middle" fill="#ffcf72" font-size="10.5" font-weight="700">第 27 章 · 宏观</text>
+              <text x="675" y="164" text-anchor="middle" fill="#eef4ff" font-size="11" font-weight="700">国家为什么有穷有富</text>
+              <text x="675" y="183" text-anchor="middle" fill="#b6c5e1" font-size="9.5">增长引擎与制度底盘</text>
 
-              <rect x="619" y="186" width="112" height="48" rx="9" fill="rgba(255, 143, 163, 0.12)" stroke="#ff8fa3" stroke-width="1.2" />
-              <text x="675" y="206" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">② 保险兜底桶</text>
-              <text x="675" y="223" text-anchor="middle" fill="#b6c5e1" font-size="9.5">社保 + 医疗重疾寿险</text>
+              <!-- 番外二: 第 28 章 -->
+              <rect x="616" y="210" width="118" height="74" rx="9" fill="rgba(255, 143, 163, 0.12)" stroke="#ff8fa3" stroke-width="1.2" />
+              <text x="675" y="230" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">第 28 章 · 金融史</text>
+              <text x="675" y="250" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">危机四百年</text>
+              <text x="675" y="269" text-anchor="middle" fill="#b6c5e1" font-size="9.5">杠杆泡沫与踩踏复盘</text>
 
-              <rect x="619" y="244" width="112" height="48" rx="9" fill="rgba(255, 207, 114, 0.12)" stroke="#ffcf72" stroke-width="1.2" />
-              <text x="675" y="264" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">③ 中期稳健桶</text>
-              <text x="675" y="281" text-anchor="middle" fill="#b6c5e1" font-size="9.5">1—3 年确定支出</text>
+              <!-- 番外三: 第 29 章 -->
+              <rect x="616" y="296" width="118" height="82" rx="9" fill="rgba(142, 240, 209, 0.12)" stroke="#8ef0d1" stroke-width="1.2" />
+              <text x="675" y="316" text-anchor="middle" fill="#8ef0d1" font-size="10.5" font-weight="700">第 29 章 · 底盘</text>
+              <text x="675" y="336" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">个人金融底盘</text>
+              <text x="675" y="354" text-anchor="middle" fill="#b6c5e1" font-size="9.5">保险 · 社保 · 四桶法</text>
+              <text x="675" y="369" text-anchor="middle" fill="#8499bd" font-size="9.5">先立安全垫再进市场</text>
 
-              <rect x="619" y="302" width="112" height="48" rx="9" fill="rgba(106, 195, 255, 0.12)" stroke="#6ac3ff" stroke-width="1.2" />
-              <text x="675" y="322" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">④ 长期进取桶</text>
-              <text x="675" y="339" text-anchor="middle" fill="#b6c5e1" font-size="9.5">5 年以上风险资产</text>
-
-              <text x="675" y="380" text-anchor="middle" fill="#8499bd" font-size="10.5">先立家庭安全垫</text>
-              <text x="675" y="398" text-anchor="middle" fill="#8499bd" font-size="10.5">再进风险市场</text>
+              <text x="675" y="398" text-anchor="middle" fill="#8499bd" font-size="10">大视野看宏观与周期</text>
+              <text x="675" y="414" text-anchor="middle" fill="#8499bd" font-size="10">稳底盘守长期复利</text>
 
               <!-- 横向虚线桥接 -->
-              <line x1="606" y1="326" x2="584" y2="326" stroke="#ffcf72" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ch0-left-arrow)" />
+              <line x1="606" y1="336" x2="584" y2="336" stroke="#ffcf72" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ch0-left-arrow)" />
               <text x="380" y="444" text-anchor="middle" fill="#8499bd" font-size="11">每一层都为上一层提供严格定义：无金融底层则定价失焦，无数据与制度约束则回测失真</text>
             </svg>
           </div>
-          <p class="figure__cap">图 0-2：全书 28 章按七部分逐层堆叠的知识传导架构。左侧主干从底层货币与定价走向可运行的量化实盘；右侧第 27 章作为贯穿全程的个人与家庭风控护栏。</p>
+          <p class="figure__cap">图 0-2：全书 30 章按七部分逐层堆叠的知识传导架构。左侧主干从底层货币与定价走向可运行的量化实盘；右侧第 27—29 章三篇硬核番外分别拓展国家增长、金融危机史与个人家庭风控底盘。</p>
         </div>
 
         <h2>5. 这本书怎么读：正文、交互实验台与零依赖源码</h2>
@@ -595,7 +597,7 @@
               </tr>
             </tbody>
           </table>
-          <p class="calc-table__cap">表 0-2：配套 <code>examples/</code> 目录 6 份零依赖 Python 教学脚本与新版 28 章目录对照表。</p>
+          <p class="calc-table__cap">表 0-2：配套 <code>examples/</code> 目录 6 份零依赖 Python 教学脚本与新版 30 章目录对照表。</p>
         </div>
 
         <p>
@@ -606,9 +608,9 @@ python3 -m unittest discover -s examples -p 'test_*.py' -v</code></pre>
 
         <h3>三种读者的建议阅读路线</h3>
         <ul>
-          <li><strong>金融零基础的程序员或理工科读者</strong>：按顺序从第 0 章读到第 26 章。把第一至第三部分视为“领域需求分析与业务建模”，把第四至第六部分视为“系统设计与工程落地”。不要跳过财务报表与交易制度章节——它们恰恰决定你的数据清洗会不会埋雷。</li>
-          <li><strong>已有基础金融知识、准备切入量化研究的读者</strong>：快速通读第一、二部分确认数学口径统一，重点精读<a class="xref" href="chapter-10.html">第 10 章</a>至<a class="xref" href="chapter-26.html">第 26 章</a>，并亲手改动 <code>examples/</code> 中的手续费、换手死区和相关性参数，观察结果如何剧烈漂移。</li>
-          <li><strong>更关注个人长期投资与避坑的读者</strong>：精读第一部分、第二部分（至<a class="xref" href="chapter-06.html">第 6 章</a>）、<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-14.html">第 14 章</a>以及<a class="xref" href="chapter-27.html">第 27 章</a>，先把通胀、复利折现、指数分散、有效市场边界与家庭分桶算明白。</li>
+          <li><strong>金融零基础的程序员或理工科读者</strong>：按顺序从第 0 章读到第 26 章。把第一至第三部分视为“领域需求分析与业务建模”，把第四至第六部分视为“系统设计与工程落地”。不要跳过财务报表与交易制度章节——它们恰恰决定你的数据清洗会不会埋雷。主线读完后，顺手延伸阅读<a class="xref" href="chapter-27.html">第 27 章</a>（《国家为什么有穷有富》）与<a class="xref" href="chapter-28.html">第 28 章</a>（《危机四百年》），补齐长期宏观与极端尾部风险的历史视野。</li>
+          <li><strong>已有基础金融知识、准备切入量化研究的读者</strong>：快速通读第一、二部分确认数学口径统一，重点精读<a class="xref" href="chapter-10.html">第 10 章</a>至<a class="xref" href="chapter-26.html">第 26 章</a>，并亲手改动 <code>examples/</code> 中的手续费、换手死区和相关性参数，观察结果如何剧烈漂移；同时强烈推荐结合<a class="xref" href="chapter-27.html">第 27 章</a>与<a class="xref" href="chapter-28.html">第 28 章</a>审视宏观周期切换与危机踩踏如何击穿历史回测假设。</li>
+          <li><strong>更关注个人长期投资与避坑的读者</strong>：精读第一部分、第二部分（至<a class="xref" href="chapter-06.html">第 6 章</a>）、<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-14.html">第 14 章</a>以及第七部分三篇番外——先用<a class="xref" href="chapter-29.html">第 29 章</a>把保险、社保与家庭资金四桶法算明白，再借<a class="xref" href="chapter-27.html">第 27 章</a>看懂国家增长底盘、借<a class="xref" href="chapter-28.html">第 28 章</a>牢记四百年泡沫与危机的逃生信号。</li>
         </ul>
 
         <div class="callout callout--tip reveal">
@@ -629,7 +631,7 @@ python3 -m unittest discover -s examples -p 'test_*.py' -v</code></pre>
             <li>金融契约本身不凭空变出实物，但通过跨期配置闲置余粮、将风险匹配给愿意且有能力承担的一方，使整个经济的生产率边界向外扩张。</li>
             <li>任何资产的价格曲线都是现金流预期、无风险折现率、风险溢价与市场微结构噪声四层力量的叠加，绝非孤立的数学波形。</li>
             <li>量化研究必须先理清资产权利、公司行动与交易规则，再谈特征与机器学习模型，否则极易把数据噪声或制度假象误认为超额收益。</li>
-            <li>全书 28 章沿“金融底层 → 核心资产 → 市场机器 → 量化核心 → 策略谱系 → 代码实战”逐层搭建，并辅以 12 个交互实验台与 6 份零依赖 Python 源码。</li>
+            <li>全书 30 章沿“金融底层 → 核心资产 → 市场机器 → 量化核心 → 策略谱系 → 代码实战”逐层搭建，并辅以国家增长、危机四百年与个人金融底盘三篇番外、12 个交互实验台与 6 份零依赖 Python 源码。</li>
           </ul>
         </section>
 
@@ -648,16 +650,16 @@ python3 -m unittest discover -s examples -p 'test_*.py' -v</code></pre>
           </details>
 
           <details class="quiz__item">
-            <summary class="quiz__q">问题 2：假设 Able 把 20 条余鱼分散借给 10 名岛民造网（每人借 2 条）。事后 8 人成功造网并按约履约，2 人遇风暴断网彻底违约（还 0 条）。要让 Able 整体刚好保本，那 8 名履约者每人至少要归还多少条鱼？对应的名义借贷利率是多少？</summary>
+            <summary class="quiz__q">问题 2：假设阿岛把 20 条余鱼分散借给 10 名岛民造网（每人借 2 条）。事后 8 人成功造网并按约履约，2 人遇风暴断网彻底违约（还 0 条）。要让阿岛整体刚好保本，那 8 名履约者每人至少要归还多少条鱼？对应的名义借贷利率是多少？</summary>
             <div class="quiz__a">
               <p>
-                Able 总计投出 20 条鱼的本金，2 人违约归还 0 条，因此全部 20 条鱼必须从剩下的 8 名履约者身上收回：
+                阿岛总计投出 20 条鱼的本金，2 人违约归还 0 条，因此全部 20 条鱼必须从剩下的 8 名履约者身上收回：
               </p>
               <p>
                 每人至少归还 = 20 ÷ 8 = <strong>2.5 条鱼</strong>（其中 2 条是本金，0.5 条是利息）。
               </p>
               <p>
-                对应的保本名义利率 = 0.5 ÷ 2 = <strong>25%</strong>。如果 Able 还要额外要求时间补偿或盈利，合同利率必须高于 25%。这个简单算术直接解释了为什么信用资质越差的借款人，市场给出的债券收益率（信用利差）越高（详见<a class="xref" href="chapter-02.html">第 2 章</a>）。
+                对应的保本名义利率 = 0.5 ÷ 2 = <strong>25%</strong>。如果阿岛还要额外要求时间补偿或盈利，合同利率必须高于 25%。这个简单算术直接解释了为什么信用资质越差的借款人，市场给出的债券收益率（信用利差）越高（详见<a class="xref" href="chapter-02.html">第 2 章</a>）。
               </p>
             </div>
           </details>

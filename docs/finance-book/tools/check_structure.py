@@ -3,8 +3,8 @@
 check_structure.py — 电子书 (docs/finance-book) 结构自查
 
 校验项 (任一不通过即返回非零退出码):
-  1. 必需页面完整: chapter-00.html ~ chapter-27.html + index.html + glossary.html + about.html,
-     且磁盘上不存在超出 00..27 范围的游离 chapter-*.html。
+  1. 必需页面完整: chapter-00.html ~ chapter-29.html + index.html + glossary.html + about.html (共 33 个 HTML 页面),
+     且磁盘上不存在超出 00..29 范围的游离 chapter-*.html。
   2. HTML 标签栈平衡: 0 错位、0 多余闭合、0 未闭合残留 (正确处理 HTML void 标签与 SVG 自足标签)。
   3. 章节编号一致: 每章 <body data-chapter="N"> 与文件名编号严格匹配。
   4. 主小节编号连续: 每章正文 <h2>1. ...</h2> 编号必须连续 1..k (k >= 1)。
@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CHAPTER_COUNT = 28
+CHAPTER_COUNT = 30
 EXTRA_PAGES = ("index.html", "glossary.html", "about.html")
 
 # HTML5 空元素 + SVG 自足/图元标签, 不参与标签栈配平
@@ -222,7 +222,7 @@ def main() -> int:
         bad += 1
         print("游离章节文件:")
         for name in stray:
-            print("  - 超出 00..27 范围: {}".format(name))
+            print("  - 超出 00..{:02d} 范围: {}".format(CHAPTER_COUNT - 1, name))
 
     targets: List[Tuple[str, Optional[int]]] = list(expected_chapters) + [
         (name, None) for name in EXTRA_PAGES

@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第 27 章 · 个人金融底盘：保险、社保与家庭分桶 | 从金融零基础到量化研究者</title>
+    <title>第 27 章 · 国家为什么有穷有富：增长、陷阱与人口周期 | 从金融零基础到量化研究者</title>
     <meta
       name="description"
-      content="番外篇：用风险管理四象限与精算思维搭好个人金融底盘，拆解四张基础保单配置优先级，用 Python IRR 照妖镜看穿储蓄险话术，精算五险一金与个人养老金税优临界点，并建立现金流四桶法与动态再平衡纪律。"
+      content="番外篇：从比较优势、财政乘数、挤出效应与创造性破坏四把微观钥匙出发，拆解索洛生产函数与全要素生产率（TFP）、刘易斯拐点、中等收入陷阱、荷兰病与资产负债表衰退，看懂人口周期如何长周期重塑股债房定价坐标。"
     />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="从金融零基础到量化研究者" />
-    <meta property="og:title" content="第 27 章 · 个人金融底盘：保险、社保与家庭分桶" />
+    <meta property="og:title" content="第 27 章 · 国家为什么有穷有富：增长、陷阱与人口周期" />
     <meta
       property="og:description"
-      content="番外篇：用风险管理四象限与精算思维搭好个人金融底盘，拆解四张基础保单配置优先级，用 Python IRR 照妖镜看穿储蓄险话术，精算五险一金与个人养老金税优临界点，并建立现金流四桶法与动态再平衡纪律。"
+      content="番外篇：从比较优势、财政乘数、挤出效应与创造性破坏四把微观钥匙出发，拆解索洛生产函数与全要素生产率（TFP）、刘易斯拐点、中等收入陷阱、荷兰病与资产负债表衰退，看懂人口周期如何长周期重塑股债房定价坐标。"
     />
     <meta property="og:url" content="https://books.androidftp.top/finance/chapter-27.html" />
     <meta name="twitter:card" content="summary" />
@@ -25,676 +25,620 @@
     <main class="chapter">
       <div class="chapter__inner">
         <p class="chapter__eyebrow">第 27 章 · 第七部分 · 番外</p>
-        <h1>个人金融底盘：保险、社保与家庭分桶</h1>
+        <h1>国家为什么有穷有富：增长、陷阱与人口周期</h1>
 
         <p class="lead">
-          走完第 0 章至第 26 章，你已打通货币信用、资产定价与量化小实盘的完整地图。可在把真金白银投进市场之前，有一道比任何 Alpha 都底层的算术题：连乘复利世界里，<strong>任何正期望乘以一次“清零”都等于零</strong>。哪怕策略年化赚 20%，一场未兜底的大病医疗费、家庭顶梁柱意外，或在熊市底部因急用现金被迫割肉，都能瞬间击穿十年复利。本章作为全书番外，用精算尺子理清商业保险、社保养老与家庭资产分桶——先守稳底盘，再谈进攻。
+          在<a class="xref" href="chapter-00.html">第 0 章</a>的荒岛上，渔民编织渔网换来了更高捕鱼量；到了<a class="xref" href="chapter-09.html">第 9 章</a>，我们把股、债、汇与大宗商品放进了同一张宏观坐标系。可把镜头拉远到五十年尺度，一个更决定长期投资胜负的问题会浮出水面：<strong>为何起步相近的两个国家，半世纪后人均财富能拉开十倍差距？为何有的国家国债利率常年贴零，另一些却在工业化中走出史诗级股楼双牛？</strong>本章作为第七部分第一篇番外，用增长模型、历史分岔与人口周期，揭示国家兴衰如何默默改写每一类资产的长期赔率。
         </p>
 
         <section class="objectives reveal">
           <h2>读完这一章，你会明白</h2>
           <ul>
-            <li><strong>风险管理四象限</strong>：为何只有“低频 × 毁灭性大损”必须买保险转移，而高频小损应留现金自扛、高频大损必须从行为上规避；</li>
-            <li><strong>商业保险的精算底层与四张保单优先级</strong>：用大数定律拆穿“没出险就亏了”的错觉，按现实风险排序配齐百万医疗、意外、重疾与定期寿险；</li>
-            <li><strong>用 IRR 照妖镜拆穿储蓄险话术</strong>：把增额终身寿险和年金险写进<a class="xref" href="chapter-01.html">第 1 章</a>的 IRR 公式，亲眼看清前 6 年退保巨亏与长期 2.0%—2.5% 安全复利的真相；</li>
-            <li><strong>五险一金与个人养老金税优临界点</strong>：算清公积金 1:1 匹配的免税 100% 瞬时收益，以及个人养老金在 3% 与 10% 以上边际税率档的真实税优盈亏；</li>
-            <li><strong>家庭“现金流四桶法”与再平衡纪律</strong>：按资金使用期限与亏损底线分桶隔离风险，把全书 28 章的金融常识拧成可落地的个人财务系统。</li>
+            <li><strong>四把微观钥匙</strong>：用机会成本算透比较优势，用等比级数推导财政乘数及漏损，区分衰退与过热下的挤出效应，理解熊彼特“创造性破坏”；</li>
+            <li><strong>索洛生产函数</strong>：拆解劳动力、资本存量与全要素生产率（TFP），并用零依赖 Python 模拟看清纯拼投资为何撞墙、唯有创新能破局；</li>
+            <li><strong>起飞与陷阱分水岭</strong>：复盘东亚出口导向造血机制、刘易斯拐点与中等收入陷阱，对照东亚与拉美找到突围关键变量；</li>
+            <li><strong>两条经典宏观弯路</strong>：剖析资源反噬制造业的“荷兰病”与挪威解药，拆解日本 1990 年代降息失灵的“资产负债表衰退”；</li>
+            <li><strong>人口周期与四阶段资产坐标</strong>：把握总抚养比拐点对利率、房产与股市结构的长周期重塑，把国家阶段翻译为资产配置地图。</li>
           </ul>
         </section>
 
-        <h2>1. 追逐超额之前：用精算思维画清风险四象限</h2>
+        <h2>1. 经济增长的四把微观直觉钥匙</h2>
         <p>
-          在<a class="xref" href="chapter-13.html">第 13 章</a>推导凯利公式时，我们见识过连乘复利最怕的敌人——<strong>吸收壁（清零边界）</strong>。量化交易员靠仓位控制与止损防止账户爆仓；回到个人生活，家庭资产负债表同样面临三类现实黑天鹅：百万级大病自费治疗、家庭主要创收者丧失劳动能力或早逝，以及突发性大额现金流挤兑。
+          一国的 GDP 增长，归根结底是亿万家庭、企业与政府在分工、支出、融资与产业更替中的集体合力。在搬出宏观公式之前，先拧开四把最直观的微观钥匙。
+        </p>
+
+        <h3>钥匙一 · 比较优势：律师打字也比助理快，为什么还是应该把键盘交出去？</h3>
+        <p>
+          律所里有一位资深律师和一位行政助理。律师法律咨询收费 <strong>1,000 元 / 小时</strong>，打字也飞快，每分钟 <strong>80 字</strong>（每小时 4,800 字）；助理没有执业资格（咨询产值 0，外部文员市场薪资约 50 元 / 小时），打字仅每分钟 <strong>50 字</strong>（每小时 3,000 字）。律师两项技能都拥有<span class="term">绝对优势</span>，是否该自己敲完所有卷宗？把 <strong>4,800 字</strong>文书的机会成本列进 2×2 账本，答案立刻反转：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>分工角色</th>
+                <th>法律咨询产值</th>
+                <th>打字速度</th>
+                <th>录入 4,800 字耗时</th>
+                <th>录入文书的机会成本</th>
+                <th>每千字机会成本</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>资深律师</strong></td>
+                <td class="is-pos">1,000 元 / 小时</td>
+                <td class="is-pos">80 字 / 分（4,800 字 / 时）</td>
+                <td>1.0 小时</td>
+                <td class="is-neg">放弃 1,000 元咨询费</td>
+                <td class="is-neg">208.33 元 / 千字</td>
+              </tr>
+              <tr>
+                <td><strong>行政助理</strong></td>
+                <td>0 元 / 小时（文员 50 元 / 时）</td>
+                <td>50 字 / 分（3,000 字 / 时）</td>
+                <td>1.6 小时</td>
+                <td class="is-pos">放弃 80 元外部文员收入</td>
+                <td class="is-pos">16.67 元 / 千字</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 27-1：律师与助理的 2×2 机会成本表。律师打字虽快 60%，但敲键盘的机会成本却是助理的 12.5 倍。</p>
+        </div>
+
+        <p>
+          算清 8 小时工作日的总账：律师若自己打 2 小时文书、咨询 6 小时，净收入仅 <strong>6,000 元</strong>；若按 <strong>60 元 / 小时</strong>请助理花 3.2 小时（付薪 192 元）完成这两份文书，律师全天 8 小时咨询进账 8,000 元，扣薪净赚 <strong>7,808 元</strong>——多出 <strong>1,808 元</strong>分工红利，助理也拿到高于市场价的报酬。
         </p>
         <p>
-          精算师处理人生风险时，绝不是把所有麻烦都拿去买保险，而是按<strong>发生频率</strong>和<strong>单次财务损失程度</strong>把风险切进四个象限，不同象限对应截然不同的经济最优解：
+          这就是大卫·李嘉图提出的<span class="term">比较优势（Comparative Advantage）</span>：<strong>决定国际贸易与社会分工的从来不是“谁绝对更强”，而是“谁放弃的机会成本最低”</strong>。即便发达国家造鞋厂的机器比发展中国家先进，只要把工程师和资本投向芯片、航空与软件的回报更高，它就该进口鞋服、出口高端装备——自由贸易通过分工把全球财富蛋糕共同做大。
+        </p>
+
+        <h3>钥匙二 · 财政乘数：政府花出去的 100 元，为什么可能在街上转好几圈？</h3>
+        <p>
+          政府花 <strong>100 元</strong>修桥，为何可能撬动超过 100 元的 GDP？假设全社会居民每多得 1 元收入，会把 <strong>75%</strong> 拿去消费、25% 存入银行，即<span class="term">边际消费倾向（MPC，记作 <var>c</var> = 0.75）</span>。追踪这张 100 元纸币的转手轨迹：第 1 轮建筑公司收下 <strong>100 元</strong>；第 2 轮工人消费 <strong>75 元</strong>进餐馆；第 3 轮餐馆老板消费 <code>75 × 0.75 = 56.25 元</code>买服装；第 4 轮店主继续消费 <strong>42.19 元</strong>……这条无穷递减的等比级数之和为：
+        </p>
+
+        <div class="mathblock reveal">
+          Δ<var>Y</var> = Δ<var>G</var> × (1 + <var>c</var> + <var>c</var><sup>2</sup> + <var>c</var><sup>3</sup> + …) = Δ<var>G</var> ×
+          <span class="frac"><span>1</span><span>1 − <var>c</var></span></span>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>k</var> = <span class="frac"><span>1</span><span>1 − <var>c</var></span></span>
+          <span class="label">当 c = 0.75 时，封闭无税理论财政乘数 k = 1 ÷ (1 − 0.75) = 4，100 元支出可拉动 400 元总需求</span>
+        </div>
+
+        <p>
+          然而现实里存在三道<strong>漏损阀门</strong>：第一是<strong>储蓄与还债漏损</strong>，一旦居民担心失业、企业急着降杠杆，拿到钱后七成都存银行或提前还贷（<var>c</var> 骤降至 0.30），乘数立刻从 4.0 暴跌至 <strong>1.43</strong>；第二是每转一手政府抽走的<strong>边际税率 <var>t</var></strong>；第三是居民购买进口商品造成的<strong>边际进口倾向 <var>m</var></strong>（需求直接漏给海外工厂）。把三道阀门装进公式，开放经济体的真实乘数立刻收敛：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>k</var><sub>开放</sub> =
+          <span class="frac"><span>1</span><span>1 − <var>c</var> × (1 − <var>t</var>) + <var>m</var></span></span>
+          <span class="label">代入 c = 0.75、边际税率 t = 0.20、进口倾向 m = 0.20，乘数由 4.0 骤降至 1 ÷ (1 − 0.60 + 0.20) = 1.67</span>
+        </div>
+
+        <p>
+          正因如此，财政刺激必须看清“发给谁、花在哪”：把资金定向投向边际消费倾向高的中低收入家庭，或补齐国内交通电网瓶颈，拉动效率远高于普惠式补贴高净值人群。
+        </p>
+
+        <h3>钥匙三 · 挤出效应：政府借钱修路，会不会把小企业挤出银行门口？</h3>
+        <p>
+          政府发国债融资扩支出（见<a class="xref" href="chapter-02.html">第 2 章</a>与<a class="xref" href="chapter-05.html">第 5 章</a>），是否会引发<span class="term">挤出效应（Crowding-out Effect）</span>把民营企业挤出银行门口？答案完全取决于<strong>产能是否闲置</strong>：
         </p>
         <ul>
-          <li><strong>高频 × 小损 → 风险自留</strong>：普通感冒发烧、小额牙科护理、手机碎屏。这类事件几乎每年都会碰到，损失不过几百到几千元。若拿去买专项保险，保险公司要把预期赔付加上 30% 至 40% 的渠道佣金与理赔审核成本全部转嫁进保费，你长期铁定倒贴——最划算的做法是留一笔现金自己扛。</li>
-          <li><strong>高频 × 毁灭性大损 → 风险规避</strong>：酒驾、借高利贷加杠杆炒股、裸卖无保护虚值期权（<a class="xref" href="chapter-08.html">第 8 章</a>）。既容易发生又足以毁掉家庭，任何保险都无法兜底，唯一解是从行为上彻底杜绝。</li>
-          <li><strong>低频 × 小损 → 直接忽视</strong>：航班延误两小时、行李刮花、快递丢件。发生稀少且不伤筋骨，偶尔碰到当日常杂费消化即可。</li>
-          <li><strong>低频 × 毁灭性大损 → 必须转移给保险</strong>：年发生概率往往低至千分之一甚至万分之一，可一旦落到自己头上就是 50 万至数百万元的财务黑洞。普通家庭不可能常年把 100 万元现金锁在床底专门等那千分之一的厄运，最理性的金融安排，是用极小的确定保费把左尾灾难转移给风险池。</li>
+          <li><strong>衰退期（闲置产能充足）</strong>：工厂停工、银行趴满贷不出去的闲钱。政府发债借走的是休眠储蓄，几乎不推高利率；基建订单反而拉动就业与物流效率，<strong>“挤入”</strong>私人投资。</li>
+          <li><strong>过热期（接近充分就业）</strong>：工人、钢材与信贷额度均已拉满。信用最高的国债强力竞价资金，瞬间推高无风险利率与银行贷款门槛，把原本靠低息盈利的小企业直接挤出大门，以低效公共支出替代高效私人投资，还点燃通胀（见<a class="xref" href="chapter-01.html">第 1 章</a>与<a class="xref" href="chapter-03.html">第 3 章</a>）。</li>
         </ul>
+
+        <h3>钥匙四 · 创造性破坏：胶卷巨头柯达倒下时，经济是在退步还是在换发动机？</h3>
+        <p>
+          1975 年，柯达工程师发明了全球首台数码相机原型机；可坐拥美国近九成胶卷份额与 14.5 万员工的管理层唯恐自毁摇钱树，将其雪藏。不到四十年，数码传感器与智能手机席卷世界，柯达于 2012 年破产。奥地利经济学家约瑟夫·熊彼特把这种新旧代谢称为<span class="term">创造性破坏（Creative Destruction）</span>：胶卷工人与老股东承受了剧烈失业与资产归零，但全社会拍照分享的边际成本从数元跌至近乎零，催生了移动影像、云存储与短视频等大出百倍的新产业。现代制度的核心智慧，在于用社会保障兜住<strong>“被淘汰的人”</strong>，却绝不用无底洞补贴强行续命<strong>“被淘汰的僵尸企业”</strong>。
+        </p>
+
+        <h2>2. 国家增长的引擎：索洛生产函数与资本递减规律</h2>
+        <p>
+          1956 年，经济学家罗伯特·索洛用一道经典的<strong>柯布—道格拉斯生产函数</strong>，把国家总产出 <var>Y</var> 拆成三大引擎：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>Y</var> = <var>A</var> · <var>K</var><sup><var>α</var></sup> · <var>L</var><sup>1−<var>α</var></sup>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          <var>y</var> = <var>A</var> · <var>k</var><sup><var>α</var></sup>
+          <span class="label">y = Y/L 为人均产出，k = K/L 为人均资本，资本产出弹性 α 通常为 0.30—0.40</span>
+        </div>
+
+        <p>
+          等号右侧藏着国富国穷的全部密码：① <strong>劳动力 <var>L</var></strong>（劳动人口数量与教育人力资本）；② <strong>资本存量 <var>K</var></strong>（厂房、设备、港口与算力，靠国民储蓄率 <var>s</var> 转化为新增投资，同时每年按折旧率 <var>δ</var> 磨损，净积累为 <code>Δ<var>k</var> = <var>s</var> · <var>y</var> − <var>δ</var><var>k</var></code>）；③ <strong>全要素生产率 <var>A</var>（TFP）</strong>——剥离人手与机器堆砌后的效率飞跃，涵盖前沿技术、组织管理、产权法治与金融配置效率。
+        </p>
+
+        <h3>资本边际报酬递减：修第一条高速和第十条高速的天壤之别</h3>
+        <p>
+          因为 <code><var>α</var> &lt; 1</code>，资本必然服从<span class="term">边际报酬递减</span>：在泥土路时代，修通<strong>第 1 条高速公路</strong>让两城物流从三天缩至三小时，投资回报率惊人；可当路网早已密布，再在人口外流的县城硬修<strong>第 10 条平行高速</strong>，新增产出寥寥无几，每年养护折旧 <code><var>δ</var><var>k</var></code> 却刚性攀升。一旦储蓄投资曲线 <code><var>s</var> · <var>A</var><var>k</var><sup><var>α</var></sup></code> 与折旧线 <code><var>δ</var><var>k</var></code> 相交，新增投资仅够填补磨损，经济便锁定在<span class="term">索洛稳态</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          <var>k</var><sup>*</sup> = <span class="frac"><span><var>s</var> · <var>A</var></span><span><var>δ</var></span></span><sup>1/(1−<var>α</var>)</sup>
+          &nbsp;&nbsp;,&nbsp;&nbsp;
+          <var>y</var><sup>*</sup> = <var>A</var><sup>1/(1−<var>α</var>)</sup> · <span class="frac"><span><var>s</var></span><span><var>δ</var></span></span><sup><var>α</var>/(1−<var>α</var>)</sup>
+          <span class="label">高储蓄率 s 只能打赢追赶上半场，后期增速必向稳态回落；唯有持续抬升 TFP（A），才能永久突破增长天花板</span>
+        </div>
 
         <div class="figure reveal">
           <div class="diagram">
-            <svg viewBox="0 0 740 416" role="img" aria-label="个人风险管理四象限矩阵与四张基础保单落位图">
+            <svg viewBox="0 0 760 444" role="img" aria-label="索洛增长模型稳态收敛与全要素生产率跃升突破示意图">
               <defs>
-                <marker id="ch27-axis" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                <marker id="ch27-solow-axis" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
+                </marker>
+                <marker id="ch27-solow-mint" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
+                </marker>
+                <marker id="ch27-solow-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="#f0c96a" />
+                </marker>
+              </defs>
+
+              <text x="380" y="26" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">索洛增长曲线：资本边际递减下的稳态收敛与 TFP 破局</text>
+
+              <!-- 坐标轴 -->
+              <line x1="78" y1="352" x2="78" y2="50" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-solow-axis)" />
+              <line x1="78" y1="352" x2="716" y2="352" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-solow-axis)" />
+              <text x="66" y="64" text-anchor="end" fill="#b6c5e1" font-size="11.5" font-weight="700">人均产出</text>
+              <text x="66" y="80" text-anchor="end" fill="#8499bd" font-size="11">与投资 y</text>
+              <text x="716" y="394" text-anchor="end" fill="#b6c5e1" font-size="11.5" font-weight="700">人均资本存量 k</text>
+
+              <!-- 正净投资阴影区 (0 -> k1*) -->
+              <polygon
+                points="78.0,352.0 94.7,325.2 111.4,315.3 128.1,308.0 144.8,301.9 161.5,296.6 178.2,291.9 194.9,287.6 211.6,283.6 228.3,279.9 245.0,276.4 261.7,273.0 278.4,269.9 295.1,266.9 311.8,264.0 328.5,261.2 345.2,258.5 361.9,255.9 376.2,253.8 78.0,352.0"
+                fill="rgba(106,195,255,0.12)"
+              />
+
+              <!-- 原产出曲线 f1(k) -->
+              <polyline
+                points="78.0,352.0 94.7,298.3 111.4,278.7 128.1,264.0 144.8,251.8 161.5,241.2 178.2,231.8 194.9,223.1 211.6,215.2 228.3,207.7 245.0,200.7 261.7,194.1 278.4,187.8 295.1,181.7 311.8,176.0 328.5,170.4 345.2,165.1 361.9,159.9 378.6,154.9 395.4,150.0 412.1,145.3 428.8,140.7 445.5,136.3 462.2,131.9 478.9,127.6 495.6,123.5 512.3,119.4 529.0,115.4 545.7,111.5 562.4,107.7 579.1,103.9 595.8,100.3 612.5,96.6 629.2,93.1 645.9,89.6 662.6,86.1"
+                fill="none"
+                stroke="#8499bd"
+                stroke-width="2"
+                stroke-dasharray="5 4"
+              />
+              <text x="670" y="90" fill="#b6c5e1" font-size="11.5" font-weight="700">f₁(k) 产出</text>
+
+              <!-- 折旧线 delta * k -->
+              <line x1="78.0" y1="352.0" x2="674.0" y2="155.8" stroke="#ff8fa3" stroke-width="2.4" />
+              <text x="678" y="150" fill="#ff8fa3" font-size="11.5" font-weight="700">δk 折旧线</text>
+
+              <!-- 原储蓄投资曲线 s * f1(k) -->
+              <polyline
+                points="78.0,352.0 94.7,325.2 111.4,315.3 128.1,308.0 144.8,301.9 161.5,296.6 178.2,291.9 194.9,287.6 211.6,283.6 228.3,279.9 245.0,276.4 261.7,273.0 278.4,269.9 295.1,266.9 311.8,264.0 328.5,261.2 345.2,258.5 361.9,255.9 378.6,253.4 395.4,251.0 412.1,248.7 428.8,246.4 445.5,244.1 462.2,242.0 478.9,239.8 495.6,237.7 512.3,235.7 529.0,233.7 545.7,231.8 562.4,229.9 579.1,228.0 595.8,226.1 612.5,224.3 629.2,222.5 645.9,220.8 662.6,219.1"
+                fill="none"
+                stroke="#6ac3ff"
+                stroke-width="2.8"
+              />
+              <text x="670" y="223" fill="#6ac3ff" font-size="11.5" font-weight="700">s·f₁(k) 投资</text>
+
+              <!-- TFP 跃升后的储蓄投资曲线 s * f2(k) -->
+              <polyline
+                points="78.0,352.0 94.7,315.0 111.4,301.4 128.1,291.3 144.8,282.9 161.5,275.6 178.2,269.0 194.9,263.1 211.6,257.6 228.3,252.4 245.0,247.6 261.7,243.0 278.4,238.7 295.1,234.5 311.8,230.5 328.5,226.7 345.2,223.0 361.9,219.4 378.6,216.0 395.4,212.6 412.1,209.4 428.8,206.2 445.5,203.1 462.2,200.1 478.9,197.2 495.6,194.3 512.3,191.5 529.0,188.8 545.7,186.1 562.4,183.4 579.1,180.8 595.8,178.3 612.5,175.8 629.2,173.3 645.9,170.9 662.6,168.6"
+                fill="none"
+                stroke="#8ef0d1"
+                stroke-width="2.8"
+              />
+              <text x="670" y="182" fill="#8ef0d1" font-size="11.5" font-weight="700">s·f₂(k) 跃升</text>
+
+              <!-- 稳态垂线与交点 k1* 和 k2* -->
+              <line x1="376.2" y1="253.8" x2="376.2" y2="352" stroke="#6ac3ff" stroke-width="1.3" stroke-dasharray="4 3" />
+              <circle cx="376.2" cy="253.8" r="5.5" fill="#6ac3ff" stroke="#08111f" stroke-width="1.6" />
+              <text x="376.2" y="372" text-anchor="middle" fill="#6ac3ff" font-size="11.5" font-weight="700">k₁*（原稳态）</text>
+
+              <line x1="613.6" y1="175.6" x2="613.6" y2="352" stroke="#8ef0d1" stroke-width="1.3" stroke-dasharray="4 3" />
+              <circle cx="613.6" cy="175.6" r="5.8" fill="#8ef0d1" stroke="#08111f" stroke-width="1.6" />
+              <text x="613.6" y="372" text-anchor="middle" fill="#8ef0d1" font-size="11.5" font-weight="700">k₂*（TFP 新稳态）</text>
+
+              <!-- 在 k1* 处向上的 TFP 抬升箭头 -->
+              <line x1="376.2" y1="246" x2="376.2" y2="222" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch27-solow-mint)" />
+              <line x1="388" y1="340" x2="600" y2="340" stroke="#f0c96a" stroke-width="2" marker-end="url(#ch27-solow-gold)" />
+              <text x="494" y="333" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">技术与制度提升 A → 突破天花板向右迈进</text>
+
+              <!-- 左上角边际报酬递减说明框 -->
+              <rect x="98" y="58" width="234" height="58" rx="10" fill="rgba(18,29,49,0.90)" stroke="rgba(149,176,227,0.35)" stroke-width="1.2" />
+              <text x="215" y="79" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">资本边际报酬递减（α &lt; 1）</text>
+              <text x="215" y="99" text-anchor="middle" fill="#b6c5e1" font-size="10.5">起飞期斜率极陡，资本堆高后曲线越走越平</text>
+
+              <!-- 起飞期正净投资标注 -->
+              <line x1="178.2" y1="292.5" x2="178.2" y2="318.5" stroke="#f0c96a" stroke-width="2.2" />
+              <line x1="218" y1="333" x2="181" y2="306" stroke="#f0c96a" stroke-width="1.1" stroke-dasharray="3 2" />
+              <text x="223" y="338" fill="#f0c96a" font-size="10.5" font-weight="700">净投资 Δk &gt; 0（高速追赶期）</text>
+
+              <!-- 右下方稳态机理提示框 -->
+              <rect x="404" y="266" width="194" height="50" rx="9" fill="rgba(142,240,209,0.10)" stroke="#8ef0d1" stroke-width="1.1" />
+              <text x="501" y="286" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">原稳态 k₁*：s·f₁(k) = δk</text>
+              <text x="501" y="304" text-anchor="middle" fill="#b6c5e1" font-size="10">投资仅够补折旧，纯靠拼投资必减速</text>
+
+              <text x="380" y="424" text-anchor="middle" fill="#8499bd" font-size="10.5">结论：高储蓄率能打赢上半场追赶赛，但唯有全要素生产率 A 持续抬升曲线，才能打赢下半场富裕赛。</text>
+            </svg>
+          </div>
+          <p class="figure__cap">图 27-1：索洛增长曲线与稳态收敛示意图。资本积累在 k₁* 处被折旧追平；提升 TFP（A₁ → A₂）将投资曲线整体上抬，打破稳态天花板跃向 k₂*。</p>
+        </div>
+
+        <h3>零依赖 Python 模拟：亲眼看着“纯拼投资”撞墙与“TFP 跃升”破局</h3>
+        <p>
+          下面用 26 行纯 Python 把一个初始人均资本 <code>k<sub>0</sub> = 1.0</code>（<code>α = 0.35, s = 30%, δ = 8%</code>）的经济体推演 60 年，在第 26 年分出三条岔路对比：
+        </p>
+
+        <figure class="code-walk reveal">
+          <figcaption class="code-walk__file">examples/solow_growth.py · 零依赖模拟索洛稳态收敛与 TFP 跃升对比</figcaption>
+          <pre class="code-walk__code"><code>def simulate_solow(years=60, k0=1.0, alpha=0.35, s=0.30, delta=0.08,
+                   tfp_growth=0.0, shock_year=26, s_after=None):
+    """零依赖索洛增长模拟：返回逐年 (年份, 人均资本k, 人均产出y, 年增速g)。"""
+    k, a = k0, 1.0
+    y_prev = a * (k ** alpha)
+    rows = [(0, k, y_prev, 0.0)]
+    for t in range(1, years + 1):
+        curr_s = s_after if (s_after is not None and t &gt;= shock_year) else s
+        k = k + curr_s * y_prev - delta * k                                 <b class="cw-tag">1</b>
+        if t &gt;= shock_year:
+            a *= (1.0 + tfp_growth)                                         <b class="cw-tag">2</b>
+        y = a * (k ** alpha)
+        rows.append((t, k, y, y / y_prev - 1.0))
+        y_prev = y
+    return rows
+
+base = simulate_solow()                                 # 基准：纯资本积累 (s=30%, TFP=0%)
+high_s = simulate_solow(s_after=0.40)                   # 情景二：第26年强行提高储蓄率至40%
+tfp_up = simulate_solow(tfp_growth=0.02)                # 情景三：第26年起每年提升TFP 2%
+
+print(f"{'年份':&gt;4} | {'基准(s=30%)':&gt;16} | {'加码投资(s=40%)':&gt;16} | {'创新驱动(TFP+2%)':&gt;16}")
+print("-" * 64)
+for yr in (1, 10, 25, 35, 50, 60):
+    _, _, yb, gb = base[yr]
+    _, _, ys, gs = high_s[yr]
+    _, _, yt, gt = tfp_up[yr]
+    print(f"Y{yr:2d}  | y={yb:4.2f} ({gb:+6.2%}) | y={ys:4.2f} ({gs:+6.2%}) | y={yt:4.2f} ({gt:+6.2%})")</code></pre>
+          <ol class="code-walk__notes">
+            <li>基准路径从第 1 年 <strong>+7.21%</strong> 高速起飞，因资本递减在第 25 年回落至 <strong>+0.73%</strong>，第 60 年熄火至 <strong>+0.09%</strong>（人均产出停在 <code>2.00</code>，逼近理论稳态 <code>2.04</code>）。</li>
+            <li>第 26 年强行加码投资（<code>s = 40%</code>）仅在第 35 年短暂把增速抬回 +0.91%，到第 60 年又坠回 <strong>+0.19%</strong>（<code>y = 2.30</code>）；而保持储蓄不变、每年提升 TFP 2%，第 60 年增速依然高达 <strong>+3.06%</strong>（逼近 <code>g<sub>A</sub>/(1−α) = 3.08%</code>），人均产出飙至 <strong>4.99</strong>，甩开纯投资路径两倍半！</li>
+          </ol>
+        </figure>
+
+        <div class="callout callout--tip reveal">
+          <span class="callout__title">索洛方程里的股市风格切换密码</span>
+          <p>
+            当国家处在 <code>k &lt;&lt; k<sup>*</sup></code> 的追赶期，银行、基建、钢铁与地产轮番称王；一旦资本逼近稳态、投资回报率收敛，股市领涨接力棒必将交给真正抬升 <code>A</code> 的<strong>硬科技、医药与先进制造</strong>，以及停止盲目扩产、改把自由现金流分红的<strong>高股息龙头</strong>（结合<a class="xref" href="chapter-04.html">第 4 章</a>与<a class="xref" href="chapter-15.html">第 15 章</a>）。
+          </p>
+        </div>
+
+        <h2>3. 起飞、刘易斯拐点与中等收入陷阱</h2>
+        <p>
+          战后一百多个发展中国家手握同一套经济学原理，真正迈入发达行列的却屈指可数。历史长卷里有三道决定国运的关卡：<strong>出口起飞、刘易斯拐点与中等收入分水岭</strong>。
+        </p>
+
+        <h3>东亚起飞密码与刘易斯拐点</h3>
+        <p>
+          日本、韩国、新加坡及改革开放后的中国，靠一套三齿轮造血机实现起飞：① <strong>高储蓄与资本积累</strong>快速铺齐基建与工厂；② <strong>普及基础教育</strong>把农村人力转化为纪律严明的产业工人；③ <strong>出口导向（以贸易换技术）</strong>——主动对接全球市场，用廉价人工代工赚外汇、买机床，在国际严苛质检中倒逼本土工厂从鞋服家电爬升至汽车、造船与半导体。
+        </p>
+        <p>
+          可工业化中段必然撞上阿瑟·刘易斯预言的<span class="term">刘易斯拐点</span>：早年农村庞大剩余劳动力压低工资，工厂扩产享受超高毛利；当农村青壮年蓄水池彻底抽干、招工转为加薪抢人，廉价工资红利正式见顶（日本在 1960 年代末、韩国在 1980 年代后期、中国在 2010 年前后）。全球产业链随之上演经典的<strong>“雁阵转移”</strong>——劳动密集型的鞋服与简单组装订单，像接力棒一样从日本传给亚洲四小龙、再传给中国沿海、进而外迁至东南亚与墨西哥，逼迫本土企业从“拼人工成本”强行切换为“拼自动化与研发”。
+        </p>
+
+        <h3>中等收入陷阱：卡在一万美元门口的夹心层</h3>
+        <p>
+          世界银行统计显示，<strong>1960 年全球 101 个中等收入经济体，到 2008 年只有 13 个跨入高收入行列</strong>。其余大多停在人均 GDP <strong>1 万美元</strong>上下，陷入<span class="term">中等收入陷阱</span>：往下拼不过更穷国家的低廉工资，往上追不上欧美日的原创技术与专利护城河。若此时借外债或靠印钞发超前福利，立刻触发高通胀与债务危机。跨越这道门槛，往往还伴随一场金融体系的深层升级：追赶期靠商业银行放抵押贷款建高速、盖钢厂效率极高；可一旦进入探索无人区的原创研发阶段，轻资产硬科技公司拿不出厂房作抵押，就必须依靠深度发达的<strong>股权融资与风险投资市场</strong>（对照<a class="xref" href="chapter-04.html">第 4 章</a>）来分担失败风险、给成功创新高估值定价。对比东亚突围者与拉美受困阶段，分野清清楚楚：
+        </p>
+
+        <div class="table-wrap reveal">
+          <table class="calc-table calc-table--wrap">
+            <thead>
+              <tr>
+                <th>核心对比维度</th>
+                <th>跨越陷阱（日本 / 韩国 / 新加坡）</th>
+                <th>受困陷阱（巴西 / 阿根廷等拉美典型阶段）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>贸易与产业策略</strong></td>
+                <td class="is-pos"><strong>出口导向</strong>：用全球竞争倒逼产业持续升级</td>
+                <td class="is-neg"><strong>长期进口替代</strong>：高关税保护垄断财团，过早去工业化</td>
+              </tr>
+              <tr>
+                <td><strong>储蓄与外债纪律</strong></td>
+                <td class="is-pos">高国民储蓄（<strong>30%—40%</strong>），以内资为主建基建</td>
+                <td class="is-neg">低储蓄（常低于 20%），依赖美元外债，极易遭加息刺破</td>
+              </tr>
+              <tr>
+                <td><strong>研发与工程师红利</strong></td>
+                <td class="is-pos">R&amp;D 占 GDP 冲上 <strong>3%—4.5%</strong>，培育全球科技龙头</td>
+                <td class="is-neg">R&amp;D 徘徊在 <strong>0.5%—1.2%</strong>，缺少核心技术与专利壁垒</td>
+              </tr>
+              <tr>
+                <td><strong>宏观与分配稳定</strong></td>
+                <td class="is-pos">通胀受控、基础教育均衡、产权预期稳定</td>
+                <td class="is-neg">贫富分化严峻、民粹福利超前、反复恶性通胀与资本外逃</td>
+              </tr>
+              <tr>
+                <td><strong>人均 GDP 跃迁结果</strong></td>
+                <td class="is-pos">成功冲上 <strong>3.5 万—8 万美元</strong>高收入梯队</td>
+                <td class="is-neg">围绕 <strong>0.8 万—1.3 万美元</strong>随商品周期反复停滞</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="calc-table__cap">表 27-2：跨越中等收入陷阱的东亚经济体与拉美受困阶段制度变量对比表。</p>
+        </div>
+
+        <h2>4. 两条经典弯路：荷兰病与资产负债表衰退</h2>
+        <p>
+          除了卡在中等收入门口，哪怕资源富甲一方或曾跻身发达强国，也极易掉进两条经典弯路。
+        </p>
+
+        <h3>弯路一 · 荷兰病（资源诅咒）：家里有矿，为什么反而长不好？</h3>
+        <p>
+          1959 年荷兰发现格罗宁根大气田后，巨额能源外汇滚滚涌入，反令国内机械、化工与纺织业成片萎缩，史称<span class="term">荷兰病</span>（广义称<span class="term">资源诅咒</span>）。其传导链分三步：① <strong>汇率暴涨</strong>：海量资源出口推高本币（见<a class="xref" href="chapter-09.html">第 9 章</a>），非资源制造业在国际市场瞬间丧失价格竞争力；② <strong>吸干人才与资本</strong>：矿业与地产暴利抽走全国最聪明的工程师与信贷，制造业彻底空心化；③ <strong>矿价崩盘坠落</strong>：一旦大宗周期反转（如 2014 年油价暴跌重创委内瑞拉），财政与外汇瞬间断流，国内又无制造业兜底，引发恶性通胀与社会崩盘。
+        </p>
+        <p>
+          <strong>挪威的免疫手术</strong>给出了教科书解药：将北海石油税收装入超 1.7 万亿美元的<strong>挪威主权财富基金（GPFG）</strong>，铁律规定<strong>100% 投资于海外股债</strong>，阻断外汇回流推高本币与国内通胀；同时政府每年最多只许支取预期实际回报（约 <strong>3% 规则</strong>），既保护了本土工业，又把有限油气换成了子孙永续分红的全球股权。
+        </p>
+
+        <h3>弯路二 · 资产负债表衰退：泡沫破了之后，为什么降息到零也没人借钱？</h3>
+        <p>
+          1990 年泡沫破灭后，日本央行把利率一路砍至 <strong>0%</strong>，商业银行趴满流动性，信贷却连续十几年负增长。经济学家辜朝明将其定名为<span class="term">资产负债表衰退</span>（衔接<a class="xref" href="chapter-28.html">第 28 章</a>日本泡沫复盘）。看一家日本企业的账本便一清二楚：1989 年企业借债 <strong>10 亿</strong>买下市值 <strong>12 亿</strong>的地产与股票（净资产 +2 亿）；1992 年暴跌 60% 后资产缩水至 <strong>4.8 亿</strong>，银行负债却刚性锁死在 <strong>10 亿</strong>，企业瞬间资不抵债（净资产 <strong>−5.2 亿</strong>）！
+        </p>
+        <p>
+          尽管工厂主营业务仍在赚钱，但社长已彻底放弃“利润最大化”，紧急切换为<strong>“负债最小化”</strong>——降息到零也绝不借一分钱，赚到现金全部提前还债。单家企业还债无比理性，可当全国企业与家庭集体缩表还债时，引发<span class="term">合成谬误</span>：银行储蓄贷不出去，货币乘数坍塌（见<a class="xref" href="chapter-03.html">第 3 章</a>），总需求年年萎缩，陷入顽固的<strong>通缩黏性</strong>。日本在 1997 年曾犯下教科书级的过早紧缩错误——企业资产负债表才修补一半，政府便急于削减财政赤字并将消费税从 3% 提高至 5%，结果经济瞬间连续五个季度负增长，被迫耗费更昂贵的代价重新托底。这段教训证明：在资产负债表衰退中，比赤字更可怕的是私人部门尚未恢复借贷意愿前过早撤走财政拐杖。
+        </p>
+
+        <div class="callout callout--warn reveal">
+          <span class="callout__title">千万不能开反药方：荷兰病 vs 资产负债表衰退</span>
+          <p>
+            <strong>荷兰病</strong>是资源暴富导致的汇率失衡与内需过热，解药是“海外隔离资源外汇 + 严控财政支出 + 扶持制造业研发”，乱放水只会引爆恶性通胀；<strong>资产负债表衰退</strong>则是私人部门集体还债导致的信用冰封，央行降息如同“推绳子”全面失灵，必须由信用完好的<strong>中央政府充当最后借款人</strong>，在加速坏账出清的同时持续实施有效财政支出，把无人借走的过剩储蓄花回实体，直至企业和居民修好资产负债表。
+          </p>
+        </div>
+
+        <h2>5. 人口红利、抚养比拐点与老龄化对股债房的重塑</h2>
+        <p>
+          如果制度与技术决定引擎推力，<strong>人口结构</strong>便是持续三十年的宏观顺逆风。衡量人口红利的标尺叫<span class="term">总抚养比</span>：
+        </p>
+
+        <div class="mathblock reveal">
+          总抚养比 =
+          <span class="frac"><span>少儿人口（0—14 岁） + 老年人口（65 岁及以上）</span><span>劳动年龄人口（15—64 岁）</span></span>
+          × 100%
+          <span class="label">抚养比下行跌破 50% 为人口红利黄金窗；触底拐点后随少子老龄化陡升，重塑股债房长期定价锚</span>
+        </div>
+
+        <p>
+          在<strong>劳动力占比上升期（抚养比下行）</strong>，赚钱的人最多、要养的人最少，国民储蓄高、25—40 岁首次购房浪潮凶猛、资本回报率高，托起高利率与顺周期牛市。一旦越过拐点步入<strong>少子老龄化期</strong>，劳动力 <var>L</var> 萎缩、老年人群动用储蓄，三大资产随之发生长周期重构：
+        </p>
+        <ol>
+          <li><strong>债券与无风险利率中枢下移</strong>：潜在增速放缓叠加私人融资降温，压低长期中性利率（日本 10 年期国债从 1990 年 7% 跌至 0% 附近长达二十余年），长久期高信用国债成为转型期结构性赢家（见<a class="xref" href="chapter-02.html">第 2 章</a>与<a class="xref" href="chapter-05.html">第 5 章</a>）。</li>
+          <li><strong>房地产告别普涨、回归核心区与租售比</strong>：主力购房队列缩水三到四成后，人口外流的低线城市长期承压，高薪产业汇聚的超级都市圈核心地段估值回归类似<a class="xref" href="chapter-09.html">第 9 章</a> REITs 的“租金回报率与无风险利率利差”锚。</li>
+          <li><strong>股市剧烈结构分化</strong>：依赖信用扩张的传统周期股退潮，四类赛道走出长牛——<strong>自动化与 AI</strong>（资本替代劳动）、<strong>医疗与银发经济</strong>、低利率下估值抬升的<strong>高股息现金牛</strong>，以及如丰田、索尼般靠海外年轻市场赚钱的<strong>全球化出海龙头</strong>。</li>
+        </ol>
+        <p>
+          此外，研判不同经济体的老龄化冲击，必须区分<strong>“先富后老”</strong>与<strong>“未富先老”</strong>：日本与德国步入深度老龄化时，人均 GDP 早已站上 3 万美元，并在海外攒下巨额净对外金融资产，每年靠跨国企业利润与海外股息贴补本国养老；而如果在人均 1 万多美元就遭遇急速少子老龄化，留给国家通过机器人、人工智能与高等教育推高全要素生产率 <var>A</var>、对冲劳动力 <var>L</var> 收缩的时间窗口就格外紧迫。
+        </p>
+
+        <div class="figure reveal">
+          <div class="diagram">
+            <svg viewBox="0 0 760 468" role="img" aria-label="国家发展四阶段、人口抚养比拐点与增长引擎转换双曲线坐标图">
+              <defs>
+                <marker id="ch27-stage-axis" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
                   <path d="M0,0 L6,3 L0,6 Z" fill="#8499bd" />
                 </marker>
               </defs>
 
-              <text x="385" y="24" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">个人风险管理四象限矩阵：什么该买保险，什么绝不该买</text>
+              <text x="380" y="25" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">国家发展四阶段：人均收入分岔、抚养比 U 型曲线与引擎切换</text>
 
-              <!-- 坐标轴 -->
-              <line x1="78" y1="358" x2="78" y2="42" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-axis)" />
-              <line x1="78" y1="358" x2="716" y2="358" stroke="#8499bd" stroke-width="1.6" marker-end="url(#ch27-axis)" />
+              <!-- 四阶段竖向背景分区 (x: 76..684, 每区宽 152) -->
+              <rect x="76" y="40" width="152" height="332" fill="rgba(106,195,255,0.04)" />
+              <rect x="228" y="40" width="152" height="332" fill="rgba(142,240,209,0.055)" />
+              <rect x="380" y="40" width="152" height="332" fill="rgba(240,201,106,0.045)" />
+              <rect x="532" y="40" width="152" height="332" fill="rgba(139,123,255,0.045)" />
 
-              <text x="66" y="72" text-anchor="end" fill="#ff8fa3" font-size="11.5" font-weight="700">毁灭性</text>
-              <text x="66" y="88" text-anchor="end" fill="#ff8fa3" font-size="11.5" font-weight="700">大损</text>
-              <text x="66" y="344" text-anchor="end" fill="#8499bd" font-size="11.5">小额损失</text>
-              <text x="150" y="378" text-anchor="middle" fill="#8499bd" font-size="11.5">极低频（小概率）</text>
-              <text x="636" y="378" text-anchor="middle" fill="#8499bd" font-size="11.5">高频（常见）</text>
+              <!-- 阶段分割竖线 -->
+              <line x1="228" y1="40" x2="228" y2="372" stroke="rgba(149,176,227,0.18)" stroke-dasharray="3 3" />
+              <line x1="380" y1="40" x2="380" y2="372" stroke="rgba(149,176,227,0.22)" stroke-dasharray="3 3" />
+              <line x1="532" y1="40" x2="532" y2="372" stroke="rgba(149,176,227,0.18)" stroke-dasharray="3 3" />
 
-              <!-- 左上：保险转移区（重点高亮） -->
-              <rect x="92" y="48" width="298" height="146" rx="12" fill="rgba(240,201,106,0.10)" stroke="#f0c96a" stroke-width="1.8" />
-              <text x="241" y="72" text-anchor="middle" fill="#f0c96a" font-size="13" font-weight="700">低频 × 大损：保险转移（核心买点）</text>
-              <text x="241" y="92" text-anchor="middle" fill="#b6c5e1" font-size="11">单次足以击穿家庭资产，用小保费买断左尾</text>
-              <rect x="110" y="106" width="124" height="32" rx="8" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.1" />
-              <text x="172" y="126" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">① 百万医疗险</text>
-              <rect x="248" y="106" width="124" height="32" rx="8" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.1" />
-              <text x="310" y="126" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">② 综合意外险</text>
-              <rect x="110" y="148" width="124" height="32" rx="8" fill="rgba(240,201,106,0.16)" stroke="#f0c96a" stroke-width="1.1" />
-              <text x="172" y="168" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">③ 重疾险</text>
-              <rect x="248" y="148" width="124" height="32" rx="8" fill="rgba(240,201,106,0.16)" stroke="#f0c96a" stroke-width="1.1" />
-              <text x="310" y="168" text-anchor="middle" fill="#eef4ff" font-size="11.5" font-weight="700">④ 定期寿险</text>
+              <!-- 顶部阶段标签胶囊 -->
+              <rect x="96" y="46" width="112" height="22" rx="11" fill="rgba(106,195,255,0.15)" stroke="#6ac3ff" stroke-width="1" />
+              <text x="152" y="61" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">① 起飞初期</text>
 
-              <!-- 右上：风险规避区 -->
-              <rect x="404" y="48" width="302" height="146" rx="12" fill="rgba(255,143,163,0.09)" stroke="#ff8fa3" stroke-width="1.5" />
-              <text x="555" y="72" text-anchor="middle" fill="#ff8fa3" font-size="13" font-weight="700">高频 × 大损：风险规避（行为严禁）</text>
-              <text x="555" y="96" text-anchor="middle" fill="#b6c5e1" font-size="11">保险公司不会承保，靠自律从源头切断</text>
-              <text x="424" y="126" fill="#eef4ff" font-size="11.5">• 借网贷 / 场外高杠杆配资炒股</text>
-              <text x="424" y="150" fill="#eef4ff" font-size="11.5">• 裸卖无保护虚值期权 / 赌资金盘</text>
-              <text x="424" y="174" fill="#eef4ff" font-size="11.5">• 酒后驾车或长期极端透支身体</text>
+              <rect x="248" y="46" width="112" height="22" rx="11" fill="rgba(142,240,209,0.15)" stroke="#8ef0d1" stroke-width="1" />
+              <text x="304" y="61" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">② 工业化冲刺</text>
 
-              <!-- 左下：直接忽视区 -->
-              <rect x="92" y="208" width="298" height="136" rx="12" fill="rgba(132,153,189,0.08)" stroke="#46587a" stroke-width="1.4" />
-              <text x="241" y="232" text-anchor="middle" fill="#b6c5e1" font-size="13" font-weight="700">低频 × 小损：直接忽视（无需投保）</text>
-              <text x="241" y="256" text-anchor="middle" fill="#8499bd" font-size="11">既少见又伤不到根本，按日常杂费处理</text>
-              <text x="114" y="286" fill="#b6c5e1" font-size="11.5">• 航班延误、托运行李刮花、快递丢失</text>
-              <text x="114" y="312" fill="#b6c5e1" font-size="11.5">• 专门投保只会白交高比例渠道附加费</text>
+              <rect x="400" y="46" width="112" height="22" rx="11" fill="rgba(240,201,106,0.15)" stroke="#f0c96a" stroke-width="1" />
+              <text x="456" y="61" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">③ 转型攻坚</text>
 
-              <!-- 右下：风险自留区 -->
-              <rect x="404" y="208" width="302" height="136" rx="12" fill="rgba(142,240,209,0.08)" stroke="#8ef0d1" stroke-width="1.5" />
-              <text x="555" y="232" text-anchor="middle" fill="#8ef0d1" font-size="13" font-weight="700">高频 × 小损：风险自留（活钱桶扛）</text>
-              <text x="555" y="256" text-anchor="middle" fill="#b6c5e1" font-size="11">留出 3—6 个月应急金自扛，最省钱</text>
-              <text x="424" y="286" fill="#eef4ff" font-size="11.5">• 感冒门诊、常规体检、手机碎屏</text>
-              <text x="424" y="312" fill="#eef4ff" font-size="11.5">• 对应后文家庭“① 应急活钱桶”</text>
+              <rect x="552" y="46" width="112" height="22" rx="11" fill="rgba(139,123,255,0.16)" stroke="#8b7bff" stroke-width="1" />
+              <text x="608" y="61" text-anchor="middle" fill="#c7bfff" font-size="11" font-weight="700">④ 成熟老龄化</text>
 
-              <text x="385" y="400" text-anchor="middle" fill="#8499bd" font-size="10.5">精算铁律：买保险只保“万一发生就赔不起的灾难”，绝不花大钱去保日常擦伤。</text>
+              <!-- 上半区：人均 GDP 轨道与分化 (y: 76..234) -->
+              <line x1="76" y1="234" x2="76" y2="76" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <line x1="76" y1="234" x2="700" y2="234" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <text x="66" y="92" text-anchor="end" fill="#8ef0d1" font-size="10.5" font-weight="700">高收入</text>
+              <text x="66" y="160" text-anchor="end" fill="#f0c96a" font-size="10.5">中等收入</text>
+              <text x="66" y="226" text-anchor="end" fill="#8499bd" font-size="10.5">低收入</text>
+
+              <!-- 中等收入分水岭参考横线 -->
+              <line x1="76" y1="156" x2="684" y2="156" stroke="rgba(240,201,106,0.32)" stroke-width="1.1" stroke-dasharray="5 4" />
+              <text x="86" y="149" fill="#f0c96a" font-size="9.8">≈ 1 万美元分水岭</text>
+
+              <!-- 刘易斯拐点竖向贯穿指示线 -->
+              <line x1="354" y1="78" x2="354" y2="368" stroke="#f0c96a" stroke-width="1.3" stroke-dasharray="4 3" />
+
+              <!-- 共享追赶曲线 (x: 88 -> 380) -->
+              <path d="M 88,224 C 154,218 206,204 252,188 C 304,170 346,160 380,156" fill="none" stroke="#6ac3ff" stroke-width="3" />
+
+              <!-- 分岔 A：跨越中等收入陷阱 -> 高收入稳态 -->
+              <path d="M 380,156 C 436,144 486,118 544,98 C 594,84 640,80 676,78" fill="none" stroke="#8ef0d1" stroke-width="3" />
+              <text x="582" y="114" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">跨越陷阱：TFP 驱动迈入高收入</text>
+              <text x="582" y="130" text-anchor="middle" fill="#b6c5e1" font-size="9.8">（日 / 韩 / 新加坡路径）</text>
+
+              <!-- 分岔 B：陷入中等收入陷阱 -->
+              <path d="M 380,156 C 430,154 474,172 526,166 C 578,160 626,176 676,170" fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-dasharray="6 4" />
+              <text x="572" y="198" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">陷入中等收入陷阱：反复震荡停滞</text>
+              <text x="572" y="214" text-anchor="middle" fill="#b6c5e1" font-size="9.8">（失去工业与研发护城河）</text>
+
+              <!-- 刘易斯拐点节点与气泡 -->
+              <circle cx="354" cy="160" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <rect x="200" y="90" width="144" height="36" rx="8" fill="rgba(240,201,106,0.12)" stroke="#f0c96a" stroke-width="1.1" />
+              <text x="272" y="106" text-anchor="middle" fill="#f0c96a" font-size="10.8" font-weight="700">刘易斯拐点</text>
+              <text x="272" y="121" text-anchor="middle" fill="#b6c5e1" font-size="9.6">农村剩余人力抽干、工资跳涨</text>
+              <line x1="344" y1="118" x2="352" y2="154" stroke="#f0c96a" stroke-width="1.1" stroke-dasharray="3 2" />
+
+              <!-- 分水岭节点 -->
+              <circle cx="380" cy="156" r="4.8" fill="#eef4ff" stroke="#08111f" stroke-width="1.4" />
+
+              <!-- 下半区：总抚养比 U 型曲线 (y: 258..368) -->
+              <line x1="76" y1="368" x2="76" y2="256" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <line x1="76" y1="368" x2="700" y2="368" stroke="#8499bd" stroke-width="1.3" marker-end="url(#ch27-stage-axis)" />
+              <text x="66" y="274" text-anchor="end" fill="#ff8fa3" font-size="10.5">高抚养比</text>
+              <text x="66" y="318" text-anchor="end" fill="#8499bd" font-size="10.5">总抚养比</text>
+              <text x="66" y="356" text-anchor="end" fill="#8ef0d1" font-size="10.5">红利低谷</text>
+
+              <!-- 人口红利黄金窗提示 -->
+              <text x="304" y="280" text-anchor="middle" fill="#8ef0d1" font-size="10.8" font-weight="700">人口红利黄金窗</text>
+              <text x="304" y="295" text-anchor="middle" fill="#b6c5e1" font-size="9.6">高储蓄 + 购房浪潮</text>
+
+              <!-- 总抚养比 U 型曲线 -->
+              <path d="M 88,282 C 146,292 200,322 258,342 C 304,356 346,356 392,344 C 460,326 544,298 676,268" fill="none" stroke="#f0c96a" stroke-width="2.8" />
+              <circle cx="342" cy="353" r="5" fill="#f0c96a" stroke="#08111f" stroke-width="1.5" />
+              <text x="418" y="361" text-anchor="middle" fill="#f0c96a" font-size="10.5" font-weight="700">抚养比拐点</text>
+
+              <text x="150" y="344" text-anchor="middle" fill="#b6c5e1" font-size="9.8">高少儿抚养比下降</text>
+              <text x="598" y="336" text-anchor="middle" fill="#ff8fa3" font-size="10.5" font-weight="700">少子老龄化推高抚养比</text>
+              <text x="598" y="351" text-anchor="middle" fill="#b6c5e1" font-size="9.6">利率中枢下行、资产结构分化</text>
+
+              <!-- 底部四阶段主导引擎卡条 (y: 384..434) -->
+              <rect x="82" y="384" width="140" height="48" rx="9" fill="rgba(106,195,255,0.10)" stroke="rgba(106,195,255,0.45)" stroke-width="1.1" />
+              <text x="152" y="404" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">引擎：劳动力 L</text>
+              <text x="152" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">农业剩余人力向城市释放</text>
+
+              <rect x="234" y="384" width="140" height="48" rx="9" fill="rgba(142,240,209,0.10)" stroke="rgba(142,240,209,0.45)" stroke-width="1.1" />
+              <text x="304" y="404" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">引擎：资本积累 K</text>
+              <text x="304" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">高储蓄 + 基建 + 出口代工</text>
+
+              <rect x="386" y="384" width="140" height="48" rx="9" fill="rgba(240,201,106,0.10)" stroke="rgba(240,201,106,0.45)" stroke-width="1.1" />
+              <text x="456" y="404" text-anchor="middle" fill="#f0c96a" font-size="11" font-weight="700">引擎：TFP 跃升 A</text>
+              <text x="456" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">硬科技研发 + 制度升级</text>
+
+              <rect x="538" y="384" width="140" height="48" rx="9" fill="rgba(139,123,255,0.10)" stroke="rgba(139,123,255,0.45)" stroke-width="1.1" />
+              <text x="608" y="404" text-anchor="middle" fill="#c7bfff" font-size="11" font-weight="700">引擎：存量与全球化</text>
+              <text x="608" y="421" text-anchor="middle" fill="#b6c5e1" font-size="9.8">自动化替代 + 海外资产红利</text>
+
+              <text x="380" y="454" text-anchor="middle" fill="#8499bd" font-size="10.5">国家跨越阶段时，旧引擎增速必然衰减；看清所处象限，才能提前切换资产定价坐标系。</text>
             </svg>
           </div>
-          <p class="figure__cap">图 27-1：个人风险管理四象限矩阵。四张基础商业保单精准落在左上角“低频 × 毁灭性大损”象限，把家庭财务清零风险打包转移给保险风险池。</p>
+          <p class="figure__cap">图 27-2：国家发展阶段、人口抚养比 U 型曲线与增长引擎转换双曲线坐标图。穿过刘易斯拐点与抚养比低谷后，引擎能否切至 TFP 决定了国家迈向高收入还是落入停滞。</p>
         </div>
 
-        <h2>2. 商业保险的精算拆解与“四张保单的配置优先级”</h2>
+        <h2>6. 把国家阶段翻译成资产配置与宏观研究坐标</h2>
         <p>
-          聊商业保险时，最常听到的抗拒是：“我一年花一两千买消费型保险，要是平平安安没出险，这钱岂不是白打水漂了？”这种想法恰恰掉进了把“保障成本”当成“投资收益”的认知陷阱。
-        </p>
-        <p>
-          用大数定律拆开定价账本，一切豁然开朗：假设 1,000 名 30 岁健康人，每人当年遭遇 100 万元重疾住院的概率是 <strong>0.1%（千分之一）</strong>。放在单个家庭眼里是灭顶之灾；把 1,000 人放进同一风险池，全池一年期望出险 1 人、总赔付 100 万元，分摊到每人的<strong>纯风险保费仅 <code>1,000,000 ÷ 1,000 = 1,000 元</code></strong>！加上约 25%—30% 运营费与合理利润，每人每年实缴约 1,300 元，就能换回一整年“万一中招由全池报销 100 万”的契约权利。
-        </p>
-        <p>
-          对照<a class="xref" href="chapter-08.html">第 8 章</a>期权定价立刻明白：<strong>买消费型保险，本质是给家庭净资产买一份深度虚值看跌期权！</strong>到期平安没行权，不是“亏了保费”，而是花极小代价买到了 365 天满仓奋斗的底气。至于“没出险到期返保费”的返还型保单，精算魔术极简单——把 3,000 元的纯保障收你 7,000 元，把多收的 4,000 元拿去复利滚二三十年，最后退回被通胀稀释的名义本金，自己悄悄留走全部复利。
-        </p>
-
-        <h3>普通家庭最务实的“四张保单”配置顺序</h3>
-        <p>
-          预算有限时，千万不要东买一张教育金、西买一张防癌险，而应严格按照<strong>“单次损失杠杆最高、最先防财务击穿”</strong>的顺序依次配齐四张基础纯消费型保单：
+          把前面五节的规律压成一张<strong>“国家发展四阶段 × 跨资产定价特征”诊断表</strong>，无论研究哪国市场，先打准阶段坐标再谈选股择时：
         </p>
 
         <div class="table-wrap reveal">
           <table class="calc-table calc-table--wrap">
             <thead>
               <tr>
-                <th>优先级</th>
-                <th>险种与本质定位</th>
-                <th>核心覆盖风险</th>
-                <th>保额设计锚点</th>
-                <th>必查条款与避坑红线</th>
+                <th>发展阶段与主引擎</th>
+                <th>核心宏观诊断指标</th>
+                <th>股市风格与领涨主线</th>
+                <th>债券与利率中枢特征</th>
+                <th>汇率与大宗商品暴露</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="is-pos"><strong>第 1 位</strong></td>
-                <td><strong>百万医疗险</strong><br />报销型（花多少报多少）</td>
-                <td>大病住院超越基本医保封顶线与自费药的高额医疗费</td>
-                <td>年报销额度 200 万—400 万元（常见年免赔额 1 万元）</td>
-                <td><strong>死盯保证续保稳定性</strong>（优先选写进合同的 20 年保证续保）、<strong>院外抗癌特药与外购药写入主条款</strong>、含质子重离子与住院垫付</td>
+                <td><strong>① 起飞初期</strong><br />引擎：劳动力 <var>L</var></td>
+                <td>人均 GDP &lt; 4,000 美元；少儿抚养比回落；城镇化加速</td>
+                <td>高波动弹性；基础消费、轻工代工、基建与商业银行领跑</td>
+                <td class="is-neg">名义利率与通胀中枢偏高；主权信用溢价较厚</td>
+                <td>汇率常受贸易逆差掣肘；高度敏感于能源粮食进口价</td>
               </tr>
               <tr>
-                <td class="is-pos"><strong>第 2 位</strong></td>
-                <td><strong>综合意外险</strong><br />杠杆最高的防意外险</td>
-                <td>交通、摔伤、烧烫伤等突发外力身故、伤残与意外医疗</td>
-                <td>身故/伤残 50 万—100 万元（成年人年保费仅约 150—300 元）</td>
-                <td><strong>意外医疗不限社保目录</strong>（自费药、进口钢钉可报）、0 免赔、100% 报销、明确包含<strong>猝死保障</strong>；避开捆绑返还的长期两全意外险</td>
+                <td class="is-pos"><strong>② 工业化冲刺</strong><br />引擎：资本 <var>K</var></td>
+                <td>人均 GDP 4,000—10,000 美元；抚养比低谷；高储蓄高投资</td>
+                <td class="is-pos">制造、地产链、能源材料与金融齐飞，顺周期 Beta 极强</td>
+                <td>实际利率稳健偏高；股市弹性长期跑赢长债</td>
+                <td class="is-gold">顺差走阔支撑本币升值；拉动<strong>铜、原油、铁矿</strong>超级周期</td>
               </tr>
               <tr>
-                <td class="is-gold"><strong>第 3 位</strong></td>
-                <td><strong>重疾险</strong><br />给付型（收入损失险）</td>
-                <td>确诊大病后 3—5 年停工休养的家庭收入归零与康复营养费</td>
-                <td><strong>家庭年收入的 3—5 倍</strong>（常见 30 万—50 万元起步），确保覆盖房贷与生活费</td>
-                <td>优先选纯消费型重疾险（保至 70 岁或终身，分 30 年缴费拉高杠杆）；避开捆绑返还或身故溢价翻倍的高价打包单</td>
+                <td class="is-gold"><strong>③ 转型攻坚</strong><br />引擎：TFP <var>A</var></td>
+                <td>人均 GDP 10,000—20,000 美元；越过刘易斯与抚养比拐点</td>
+                <td><strong>剧烈分化</strong>：旧地产退潮，硬科技、出海龙头与高股息杠铃走强</td>
+                <td class="is-pos">潜在增速下台阶，<strong>长端无风险利率下行</strong>，长债走牛</td>
+                <td>大宗密集度见顶；汇率锚转向利差与科技出口竞争力</td>
               </tr>
               <tr>
-                <td class="is-gold"><strong>第 4 位</strong></td>
-                <td><strong>定期寿险</strong><br />给付型（家庭责任险）</td>
-                <td>家庭经济支柱不幸身故或全残，留下无人偿还的巨额债务与抚养责任</td>
-                <td>剩余房贷与负债 + 5—10 年家庭基本生活费 + 子女教育与父母赡养费</td>
-                <td>保障期覆盖至房贷还清或子女独立（常保至 60 岁）；<strong>只给背负经济责任的家庭顶梁柱买，老人与小孩完全不需要买寿险！</strong></td>
+                <td><strong>④ 成熟老龄化</strong><br />引擎：存量与出海</td>
+                <td>人均 GDP &gt; 25,000 美元；65 岁以上超 20%；内生增速 1%—2%</td>
+                <td><strong>跨国科技 + 医疗自动化 + 高回购高分红</strong>主导市值</td>
+                <td>长期低利率常态；高信用债市承担防御与票息压舱石</td>
+                <td>易成为低息套息融资货币（如日元，见<a class="xref" href="chapter-09.html">第 9 章</a>）；靠海外投资收益平衡收支</td>
               </tr>
             </tbody>
           </table>
-          <p class="calc-table__cap">表 27-1：家庭基础保障“四张保单”配置优先级、保额锚点与避坑条款清单。</p>
-        </div>
-
-        <div class="callout callout--warn reveal">
-          <span class="callout__title">投保三条铁律：先大人后小孩、先保障后理财、如实健康告知</span>
-          <p>
-            很多新手父母省吃俭用给刚出生的宝宝买上万元“全能理财险”，自己却连一张几百元的百万医疗和定期寿险都没有——殊不知<strong>能持续赚取现金流的父母，才是孩子最大的保单</strong>。另外，投保医疗险、重疾险与寿险时，遇到健康告知问卷必须<strong>有问必答、如实告知</strong>，切勿轻信“熬过两年不可抗辩期就能赔”的违规销售话术；《保险法》对投保人“故意不如实告知”留有严厉拒赔口子，真出险时调出体检与医保记录，轻则拒赔、重则不退保费。
-          </p>
-        </div>
-
-        <h2>3. 用 IRR 数学照妖镜拆穿“储蓄型保单”话术</h2>
-        <p>
-          配齐纯保障后，你一定会在银行网点或朋友圈频繁刷到各种“增额终身寿险”“养老年金险”的宣传海报：“锁定终身复利 3.0% 递增”“第 30 年直接翻倍”“折合年化单利高达 3.8%！”这些数字听起来在低利率时代极其诱人，可一旦掏出<a class="xref" href="chapter-01.html">第 1 章</a>学过的<span class="term">内部收益率（IRR）</span>照妖镜，话术里的三层偷换概念立刻原形毕露：
-        </p>
-        <ol>
-          <li><strong>偷换“有效保额递增”与“现金价值收益率”</strong>：合同宣传的“每年按 3.0% 复利递增”写的是身故赔付基数（有效保额），你活着退保或减保时真正能拿回钱包的钱叫<strong>现金价值</strong>，它印在合同厚厚一页密密麻麻的表格里，前期远远低于保额！</li>
-          <li><strong>用“单利”夸大长期复利</strong>：一笔钱放 30 年翻倍（+100%），按复利算真实年化其实只有 <code>2<sup>1/30</sup> − 1 = 2.34%</code>，可销售把 100% 直接除以 25 年（缴费完成后持有期）就敢喊出“年化单利 4.0%”！</li>
-          <li><strong>刻意淡化前 5 至 7 年的流动性冰窖</strong>：由于销售佣金与运营成本在前几年集中扣除，若前几年家有急事被迫退保，本金会瞬间惨亏 15% 至 70%。</li>
-        </ol>
-        <p>
-          让我们拿一份贴合当前 2.5% 预定利率监管口径的真实典型<strong>增额终身寿险</strong>做完整精算拆解：假设 30 岁投保，<strong>每年年初缴费 5 万元，连交 5 年（累计已交保费 25 万元）</strong>，把合同现金价值表逐年放进精确 IRR 方程（缴费记负现金流 <code>−50,000</code>，年末退保领取记正现金流）：
-        </p>
-
-        <div class="table-wrap reveal">
-          <table class="calc-table">
-            <thead>
-              <tr>
-                <th>退保时点</th>
-                <th>累计已交保费</th>
-                <th>合同退保现金价值</th>
-                <th>账面净盈亏</th>
-                <th>真实精确复利 IRR</th>
-                <th>对比：误导“单利口径”</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>第 1 年末</td>
-                <td>50,000 元</td>
-                <td class="is-neg">14,500 元</td>
-                <td class="is-neg">−35,500 元</td>
-                <td class="is-neg">−71.00%</td>
-                <td class="is-cold">退保巨亏</td>
-              </tr>
-              <tr>
-                <td>第 3 年末</td>
-                <td>150,000 元</td>
-                <td class="is-neg">92,000 元</td>
-                <td class="is-neg">−58,000 元</td>
-                <td class="is-neg">−22.53%</td>
-                <td class="is-cold">仍亏近四成</td>
-              </tr>
-              <tr>
-                <td>第 5 年末</td>
-                <td>250,000 元</td>
-                <td class="is-neg">221,500 元</td>
-                <td class="is-neg">−28,500 元</td>
-                <td class="is-neg">−4.01%</td>
-                <td class="is-cold">交完仍未回本</td>
-              </tr>
-              <tr>
-                <td class="is-gold">第 7 年末</td>
-                <td>250,000 元</td>
-                <td class="is-gold">254,500 元</td>
-                <td class="is-pos">+4,500 元</td>
-                <td class="is-gold">+0.36%</td>
-                <td>刚刚跨过回本线</td>
-              </tr>
-              <tr>
-                <td>第 10 年末</td>
-                <td>250,000 元</td>
-                <td>274,100 元</td>
-                <td class="is-pos">+24,100 元</td>
-                <td>+1.16%</td>
-                <td>+0.96%/年</td>
-              </tr>
-              <tr>
-                <td>第 20 年末</td>
-                <td>250,000 元</td>
-                <td>350,900 元</td>
-                <td class="is-pos">+100,900 元</td>
-                <td class="is-pos">+1.90%</td>
-                <td>+2.02%/年</td>
-              </tr>
-              <tr>
-                <td>第 30 年末</td>
-                <td>250,000 元</td>
-                <td>449,200 元</td>
-                <td class="is-pos">+199,200 元</td>
-                <td class="is-pos">+2.11%</td>
-                <td class="is-gold">+2.66%/年（虚高）</td>
-              </tr>
-              <tr>
-                <td>第 40 年末</td>
-                <td>250,000 元</td>
-                <td>575,000 元</td>
-                <td class="is-pos">+325,000 元</td>
-                <td class="is-pos">+2.21%</td>
-                <td class="is-gold">+3.25%/年（虚高）</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="calc-table__cap">表 27-2：某典型 2.5% 预定利率增额终身寿险（5 万 × 5 年，总保费 25 万元）在不同年份退保的现金价值与精确复利 IRR 账本。</p>
+          <p class="calc-table__cap">表 27-3：国家发展四阶段与股、债、汇、商品长周期特征诊断表。</p>
         </div>
 
         <p>
-          哪怕你碰到早年已停售的更高预定利率老款产品，真做到“第 30 年末把 25 万翻倍到 50 万”（销售口中的“年化单利 3.33%—4.0%”），放进同一个方程里算出的真实复利 IRR 也恰好只有 <strong>2.50%</strong>。看清这张表，你就彻底具备了免疫力：储蓄型保险既不是暴利神品，也不是彻底的骗局——它的真实金融属性是<strong>“以牺牲前 6—7 年流动性为代价，换取一份由保险合同法律刚性锁定 30 年以上、年化 2.0%—2.5% 的超长期无风险安全利率”</strong>。只有当你确认这笔钱 15 年以上绝对不动、专门用于对冲未来长期利率下行做养老底仓时，它才值得纳入配置；如果指望靠它“稳赚高收益”或三五年后买房取用，那就是买错了工具。
-        </p>
-
-        <div class="figure reveal">
-          <div class="diagram">
-            <svg viewBox="0 0 740 375" role="img" aria-label="储蓄型保单现金价值与累计保费曲线图：展示前6年退保亏损区、第7年回本点与后期低斜率复利攀升">
-              <text x="370" y="24" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">储蓄型保单（5 万 × 5 年）现金价值 vs 累计已交保费轨迹</text>
-
-              <!-- 水平参考网格: 0..60万 -->
-              <g stroke="#223454" stroke-width="1" stroke-dasharray="4 4">
-                <line x1="76" y1="242.5" x2="676" y2="242.5" />
-                <line x1="76" y1="179.0" x2="676" y2="179.0" />
-                <line x1="76" y1="115.5" x2="676" y2="115.5" />
-                <line x1="76" y1="52.0" x2="676" y2="52.0" />
-              </g>
-
-              <!-- 坐标轴 -->
-              <line x1="76" y1="306" x2="684" y2="306" stroke="#46587a" stroke-width="1.6" />
-              <line x1="76" y1="44" x2="76" y2="306" stroke="#46587a" stroke-width="1.6" />
-
-              <!-- Y 轴刻度 -->
-              <g fill="#8499bd" font-size="11" text-anchor="end">
-                <text x="66" y="310">0 万</text>
-                <text x="66" y="246">15 万</text>
-                <text x="66" y="204" fill="#f0c96a" font-weight="700">25 万</text>
-                <text x="66" y="183">30 万</text>
-                <text x="66" y="119">45 万</text>
-                <text x="66" y="56">60 万</text>
-              </g>
-
-              <!-- X 轴刻度: Y0..Y40, 15px/年 -->
-              <g fill="#8499bd" font-size="11" text-anchor="middle">
-                <text x="76" y="326">Y0</text>
-                <text x="151" y="326">Y5</text>
-                <text x="226" y="326">Y10</text>
-                <text x="376" y="326">Y20</text>
-                <text x="526" y="326">Y30</text>
-                <text x="676" y="326">Y40</text>
-              </g>
-
-              <!-- 退保亏损区阴影（累计保费高于现金价值的区间 Y0..Y6.5） -->
-              <polygon
-                points="76.0,284.8 91.0,284.8 91.0,263.7 106.0,263.7 106.0,242.5 121.0,242.5 121.0,221.3 136.0,221.3 136.0,200.2 173.8,200.2 166.0,202.2 151.0,212.2 136.0,240.8 121.0,267.1 106.0,284.4 91.0,299.9 76.0,306.0"
-                fill="rgba(255,143,163,0.22)"
-              />
-
-              <!-- 累计已交保费阶梯线 -->
-              <polyline
-                points="76.0,284.8 91.0,284.8 91.0,263.7 106.0,263.7 106.0,242.5 121.0,242.5 121.0,221.3 136.0,221.3 136.0,200.2 676.0,200.2"
-                fill="none"
-                stroke="#f0c96a"
-                stroke-width="2"
-                stroke-dasharray="6 4"
-              />
-              <text x="672" y="218" text-anchor="end" fill="#f0c96a" font-size="11" font-weight="700">累计已交总保费：25.0 万</text>
-
-              <!-- 退保现金价值曲线 -->
-              <polyline
-                points="76.0,306.0 91.0,299.9 106.0,284.4 121.0,267.1 136.0,240.8 151.0,212.2 166.0,202.2 181.0,198.3 226.0,190.0 301.0,174.7 376.0,157.5 451.0,137.9 526.0,115.8 601.0,90.9 676.0,62.6"
-                fill="none"
-                stroke="#6ac3ff"
-                stroke-width="3"
-                stroke-linejoin="round"
-              />
-
-              <!-- 亏损区气泡标注 -->
-              <rect x="192" y="252" width="190" height="38" rx="8" fill="rgba(255,143,163,0.14)" stroke="#ff8fa3" stroke-width="1.1" />
-              <text x="287" y="268" text-anchor="middle" fill="#ff8fa3" font-size="11" font-weight="700">前 6 年退保亏损区</text>
-              <text x="287" y="284" text-anchor="middle" fill="#b6c5e1" font-size="10">Y3 退保亏 5.8 万，Y5 仍亏 2.85 万</text>
-              <line x1="192" y1="270" x2="132" y2="256" stroke="#ff8fa3" stroke-width="1.2" stroke-dasharray="3 2" />
-
-              <!-- 回本交叉点 -->
-              <circle cx="173.8" cy="200.2" r="5.5" fill="#8ef0d1" stroke="#08111f" stroke-width="1.5" />
-              <rect x="96" y="132" width="166" height="38" rx="8" fill="rgba(142,240,209,0.12)" stroke="#8ef0d1" stroke-width="1.1" />
-              <text x="179" y="148" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">第 7 年初跨过回本线</text>
-              <text x="179" y="164" text-anchor="middle" fill="#b6c5e1" font-size="10">Y7 末 25.45 万（IRR +0.36%）</text>
-              <line x1="175" y1="170" x2="174" y2="194" stroke="#8ef0d1" stroke-width="1.2" stroke-dasharray="3 2" />
-
-              <!-- 长期复利节点标注 -->
-              <circle cx="376.0" cy="157.5" r="4.8" fill="#6ac3ff" stroke="#08111f" stroke-width="1.4" />
-              <text x="376" y="144" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">Y20：35.1 万（IRR 1.90%）</text>
-
-              <circle cx="526.0" cy="115.8" r="4.8" fill="#6ac3ff" stroke="#08111f" stroke-width="1.4" />
-              <text x="518" y="101" text-anchor="middle" fill="#6ac3ff" font-size="11" font-weight="700">Y30：44.9 万（IRR 2.11%）</text>
-
-              <circle cx="676.0" cy="62.6" r="5" fill="#8ef0d1" stroke="#08111f" stroke-width="1.4" />
-              <text x="668" y="48" text-anchor="end" fill="#8ef0d1" font-size="11" font-weight="700">Y40：57.5 万（IRR 2.21%）</text>
-
-              <text x="370" y="358" text-anchor="middle" fill="#8499bd" font-size="10.5">本质画像：前期锁死流动性，后期沿 2.0%—2.5% 低斜率安全复利爬升，绝非高收益理财工具。</text>
-            </svg>
-          </div>
-          <p class="figure__cap">图 27-2：5 万 × 5 年典型增额终身寿险的累计保费与合同退保现金价值对比曲线。红色阴影清晰暴露前 6 年退保的巨额本金折损。</p>
-        </div>
-
-        <h3>20 行零依赖 Python：把任何保单计划书放进 IRR 照妖镜</h3>
-        <p>
-          以后再有销售发来一份花哨的养老年金、教育金或增额寿计划书，只需把“每年掏出去的钱（负号）”和“未来某年领回来的钱（正号）”填进下面这段纯 Python 二分求解脚本，3 秒钟就能算出精准到小数点后两位的真实复利 IRR：
-        </p>
-
-        <figure class="code-walk reveal">
-          <figcaption class="code-walk__file">examples/policy_irr.py · 零依赖计算储蓄型保单真实复利 IRR</figcaption>
-          <pre class="code-walk__code"><code>def policy_irr(cashflows, lo=-0.95, hi=1.0, tol=1e-9):
-    """输入按年份排列的现金流列表（缴费为负、领取/退保为正），二分求解 IRR。"""
-    def npv(r):
-        return sum(cf / ((1.0 + r) ** t) for t, cf in enumerate(cashflows))  <b class="cw-tag">1</b>
-
-    a, b = lo, hi
-    fa = npv(a)
-    for _ in range(120):
-        mid = (a + b) / 2.0
-        fm = npv(mid)
-        if abs(fm) &lt; tol:                                                   <b class="cw-tag">2</b>
-            return mid
-        if fa * fm &lt;= 0:
-            b = mid
-        else:
-            a, fa = mid, fm
-    return (a + b) / 2.0
-
-# 验算表 27-2：前 5 年每年年初交 5 万元，第 year 年末一次性退保领取现金价值
-samples = [(5, 221500), (7, 254500), (10, 274100), (20, 350900), (30, 449200)]
-for year, cv in samples:
-    cfs = [-50000] * min(year, 5) + [0] * max(0, year - 5) + [cv]            <b class="cw-tag">3</b>
-    print(f"第 {year:2d} 年末退保 ({cv:&gt;7,d} 元) -&gt; 真实复利 IRR = {policy_irr(cfs):+6.2%}")</code></pre>
-          <ol class="code-walk__notes">
-            <li>直接复用<a class="xref" href="chapter-01.html">第 1 章</a>净现值公式 <code>∑ CF<sub>t</sub> / (1 + r)<sup>t</sup></code>；下标 <code>t = 0</code> 对应今天年初第一笔缴费，<code>t = year</code> 对应第 <code>year</code> 年末退保。</li>
-            <li>由于传统储蓄险现金流仅变号一次（先连续流出、后一次性或持续流入），<code>NPV(r)</code> 单调递减，120 次二分迭代精度远超 10<sup>−9</sup>，绝无不收敛烦恼。</li>
-            <li>列表拼接直接对应真实时间轴：例如 <code>year = 10</code> 时，<code>t = 0..4</code> 为五笔 <code>-50000</code>，<code>t = 5..9</code> 为五个 <code>0</code>，<code>t = 10</code> 为正数 <code>274100</code>；运行立即可得 −4.01%、+0.36%、+1.16%、+1.90%、+2.11%。</li>
-          </ol>
-        </figure>
-
-        <h2>4. 社保（五险一金）与养老三支柱：工资条上的隐形资产</h2>
-        <p>
-          聊完商业保险，回头看每个上班族工资条上最容易被忽略、却性价比最高的一块拼图——<strong>法定社保（五险一金）与养老三支柱</strong>。很多人只觉得每月工资被扣掉一大截，却从未按金融资产的视角算清里面藏着多少白送的制度红利：
-        </p>
-        <ul>
-          <li><strong>基本养老保险（第一支柱）</strong>：由<strong>统筹账户</strong>与<strong>个人账户</strong>双轨构成。企业缴费（通常 16%）进统筹账户实行现收现付，挂钩当地社平工资决定基础养老金；个人缴费（8%）进个人账户按年复利累积，退休按计发月数（如 60 岁对应 139 个月）领取——<strong>即便个人账户领完归零，只要人健在，统筹基金照样原额发至终身</strong>，是最便宜的终身长寿风险年金。</li>
-          <li><strong>基本医疗保险</strong>：国家兜底的基础医疗网，拥有商业险无法替代的三大特权——<strong>可带病投保、保证终身续保、覆盖门急诊与住院</strong>。</li>
-          <li><strong>失业、工伤与生育保险</strong>：工伤与生育通常全由企业缴费，失业由企业与个人共担（个人约 0.3%—0.5%）。</li>
-          <li><strong>住房公积金（工资条头号福利）</strong>：企业与个人按同等比例（5%—12%）缴存，且<strong>两笔钱 100% 全部归入个人账户并在法定额内免个税</strong>！你每交 1 元公司立刻白送 1 元免税本金——<strong>无风险 100% 瞬时收益</strong>，再叠加远低于商贷的公积金低息房贷额度，有条件按上限缴存绝不应放弃。</li>
-        </ul>
-
-        <h3>第二与第三支柱：个人养老金的税优临界点精确测算</h3>
-        <p>
-          随着人口老龄化加深，仅靠第一支柱基本养老保险很难独自维持退休前的高生活水准，因此现代养老体系补入了<strong>第二支柱（企业年金 / 职业年金）</strong>与<strong>第三支柱（个人养老金）</strong>。个人养老金实行 <strong>EET 税优递延模式</strong>：每年最多可往专用账户存入 <strong>12,000 元</strong>，缴存当年直接从综合所得应纳税所得额里税前扣除；账户内投资收益暂免征税；等到达到法定退休年龄领取时，<strong>不并入综合所得，而是将本金与投资收益合并单独按 3% 缴纳个人所得税</strong>。
-        </p>
-        <p>
-          关键的精算问题来了：<strong>是不是所有人都该把每年 12,000 元个人养老金额度买满？答案是：绝对不是！</strong>让我们用同一笔税前 12,000 元收入做一道透明的对比账（假设在个人养老金账户内与在外部普通基金账户里获得相同的年化回报 <var>r</var> = 4%、复利滚存 25 年，复利因子 <code>1.04<sup>25</sup> = 2.6658</code>）：
-        </p>
-        <div class="mathblock reveal">
-          税后终值之比 = <span class="frac"><span>12,000 × (1 + <var>r</var>)<sup><var>T</var></sup> × (1 − 3%)</span><span>12,000 × (1 − <var>τ</var>) × (1 + <var>r</var>)<sup><var>T</var></sup></span></span>
-          = <span class="frac"><span>0.97</span><span>1 − <var>τ</var></span></span>
-          <span class="label">相同收益率下复利因子完美消去！个人养老金是否合算，几乎完全取决于你当期的个税边际税率 τ 与 3% 领取税率的剪刀差</span>
-        </div>
-
-        <div class="table-wrap reveal">
-          <table class="calc-table">
-            <thead>
-              <tr>
-                <th>个人综合所得边际税率 <var>τ</var></th>
-                <th>当期立省个税</th>
-                <th>25 年后养老金税后终值</th>
-                <th>25 年后外部完税投资终值</th>
-                <th>净税优差额</th>
-                <th>相对增厚与配置结论</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>0%（未达起征点）</td>
-                <td>0 元</td>
-                <td>31,030 元</td>
-                <td>31,990 元</td>
-                <td class="is-neg">−960 元</td>
-                <td class="is-neg">−3.00%（倒贴税，绝不买！）</td>
-              </tr>
-              <tr>
-                <td class="is-gold">3%（应纳税所得 ≤ 3.6 万）</td>
-                <td>360 元</td>
-                <td>31,030 元</td>
-                <td>31,030 元</td>
-                <td class="is-cold">0 元</td>
-                <td class="is-neg">0.00%（白锁 25 年流动性，不划算）</td>
-              </tr>
-              <tr>
-                <td>10%（3.6 万—14.4 万）</td>
-                <td>1,200 元</td>
-                <td>31,030 元</td>
-                <td>28,791 元</td>
-                <td class="is-pos">+2,239 元</td>
-                <td class="is-gold">+7.78%（年化 +0.30%，按需权衡）</td>
-              </tr>
-              <tr>
-                <td>20%（14.4 万—30 万）</td>
-                <td>2,400 元</td>
-                <td>31,030 元</td>
-                <td>25,592 元</td>
-                <td class="is-pos">+5,438 元</td>
-                <td class="is-pos">+21.25%（显著正税优，建议配置）</td>
-              </tr>
-              <tr>
-                <td>25%（30 万—42 万）</td>
-                <td>3,000 元</td>
-                <td>31,030 元</td>
-                <td>23,993 元</td>
-                <td class="is-pos">+7,038 元</td>
-                <td class="is-pos">+29.33%（高性价比税优）</td>
-              </tr>
-              <tr>
-                <td>30%（42 万—66 万）</td>
-                <td>3,600 元</td>
-                <td>31,030 元</td>
-                <td>22,393 元</td>
-                <td class="is-pos">+8,637 元</td>
-                <td class="is-pos">+38.57%（强烈建议顶格买满）</td>
-              </tr>
-              <tr>
-                <td>45%（超 96 万）</td>
-                <td>5,400 元</td>
-                <td>31,030 元</td>
-                <td>17,595 元</td>
-                <td class="is-pos">+13,436 元</td>
-                <td class="is-pos">+76.36%（极高制度套利空间）</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="calc-table__cap">表 27-3：每年缴存 12,000 元个人养老金（假设年化 4%、持有 25 年）在各边际税率档的税后终值精确测算表。</p>
-        </div>
-
-        <div class="callout callout--tip reveal">
-          <span class="callout__title">别看税前月薪，要算“扣除后的边际税率”</span>
-          <p>
-            决定你落入表 27-3 哪一档的，不是税前年薪，而是<strong>应纳税所得额 = 年税前收入 − 60,000 元基本减除 − 个人三险一金 − 房贷/租房/子女教育/赡养老人等专项附加扣除</strong>。如果扣完之后应纳税所得额不到 36,000 元（边际税率仅 3%），把钱锁进个人养老金直到退休一分税优都占不到，还平白损失几十年流动性；一旦你的边际税率站上 <strong>20% 及以上</strong>，再把账户里的钱投向低费率宽基指数 Y 份额基金，那 21% 至 76% 的确定性税率剪刀差就是法律赋予的稳妥红利。
-          </p>
-        </div>
-
-        <h2>5. 家庭资产“现金流四桶法”与动态再平衡</h2>
-        <p>
-          保险兜住了清零底线，社保与公积金托起了基础底盘，接下来面对银行卡里剩下的全部金融储蓄，普通家庭最容易犯的错，是把所有钱混在同一个大池子里“凭感觉买基金、凭心情留现金”。结果牛市高点手痒把明年付首付的钱都冲进了股市，熊市腰斩时恰逢裁员或用钱，只能在最绝望的地板价割肉离场。
-        </p>
-        <p>
-          把个人财务变成一套稳健工程系统的最简方法，叫<span class="term">现金流四桶法</span>——不按产品名字分类，而是严格按照<strong>这笔钱什么时候要用、最多能承受多大回撤</strong>，把家庭全部资金切进彼此隔离的四个桶里：
-        </p>
-
-        <div class="table-wrap reveal">
-          <table class="calc-table calc-table--wrap">
-            <thead>
-              <tr>
-                <th>资金桶</th>
-                <th>期限与定位</th>
-                <th>资金规模锚点</th>
-                <th>匹配金融工具</th>
-                <th>核心底线（绝不踩的红线）</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="is-pos"><strong>① 应急活钱桶</strong></td>
-                <td>随时取用（T+0 / T+1）</td>
-                <td><strong>3—6 个月</strong>家庭刚性生活开支（自由职业或单收入家庭放大至 6—12 个月）</td>
-                <td>货币基金、活期现金管理、国债逆回购</td>
-                <td>极致流动性与零本金亏损；保证失业或突发状况时绝不贱卖股票</td>
-              </tr>
-              <tr>
-                <td class="is-gold"><strong>② 保障兜底桶</strong></td>
-                <td>风险转移专款</td>
-                <td>每年家庭可支配收入的 <strong>3%—8%</strong>（纯保障保费严控不超过 10%）</td>
-                <td>社保 + 百万医疗 + 综合意外 + 重疾 + 定期寿险</td>
-                <td>专款专用，先大人后小孩；隔离大病与意外对资产负债表的核爆冲击</td>
-              </tr>
-              <tr>
-                <td><strong>③ 中期稳健桶</strong></td>
-                <td>1—3 年确定要花的钱</td>
-                <td>购房首付、子女择校学费、计划换车或近期父母医疗储备</td>
-                <td>短债基金、同业存单指数基金、大额存单、中短期国债（<a class="xref" href="chapter-05.html">第 5 章</a>）</td>
-                <td>最大回撤严控在 1%—3% 以内；<strong>严禁拿明年要付首付的钱进股市赌博</strong></td>
-              </tr>
-              <tr>
-                <td class="is-pos"><strong>④ 长期进取桶</strong></td>
-                <td>5 年以上不动用的真闲钱</td>
-                <td>填满前三桶后剩下的全部长期资本</td>
-                <td>宽基指数 ETF（<a class="xref" href="chapter-06.html">第 6 章</a>）、跨资产股债组合（<a class="xref" href="chapter-09.html">第 9 章</a>）、经过检验的量化策略（<a class="xref" href="chapter-26.html">第 26 章</a>）</td>
-                <td>接受合理的短期波动，用半凯利仓位与广分散收割长期复利</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="calc-table__cap">表 27-4：家庭资产“现金流四桶法”配置全景表。</p>
-        </div>
-
-        <div class="figure reveal">
-          <div class="diagram">
-            <svg viewBox="0 0 740 365" role="img" aria-label="家庭资产现金流四桶金字塔与动态再平衡流图">
-              <defs>
-                <marker id="ch27-rebal-mint" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-                  <path d="M0,0 L6,3 L0,6 Z" fill="#8ef0d1" />
-                </marker>
-                <marker id="ch27-rebal-gold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-                  <path d="M0,0 L6,3 L0,6 Z" fill="#ffcf72" />
-                </marker>
-              </defs>
-
-              <text x="370" y="24" text-anchor="middle" fill="#eef4ff" font-size="14" font-weight="700">家庭资产“现金流四桶金字塔”与动态再平衡机制</text>
-
-              <!-- 第四层（顶层）：长期进取桶 -->
-              <rect x="235" y="42" width="270" height="62" rx="12" fill="rgba(106,195,255,0.16)" stroke="#6ac3ff" stroke-width="1.8" />
-              <text x="370" y="66" text-anchor="middle" fill="#6ac3ff" font-size="12.5" font-weight="700">④ 长期进取桶（5 年以上真闲钱）</text>
-              <text x="370" y="88" text-anchor="middle" fill="#eef4ff" font-size="11">宽基 ETF / 股债组合 / 量化策略</text>
-
-              <!-- 第三层：中期稳健桶 -->
-              <rect x="190" y="116" width="360" height="62" rx="12" fill="rgba(240,201,106,0.14)" stroke="#f0c96a" stroke-width="1.6" />
-              <text x="370" y="140" text-anchor="middle" fill="#f0c96a" font-size="12.5" font-weight="700">③ 中期稳健桶（1—3 年确定支出）</text>
-              <text x="370" y="162" text-anchor="middle" fill="#eef4ff" font-size="11">短债基金 / 存单 / 中短期国债（控回撤）</text>
-
-              <!-- 第二层：应急活钱桶 -->
-              <rect x="145" y="190" width="450" height="62" rx="12" fill="rgba(142,240,209,0.13)" stroke="#8ef0d1" stroke-width="1.6" />
-              <text x="370" y="214" text-anchor="middle" fill="#8ef0d1" font-size="12.5" font-weight="700">① 应急活钱桶（3—6 个月刚性开支）</text>
-              <text x="370" y="236" text-anchor="middle" fill="#eef4ff" font-size="11">货币基金 / 活期 / 国债逆回购（随时可取、绝不割肉）</text>
-
-              <!-- 第一层（承重底座）：保障兜底桶 -->
-              <rect x="100" y="264" width="540" height="64" rx="12" fill="rgba(255,143,163,0.14)" stroke="#ff8fa3" stroke-width="1.8" />
-              <text x="370" y="289" text-anchor="middle" fill="#ff8fa3" font-size="12.5" font-weight="700">② 保障兜底桶（年收入 3%—8% 专款 · 全家庭财务地基）</text>
-              <text x="370" y="311" text-anchor="middle" fill="#eef4ff" font-size="11">社保五险一金 + 百万医疗 + 综合意外 + 重疾 + 定期寿险（锁死清零风险）</text>
-
-              <!-- 左侧再平衡箭头：牛市止盈向下回补 -->
-              <path d="M 228 73 C 118 73, 118 147, 182 147" fill="none" stroke="#8ef0d1" stroke-width="2.2" marker-end="url(#ch27-rebal-mint)" />
-              <rect x="16" y="88" width="112" height="44" rx="8" fill="rgba(142,240,209,0.10)" stroke="#8ef0d1" stroke-width="1" />
-              <text x="72" y="106" text-anchor="middle" fill="#8ef0d1" font-size="11" font-weight="700">牛市止盈溢出</text>
-              <text x="72" y="123" text-anchor="middle" fill="#b6c5e1" font-size="10">涨超上限回补稳健</text>
-
-              <!-- 右侧再平衡箭头：熊市纪律向上补仓 -->
-              <path d="M 558 147 C 622 147, 622 73, 512 73" fill="none" stroke="#ffcf72" stroke-width="2.2" marker-end="url(#ch27-rebal-gold)" />
-              <rect x="612" y="88" width="112" height="44" rx="8" fill="rgba(255,207,114,0.10)" stroke="#ffcf72" stroke-width="1" />
-              <text x="668" y="106" text-anchor="middle" fill="#ffcf72" font-size="11" font-weight="700">熊市纪律补仓</text>
-              <text x="668" y="123" text-anchor="middle" fill="#b6c5e1" font-size="10">跌破下限低位再平衡</text>
-
-              <text x="370" y="352" text-anchor="middle" fill="#8499bd" font-size="10.5">建仓顺序不可颠倒：从底部两层地基逐级往上填满，才能放心让顶层长期进取桶穿越牛熊周期。</text>
-            </svg>
-          </div>
-          <p class="figure__cap">图 27-3：家庭资产四桶金字塔与动态再平衡机制。底部保障与活钱两层构成防清零地基，顶层进取桶与稳健桶之间按年度比例漂移执行机械再平衡。</p>
-        </div>
-
-        <h3>把再平衡做成纪律：用制度战胜追涨杀跌</h3>
-        <p>
-          分好四桶后，每年固定日期或偏离 ±5%—10% 时，在稳健固收与长期进取桶间执行机械<span class="term">动态再平衡（Rebalancing）</span>。设长期池原定 <strong>70% 权益 + 30% 固收</strong>：牛市权益大涨 50%、固收涨 4%，权益占比漂移至 <strong>77.1%</strong>，卖出超配的 7.1% 转回固收锁定利润；熊市跌 30% 令权益缩至 <strong>61.1%</strong>，则从稳健桶纪律补仓——无需预测涨跌，制度天然帮你低买高卖。
+          这套坐标给量化与配置研究者留下两条底线铁律：第一，<strong>别把工业化冲刺期的阶段顺风错当永恒 Alpha</strong>——过去十年在“高杠杆 + 强周期 + 扩产能”上夏普爆表的回测参数，跨过刘易斯与人口拐点后极易因宏观机制切换（<a class="xref" href="chapter-17.html">第 17 章</a>）全面失效，因为高资本开支在资本边际递减时代不再对应高成长，反而预示低效内卷；必须把自由现金流、ROE 质量、研发转化与股息率纳入跨阶段健壮因子池（<a class="xref" href="chapter-15.html">第 15 章</a>）。第二，<strong>全球多元配置本质是“跨发展阶段分散”</strong>——地球上不同国家在同一刻恰好落在表 27-3 的不同象限，通过合规宽基与跨境 ETF（<a class="xref" href="chapter-06.html">第 6 章</a>、<a class="xref" href="chapter-13.html">第 13 章</a>、<a class="xref" href="chapter-19.html">第 19 章</a>），让成熟科技龙头、转型期长债红利、年轻新兴市场人口弹性与资源国通胀对冲互补发力，远比单押一国单一阶段稳健得多。
         </p>
 
         <div class="callout callout--analogy reveal">
-          <span class="callout__title">把全书 28 章拧进你自己的家庭账本</span>
+          <span class="callout__title">把美林时钟装进国家发展的大钟表里</span>
           <p>
-            回望整本书，没有任何一章是孤立的知识碎片：<a class="xref" href="chapter-01.html">第 1 章</a>的通胀与时间价值，逼着你不能把所有财富烂在活期里；<a class="xref" href="chapter-05.html">第 5 章</a>的债券久期，帮你把中期稳健桶的利率风险管得明明白白；<a class="xref" href="chapter-08.html">第 8 章</a>的期权买方逻辑，替你拆穿了返还型保险的幻觉；<a class="xref" href="chapter-13.html">第 13 章</a>的马科维茨分散化与半凯利仓位，替你的长期进取桶定下了不爆仓红线；而<a class="xref" href="chapter-14.html">第 14 章</a>的行为金融与<a class="xref" href="chapter-26.html">第 26 章</a>的风控纪律，则让你在市场最狂热与最绝望的时刻，都稳稳按住想掀桌子的手。
+            <a class="xref" href="chapter-09.html">第 9 章</a>的美林投资时钟像是腕表上的<strong>分针</strong>，三五年绕“复苏 → 过热 → 滞胀 → 衰退”一圈；本章的索洛函数、中等收入分水岭与抚养比曲线，则是每隔二三十年才挪一格的<strong>巨型时针</strong>。先看清时针指向，再调校分针节奏，才不会在利率中枢永久下移的时代死守旧周期幻觉。
           </p>
         </div>
-
-        <h2>6. 全书终章寄语：回到那座只有鱼的小岛</h2>
-        <p>
-          翻回<a class="xref" href="chapter-00.html">第 0 章</a>，这本书从一座只有三条鱼和一张渔网的荒岛启程。一路穿行过央行资产负债表、股票现金流、债券凸性、期权希腊字母、订单簿撮合、多因子检验、机器学习、对冲账本与小实盘熔断网关，走到第 27 章的终点时，所有繁复的公式与代码最终重新收敛为四句极其朴素的常识：
-        </p>
-        <ul>
-          <li><strong>货币只是记账工具</strong>，真正支撑社会与家庭富裕的，是持续提升的生产率与真实产出；</li>
-          <li><strong>资产是未来现金流的契约权利</strong>，任何脱离现金流与估值锚的暴富故事，终将在周期里裸泳；</li>
-          <li><strong>量化不是预测明天的水晶球</strong>，而是用统计学、工程化与风控纪律对抗人类情绪弱点的严谨手艺；</li>
-          <li><strong>个人底盘是扬帆出海前的船底压舱石</strong>——先用社保、基础保险和四桶分账锁住绝不清零的底线，时间与复利才会真正、长久地站在你这一边。</li>
-        </ul>
 
         <section class="summary reveal">
           <h2>小结</h2>
           <ul>
-            <li>连乘复利最怕清零事件；按风险管理四象限，<strong>高频小损用现金自留、高频大损从行为规避、只有低频毁灭性大损必须用保险转移</strong>。</li>
-            <li>大数定律下消费型保险是用极小保费买入家庭净资产的“看跌期权”；普通家庭按 <strong>① 百万医疗 → ② 综合意外 → ③ 重疾 → ④ 定期寿险</strong> 依次配齐，严守先大人后小孩与如实健康告知，老人和小孩不买寿险。</li>
-            <li>用<a class="xref" href="chapter-01.html">第 1 章</a> IRR 方程拆解 5 万 × 5 年典型增额终身寿险，看清其<strong>前 6 年退保巨亏、长期锁定 2.0%—2.5% 安全复利</strong>的真实属性，绝不被“有效保额递增”和“高单利”话术迷惑。</li>
-            <li>住房公积金企业 1:1 匹配是免税 100% 瞬时收益；个人养老金税后终值之比等于 <strong>0.97 / (1 − <var>τ</var>)</strong>，0% 档净亏 3%、3% 档零税优且锁流动性、<strong>20% 及以上高边际税率档</strong>才具备显著税优红利。</li>
-            <li>用<strong>现金流四桶法</strong>（应急活钱、保障兜底、中期稳健、长期进取）隔离资金期限与风险底线，并用年度机械再平衡穿越牛熊周期。</li>
+            <li>贸易分工取决于<strong>机会成本最低的比较优势</strong>而非绝对优势；财政乘数 <code>1 / (1 − c)</code> 受储蓄、税收、进口漏损及过热期<strong>利率挤出效应</strong>强力约束；熊彼特<strong>创造性破坏</strong>以旧产业退出的阵痛换取全社会生产率跃升。</li>
+            <li>索洛方程 <code>Y = A · K<sup>α</sup>L<sup>1−α</sup></code> 揭示<strong>资本边际报酬递减</strong>：高储蓄能打赢追赶上半场，终必在折旧追平投资处撞上稳态；唯有用技术与制度创新拉升 TFP <code>A</code>，才能永久抬高富裕上限。</li>
+            <li>东亚靠高储蓄、普及教育与出口导向完成起飞；跨过<strong>刘易斯拐点</strong>来到人均 1 万美元附近时，若未能将引擎切至研发创新，便会遭受上下挤压落入<strong>中等收入陷阱</strong>。</li>
+            <li><strong>荷兰病</strong>源于矿产暴富推高汇率反噬制造，挪威靠海外主权基金与 3% 支出红线免疫；<strong>资产负债表衰退</strong>源于泡沫破后企业负债刚性被迫转向“负债最小化”，令降息失灵，须靠持续财政与坏账出清托底。</li>
+            <li><strong>总抚养比拐点</strong>重塑长周期资产锚：老龄化拉低无风险利率利好长债，房产分化回归核心区租售比，股市向自动化、医疗、高股息与全球出海龙头集中；投资与量化建模须严防跨阶段机制切换。</li>
           </ul>
         </section>
 
         <h2>动手与思考</h2>
         <div class="quiz reveal">
           <details class="quiz__item">
-            <summary class="quiz__q">问题 1：两位上班族每年都将税前 12,000 元存入个人养老金，假设年化回报均为 4%、25 年后退休一次性按 3% 计税领取。请分别计算边际税率 τ = 10% 与 τ = 3% 两人的税后终值、对比外部完税投资的净税优差额，并给出决策建议。</summary>
+            <summary class="quiz__q">问题 1（比较优势机会成本计算）：A 国 1 小时可产 10 颗芯片或 20 件服装；B 国 1 小时可产 2 颗芯片或 12 件服装。（1）A 国在两商品上是否都具绝对优势？（2）分别计算两国生产 1 颗芯片与 1 件服装的机会成本，判断各自应出口什么？（3）若国际比价为 1 颗芯片换 4 件服装，验证贸易能否双赢。</summary>
             <div class="quiz__a">
-              <p>25 年复利因子 <code>1.04<sup>25</sup> ≈ 2.6658</code>。无论税率高低，存入个人养老金的 12,000 元在 25 年后税前均滚存至 <code>12,000 × 2.6658 = 31,990 元</code>，扣除 3% 领取个税后到手 <strong>31,030 元</strong>。</p>
-              <p>① <strong>边际税率 3% 档</strong>：若不买个人养老金，先交 3% 个税剩 11,640 元再在外部以同等 4% 复利投资 25 年，税后终值恰好也是 <code>11,640 × 2.6658 = 31,030 元</code>——<strong>净税优为 0 元</strong>，还牺牲了 25 年流动性，完全不划算。</p>
-              <p>② <strong>边际税率 10% 档</strong>：外部完税本金仅剩 10,800 元，25 年后滚存至 <code>10,800 × 2.6658 = 28,791 元</code>，个人养老金账户净多出 <strong>+2,239 元</strong>（相对增厚 +7.78%，折合年化多赚约 +0.30%/年）。是否购买取决于你是否愿意为每年约 0.3% 的税优增厚放弃 25 年流动性；而到了 20% 档以上，净收益增厚跃升至 +21.25% 以上，优势非常明确。</p>
+              <p>（1）<strong>是的</strong>，A 国两项小时产量（10 &gt; 2、20 &gt; 12）均领先，拥有双重绝对优势。</p>
+              <p>（2）<strong>A 国</strong>造 1 颗芯片放弃 <code>20 ÷ 10 = 2 件服装</code>，造 1 件服装放弃 <code>0.5 颗芯片</code>；<strong>B 国</strong>造 1 颗芯片放弃 <code>12 ÷ 2 = 6 件服装</code>，造 1 件服装放弃 <code>0.167 颗芯片</code>。按机会成本最低原则，<strong>A 国出口芯片、B 国出口服装</strong>。</p>
+              <p>（3）按 <code>1 芯片 = 4 服装</code>交换：A 国专注造 10 颗芯片可换回 <strong>40 件服装</strong>（比自产多 20 件）；B 国专注造 12 件服装可换回 <strong>3 颗芯片</strong>（比自产多 1 颗）。比价落在 <code>(2, 6)</code> 区间内，双方必然双赢。</p>
             </div>
           </details>
           <details class="quiz__item">
-            <summary class="quiz__q">问题 2：一个三口之家税后年收入 30 万元（夫妻各赚 15 万元），背负剩余房贷 120 万元，家庭年刚性生活费 10 万元，父母 65 岁有退休金、孩子 5 岁。请按精算原则为夫妻各设计定期寿险保额，并说明为何不给父母和孩子买寿险。</summary>
+            <summary class="quiz__q">问题 2（边际消费倾向 0.8 的财政乘数）：（1）封闭无税经济体中，若边际消费倾向 c = 0.80，政府新增 500 亿元支出理论上拉动多少总产出？（2）计入边际税率 t = 0.20 与进口倾向 m = 0.16 后，开放经济体乘数缩水至多少？过热期实际乘数为何还会更低？</summary>
             <div class="quiz__a">
-              <p><strong>保额核算</strong>：家庭总经济责任 = 剩余房贷 120 万 + 未来 8 年基本生活与子女教育过渡费 80 万 = <strong>200 万元</strong>。由于夫妻双方各承担 50% 家庭收入，最务实的方案是<strong>夫妻各自投保 100 万元定期寿险</strong>（保障期选至 60 岁或覆盖房贷剩余年限，例如 25—30 年）。一旦任何一方遭遇极端意外，100 万理赔金足以覆盖其对应的半数房贷与数年生活缓冲，让另一方不至于瞬间断供卖房。</p>
-              <p><strong>为何不给老人和小孩买寿险</strong>：定期寿险的核心功能是“替代身故者的未来收入现金流”。5 岁孩子与已退休的 65 岁父母都不承担家庭赚钱还贷责任（且监管对未成年人身故赔付有严格上限），给他们配百万医疗与综合意外险即可，把有限预算全部花在真正赚钱的顶梁柱身上。</p>
+              <p>（1）封闭理论乘数 <code>k = 1 ÷ (1 − 0.80) = 5.0</code>，500 亿元支出理论上可拉动 <code>500 × 5 = 2,500 亿元</code>总产出。</p>
+              <p>（2）代入开放乘数公式：<code>k<sub>开放</sub> = 1 ÷ [1 − 0.80 × (1 − 0.20) + 0.16] = 1 ÷ 0.52 ≈ 1.92</code>，对应总拉动缩至约 <strong>961.5 亿元</strong>。若经济已处充分就业过热期，政府发债推高市场利率产生强烈<strong>挤出效应</strong>，压抑私人投资并推高通胀，实际乘数还会进一步跌破 1。</p>
             </div>
           </details>
           <details class="quiz__item">
-            <summary class="quiz__q">问题 3：某储蓄计划宣传“每年年初存 3 万元、连存 10 年共 30 万元，第 20 年末一次性领回 42 万元，稳赚 40%”。请用心算速算法和 IRR 思维估算它的真实年化复利，并拆穿“赚 40%”为何会误导人。</summary>
+            <summary class="quiz__q">问题 3（索洛模型资本递减）：设人均生产函数 y = A · k<sup>0.4</sup>（A = 1.0, δ = 0.10）。（1）储蓄率 s = 0.25 时求稳态 k* 与 y*；（2）强行将储蓄率翻倍至 s = 0.50，新的 k* 与 y* 各为多少？人均产出能否翻倍？揭示了什么规律？</summary>
             <div class="quiz__a">
-              <p><strong>心算速算</strong>：10 笔 3 万元分别在 <code>t = 0, 1, …, 9</code> 年初投入，在第 <code>t = 20</code> 年末一次性取出，每笔钱的平均在途持有年限约为 <code>20 − 4.5 = 15.5 年</code>。用复利反推：<code>(42 ÷ 30)<sup>1/15.5</sup> − 1 = 1.40<sup>0.0645</sup> − 1 ≈ 2.19%</code>（放进本章 <code>policy_irr.py</code> 精确求解为 <strong>2.18%</strong>；若按年末缴费则平均在途 14.5 年，精确 IRR 为 <strong>2.33%</strong>）。</p>
-              <p><strong>拆穿误导</strong>：宣传语把“20 年跨度的累计涨幅 +40%”直接抛给大脑，刻意隐去时间分母与复利折现效应；真实年化仅 2.18%—2.33%，属于典型的低息超长期锁定储蓄，必须对照同期国债利率与个人流动性需求理性决策。</p>
+              <p>由稳态公式 <code>k<sup>*</sup> = (s / δ)<sup>1/(1−α)</sup> = (10s)<sup>5/3</sup></code>，<code>y<sup>*</sup> = (10s)<sup>2/3</sup></code>：</p>
+              <p>（1）<code>s = 0.25</code> 时，<code>k<sub>1</sub><sup>*</sup> = 2.5<sup>5/3</sup> ≈ 4.605</code>，<code>y<sub>1</sub><sup>*</sup> = 2.5<sup>2/3</sup> ≈ 1.842</code>。</p>
+              <p>（2）<code>s = 0.50</code> 时，<code>k<sub>2</sub><sup>*</sup> = 5.0<sup>5/3</sup> ≈ 14.620</code>（涨至 3.17 倍），但 <code>y<sub>2</sub><sup>*</sup> = 5.0<sup>2/3</sup> ≈ 2.924</code>——<strong>远未翻倍，仅增 +58.74%</strong>，且因过半产出拿去填折旧，人均消费仅从 1.38 微升至 1.46。印证资本边际递减铁律：长期富裕必靠创新提升 TFP（<var>A</var>）。</p>
             </div>
           </details>
           <details class="quiz__item">
-            <summary class="quiz__q">问题 4：一位 30 岁一线城市软件工程师，已婚无孩、暂未背房贷，个人金融储蓄 50 万元，月刚性支出 1.2 万元，计划 2 年后拿出 20 万元付购房首付。请用“现金流四桶法”给出完整分桶方案与年度再平衡规则。</summary>
+            <summary class="quiz__q">问题 4（识别“荷兰病”与“资产负债表衰退”的政策差异）：X 国发现超级锂矿后本币暴涨 40%、制造业出口腰斩且通胀飙升；Y 国楼市泡沫破灭后房价腰斩、企业拼命提前还贷、CPI 连年转负且零利率无人借钱。请诊断两国病症并说明政策药方为何截然相反。</summary>
             <div class="quiz__a">
-              <p><strong>按底线从底向上依次填桶</strong>：</p>
-              <p>① <strong>应急活钱桶（7.2 万元）</strong>：按 6 个月刚性支出 <code>1.2 万 × 6 = 7.2 万元</code>，放货币基金或 T+0 现金管理类产品，随时应对裁员或突发开支。</p>
-              <p>② <strong>保障兜底桶（约 0.8 万—1.0 万元/年，从年收入流支付，不挤占存量本金）</strong>：先配齐夫妻百万医疗（约 300—500 元/人）+ 100 万意外险（约 300 元/人）+ 30—50 万消费型重疾险（约 3,000—4,500 元/人）；待 2 年后正式背上房贷时，立刻补充对应房贷额度的定期寿险。</p>
-              <p>③ <strong>中期稳健桶（20 万元）</strong>：2 年后必用的购房首付<strong>绝对不可碰股票</strong>，专款专用存入 1—2 年期大额存单、短债基金或同业存单指数基金，确保到期一分不少。</p>
-              <p>④ <strong>长期进取桶（剩余 22.8 万元）</strong>：确认 5 年以上不动用，可按例如 70% 宽基指数 ETF / 量化小实盘 + 30% 中长期国债 ETF 构建核心组合。每年元旦检视一次：当权益占比偏离 70% 超过 ±5%（即涨破 75% 或跌破 65%）时机械调仓回归 70%/30%；随着未来收入结余增长，再把新增储蓄按需优先补足首付或定投进取桶。</p>
+              <p><strong>X 国为“荷兰病”</strong>：资源暴富推高汇率与非贸易通胀、绞杀制造业。若实施降息与财政放水将引爆恶性通胀；正药应效仿挪威设海外主权基金隔离资源外汇、严控国内支出并扶持制造研发。</p>
+              <p><strong>Y 国为“资产负债表衰退”</strong>：资产缩水而负债刚性，私人部门切至“负债最小化”引发信用冰封与通缩螺旋。此时单纯降息失灵，必须加速银行坏账核销，并由中央政府担当最后借款人实施持续有效的扩张财政，把闲置储蓄重新花回实体直到私人部门修好账本。</p>
             </div>
           </details>
         </div>
 
         <p class="muted">
-          全书至此完结。欢迎随时查阅全书<a class="xref" href="glossary.html">术语表</a>回溯核心概念，也愿你在真实的市场与人生旅途中，既手握量化研究的锋利工具，又始终守稳永不清零的个人底盘。
+          看懂了国家增长与人口的慢周期时针，下一章（<a class="xref" href="chapter-28.html">第 28 章</a>）我们将把视角切入历史显微镜，复盘四百年金融大危机——从郁金香、1929 大萧条、1990 日本泡沫到 2008 次贷崩盘；最后在<a class="xref" href="chapter-29.html">第 29 章</a>回到普通家庭账本，焊牢你的个人金融底盘。
         </p>
       </div>
     </main>

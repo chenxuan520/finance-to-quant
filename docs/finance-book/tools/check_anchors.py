@@ -21,7 +21,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CHAPTER_COUNT = 28
+CHAPTER_COUNT = 30
 EXTRA_PAGES = ("index.html", "glossary.html", "about.html")
 
 VOID_TAGS: Set[str] = {

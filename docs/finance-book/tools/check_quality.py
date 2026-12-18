@@ -3,7 +3,7 @@
 check_quality.py — 电子书 (docs/finance-book) 全书质量硬指标门禁
 
 校验项 (任一不通过即返回非零退出码):
-  1. 章节规模: 28 章 (chapter-00.html ~ chapter-27.html) 完整存在,
+  1. 章节规模: 30 章 (chapter-00.html ~ chapter-29.html) 完整存在,
      单章正文净汉字 >= 5,000, 全书总正文净汉字 >= 150,000。
   2. SVG 图解质量: 每章 SVG 数 >= 2, 每张 SVG 必须通过 XML 解析,
      且 0 张纯文字框假图 (至少含 <path>/<circle>/<polygon>/<polyline>/<ellipse>
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CHAPTER_COUNT = 28
+CHAPTER_COUNT = 30
 EXTRA_PAGES = ("index.html", "glossary.html", "about.html")
 
 MIN_CHAPTER_HAN = 5000
@@ -340,8 +340,9 @@ def main() -> int:
 
     print("-" * 82)
     print(
-        "全书总计 (28 章): 净汉字 {:,} (门槛 >= {:,}) | SVG {} | <pre> {} | <table> {} | "
+        "全书总计 ({} 章): 净汉字 {:,} (门槛 >= {:,}) | SVG {} | <pre> {} | <table> {} | "
         ".mathblock {} | data-lab {}".format(
+            CHAPTER_COUNT,
             total_han,
             MIN_TOTAL_HAN,
             total_svg,
